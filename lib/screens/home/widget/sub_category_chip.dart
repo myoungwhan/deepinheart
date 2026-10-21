@@ -1,3 +1,4 @@
+import 'package:auto_size_text/auto_size_text.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:deepinheart/main.dart';
 import 'package:deepinheart/views/custom_text.dart';
@@ -65,7 +66,7 @@ class SubCategoryChip extends StatelessWidget {
               CustomText(
                 text: text,
                 color: isMainDark ? Colors.white : color,
-                fontSize: fontSize ?? FontConstants.font_13,
+                fontSize: fontSize ?? FontConstants.font_11,
                 weight: FontWeightConstants.regular,
               ),
             ],
@@ -88,6 +89,10 @@ class SubCategoryChipCategory extends StatelessWidget {
   bool? isBackgroundDark;
   Color? borderColor;
   Color? textColor;
+  int? maxLines;
+  double? maxWidth;
+  bool isCompact;
+  bool shrinkWrap;
 
   SubCategoryChipCategory({
     Key? key,
@@ -101,6 +106,10 @@ class SubCategoryChipCategory extends StatelessWidget {
     this.isBackgroundDark,
     this.borderColor,
     this.textColor,
+    this.maxLines,
+    this.maxWidth,
+    this.isCompact = false,
+    this.shrinkWrap = false,
   }) : super(key: key);
 
   @override
@@ -113,64 +122,99 @@ class SubCategoryChipCategory extends StatelessWidget {
             ? Color(0xff2C2C2E)
             : color.withOpacity(0.12);
 
+    final hasIcon = img != null && img!.isNotEmpty && img != 'null';
+    final resolvedIconSize = iconSize ?? (shrinkWrap ? 28.w : 22.w);
+    final iconTextGap = shrinkWrap ? 1.w : 2.w;
+
+    final chipContent = Row(
+      mainAxisSize: shrinkWrap ? MainAxisSize.min : MainAxisSize.max,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      mainAxisAlignment:
+          shrinkWrap ? MainAxisAlignment.start : MainAxisAlignment.center,
+      children: [
+        if (hasIcon)
+          SizedBox(
+            width: resolvedIconSize,
+            height: resolvedIconSize,
+            child: CachedNetworkImage(
+              imageUrl: img!,
+              fit: BoxFit.contain,
+            ),
+          )
+        else if (isHaveCircle)
+          Container(
+            width: 10.w,
+            height: 10.w,
+            decoration: BoxDecoration(shape: BoxShape.circle, color: color),
+          ),
+        if (hasIcon || isHaveCircle) SizedBox(width: iconTextGap),
+        if (shrinkWrap)
+          AutoSizeText(
+            text,
+            maxLines: maxLines ?? 1,
+            minFontSize: _safeMinFontSize(8),
+            maxFontSize: _safeMaxFontSize(
+              fontSize ?? FontConstants.font_11,
+              8,
+            ),
+            stepGranularity: 1,
+            textAlign: TextAlign.start,
+            style: TextStyle(
+              color:
+                  isBackgroundDark != null
+                      ? Colors.white
+                      : textColor ?? color,
+              fontWeight: FontWeightConstants.medium,
+            ),
+          )
+        else
+          Expanded(
+            child: AutoSizeText(
+              text,
+              maxLines: maxLines ?? 2,
+              minFontSize: _safeMinFontSize(8),
+              maxFontSize: _safeMaxFontSize(
+                fontSize ?? FontConstants.font_11,
+                8,
+              ),
+              stepGranularity: 1,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color:
+                    isBackgroundDark != null
+                        ? Colors.white
+                        : textColor ?? color,
+                fontWeight: FontWeightConstants.medium,
+              ),
+            ),
+          ),
+      ],
+    );
+
     return Container(
+      width: shrinkWrap ? null : (maxWidth ?? double.infinity),
       height: height,
-      padding: EdgeInsets.symmetric(horizontal: 10.sp, vertical: 5.sp),
+      padding: EdgeInsets.only(
+        left: shrinkWrap ? 8.w : 10.sp,
+        right: shrinkWrap ? 10.w : 10.sp,
+        top: isCompact ? 2.sp : 5.sp,
+        bottom: isCompact ? 2.sp : 5.sp,
+      ),
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(28.r),
         border: borderColor != null ? Border.all(color: borderColor!) : null,
       ),
-      child: Center(
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          mainAxisAlignment: MainAxisAlignment.start,
-          children: [
-            // Icon / avatar
-            if (img != null && img!.isNotEmpty && img != 'null')
-              ClipOval(
-                child: CachedNetworkImage(
-                  imageUrl: img!,
-                  width: iconSize ?? 22.w,
-                  height: iconSize ?? 22.w,
-                  fit: BoxFit.cover,
-                ),
-              )
-            else if (isHaveCircle)
-              Container(
-                width: 10.w,
-                height: 10.w,
-                decoration: BoxDecoration(shape: BoxShape.circle, color: color),
-              ),
-
-            if ((img != null && img!.isNotEmpty && img != 'null') ||
-                isHaveCircle)
-              SizedBox(width: 2.w),
-            // Text area — allow wrapping up to 2 lines and shrink when necessary
-            Flexible(
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  // Use a simple Text with maxLines=2 and overflow ellipsis
-                  // For consistent look we use your CustomText if preferred.
-                  return CustomText(
-                    text: text,
-                    fontSize: fontSize ?? 10.5.sp,
-                    maxlines: 2,
-                    color:
-                        isBackgroundDark != null
-                            ? Colors.white
-                            : textColor ?? color,
-                    weight: FontWeightConstants.medium,
-                    align: TextAlign.center,
-                  );
-                },
-              ),
-            ),
-          ],
-        ),
-      ),
+      child: shrinkWrap ? chipContent : Center(child: chipContent),
     );
+  }
+
+  double _safeMinFontSize(double min) => min.roundToDouble();
+
+  double _safeMaxFontSize(double preferred, double min) {
+    final max = preferred.roundToDouble();
+    final safeMin = min.roundToDouble();
+    return max < safeMin ? safeMin : max;
   }
 }
 
@@ -243,13 +287,13 @@ class toxinCategoryChip extends StatelessWidget {
                   // For consistent look we use your CustomText if preferred.
                   return CustomText(
                     text: text,
-                    fontSize: fontSize ?? 10.5.sp,
+                    fontSize: fontSize ?? FontConstants.font_10,
                     maxlines: 2,
                     color:
                         isBackgroundDark != null
                             ? Colors.white
                             : textColor ?? color,
-                    weight: FontWeightConstants.medium,
+                    weight: FontWeightConstants.regular,
                     align: TextAlign.center,
                   );
                 },

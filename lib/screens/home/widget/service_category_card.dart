@@ -6,7 +6,6 @@ import 'package:deepinheart/Views/colors.dart';
 import 'package:deepinheart/main.dart';
 import 'package:deepinheart/services/translation_helper.dart';
 import 'package:deepinheart/services/translation_service.dart';
-import 'package:deepinheart/views/custom_text.dart';
 import 'package:deepinheart/views/font_constants.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -74,13 +73,26 @@ class _ServiceCategoryCardState extends State<ServiceCategoryCard> {
 
             Padding(
               padding: EdgeInsets.symmetric(horizontal: 5, vertical: 7),
-              child: Center(
-                child: CustomText(
-                  text: widget.model.name,
-                  fontSize: widget.fSize ?? FontConstants.font_14,
-                  maxlines: 2,
-                  color: isMainDark ? Colors.black : Colors.black,
-                  align: TextAlign.center,
+              child: SizedBox(
+                height: 34.h,
+                width: double.infinity,
+                child: Center(
+                  child: AutoSizeText(
+                    widget.model.name,
+                    maxLines: 2,
+                    minFontSize: _safeMinFontSize(9),
+                    maxFontSize: _safeMaxFontSize(
+                      widget.fSize ?? FontConstants.font_16,
+                      9,
+                    ),
+                    stepGranularity: 1,
+                    textAlign: TextAlign.center,
+                    wrapWords: true,
+                    style: TextStyle(
+                      fontWeight: FontWeightConstants.medium,
+                      color: isMainDark ? Colors.black : Colors.black,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -88,5 +100,13 @@ class _ServiceCategoryCardState extends State<ServiceCategoryCard> {
         ),
       ),
     );
+  }
+
+  double _safeMinFontSize(double min) => min.roundToDouble();
+
+  double _safeMaxFontSize(double preferred, double min) {
+    final max = preferred.roundToDouble();
+    final safeMin = min.roundToDouble();
+    return max < safeMin ? safeMin : max;
   }
 }

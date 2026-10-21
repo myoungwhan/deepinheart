@@ -31,22 +31,27 @@ class UIHelper {
   static Widget get horizontalSpaceL => SizedBox(width: 60.w);
   static FlashController? ccontroller;
 
-  static void showMySnak({var title, var message, bool? isError}) {
-    if (isError!) {
-      Get.snackbar(
-        title,
-        message,
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
-      );
-    } else {
-      Get.snackbar(
-        title,
-        message,
-        backgroundColor: Colors.green,
-        colorText: Colors.white,
-      );
+  /// Top flash banner — easier to read than [Get.snackbar].
+  static void showMySnak({
+    String? title,
+    String? message,
+    bool isError = false,
+    BuildContext? context,
+  }) {
+    final ctx = context ?? Get.context;
+    if (ctx == null || (message == null || message.toString().trim().isEmpty)) {
+      return;
     }
+    final displayMessage =
+        (title != null && title.toString().trim().isNotEmpty)
+            ? '${title.toString().trim()}\n${message.toString().trim()}'
+            : message.toString().trim();
+    showBottomFlash(
+      ctx,
+      title: '',
+      message: displayMessage,
+      isError: isError,
+    );
   }
 
   static String getCurrencyFormate(text) {
@@ -81,24 +86,34 @@ class UIHelper {
     }
   }
 
-  // Format Korean phone number for display
+  // Format Korean phone number for display: 82-010-XXXX-XXXX
   static String formatKoreanPhoneNumber(String phoneNumber) {
-    // Remove all non-digit characters
-    String digitsOnly = phoneNumber.replaceAll(RegExp(r'[^\d]'), '');
+    var digitsOnly = phoneNumber.replaceAll(RegExp(r'[^\d]'), '');
+    if (digitsOnly.isEmpty) return '';
 
-    // Handle different Korean phone number formats
-    if (digitsOnly.length <= 3) {
+    if (digitsOnly.startsWith('010') && !digitsOnly.startsWith('82010')) {
+      digitsOnly = '82$digitsOnly';
+    } else if (!digitsOnly.startsWith('82') && digitsOnly.startsWith('0')) {
+      digitsOnly = '82$digitsOnly';
+    }
+
+    if (digitsOnly.length > 13) {
+      digitsOnly = digitsOnly.substring(0, 13);
+    }
+
+    if (digitsOnly.length <= 2) {
       return digitsOnly;
-    } else if (digitsOnly.length <= 7) {
-      return '${digitsOnly.substring(0, 3)}-${digitsOnly.substring(3)}';
-    } else if (digitsOnly.length <= 11) {
-      return '${digitsOnly.substring(0, 3)}-${digitsOnly.substring(3, 7)}-${digitsOnly.substring(7)}';
+    } else if (digitsOnly.length <= 5) {
+      return '${digitsOnly.substring(0, 2)}-${digitsOnly.substring(2)}';
+    } else if (digitsOnly.length <= 9) {
+      return '${digitsOnly.substring(0, 2)}-${digitsOnly.substring(2, 5)}-${digitsOnly.substring(5)}';
     } else {
-      // Limit to 11 digits (Korean mobile numbers)
-      digitsOnly = digitsOnly.substring(0, 11);
-      return '${digitsOnly.substring(0, 3)}-${digitsOnly.substring(3, 7)}-${digitsOnly.substring(7)}';
+      return '${digitsOnly.substring(0, 2)}-${digitsOnly.substring(2, 5)}-${digitsOnly.substring(5, 9)}-${digitsOnly.substring(9)}';
     }
   }
+
+  static String normalizePhoneForApi(String phone) =>
+      phone.replaceAll(RegExp(r'[^\d]'), '');
 
   static String formatNumber(int number) {
     if (number >= 1000000) {
@@ -156,15 +171,17 @@ class UIHelper {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  title,
-                  style: textStyleRobotoRegular(
-                    fontSize: FontConstants.font_16,
-                    color: Colors.black,
-                    weight: FontWeightConstants.medium,
+                if (title != null && title.toString().trim().isNotEmpty) ...[
+                  Text(
+                    title,
+                    style: textStyleRobotoRegular(
+                      fontSize: FontConstants.font_16,
+                      color: Colors.black,
+                      weight: FontWeightConstants.medium,
+                    ),
                   ),
-                ),
-                UIHelper.verticalSpaceSm,
+                  UIHelper.verticalSpaceSm,
+                ],
                 Text(
                   message,
                   textAlign: TextAlign.center,
@@ -291,14 +308,17 @@ class UIHelper {
           child: DefaultTextStyle(
             style: TextStyle(color: Colors.black),
             child: FlashBar(
+              margin: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
               title: Text(
-                message,
+                message?.toString() ?? '',
                 style: textStyleLatoRegular(
                   color: blackbutton,
-                  fontSize: 14.sp,
+                  fontSize: 15.sp,
+                  weight: FontWeightConstants.medium,
                 ),
+                maxLines: 5,
               ),
-              content: Container(height: 0),
+              content: const SizedBox.shrink(),
 
               indicatorColor: isError ? Colors.red : secondaryColor,
               //    icon: Icon(Icons.info_outline),

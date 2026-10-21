@@ -12,6 +12,8 @@ class NotificationProvider extends ChangeNotifier {
   bool _isLoading = false;
   String? _error;
   int _unreadCount = 0;
+  String? _deletingNotificationId;
+  bool _isDeletingAll = false;
   DateTime? _lastFetchTime;
   Future<void>? _currentFetchFuture;
   static const Duration _minFetchInterval = Duration(seconds: 2);
@@ -20,6 +22,8 @@ class NotificationProvider extends ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get error => _error;
   int get unreadCount => _unreadCount;
+  bool get isDeletingAll => _isDeletingAll;
+  bool isDeletingNotification(String id) => _deletingNotificationId == id;
 
   /// Fetch notifications from API
   Future<void> fetchNotifications(
@@ -221,7 +225,6 @@ class NotificationProvider extends ChangeNotifier {
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         if (data['success'] == true) {
-          // Update local state immediately for instant UI feedback
           final now = DateTime.now().toIso8601String();
           setState(() {
             _notifications =
@@ -237,7 +240,6 @@ class NotificationProvider extends ChangeNotifier {
             _unreadCount = 0;
           });
 
-          // Refresh from API silently to ensure consistency
           await refreshNotificationsSilently(context);
           return true;
         }
@@ -249,9 +251,119 @@ class NotificationProvider extends ChangeNotifier {
     }
   }
 
+  /// Delete a single notification
+  Future<bool> deleteNotification(
+    BuildContext context,
+    String notificationId,
+  ) async {
+    if (_deletingNotificationId == notificationId) {
+      return false;
+    }
+
+    try {
+      setState(() {
+        _deletingNotificationId = notificationId;
+      });
+
+      final userViewModel = Provider.of<UserViewModel>(context, listen: false);
+      final token = userViewModel.userModel?.data.token;
+
+      if (token == null || token.isEmpty) {
+        setState(() {
+          _deletingNotificationId = null;
+        });
+        return false;
+      }
+
+      final response = await http.delete(
+        Uri.parse(ApiEndPoints.notificationDelete(notificationId)),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        if (data['success'] == true) {
+          setState(() {
+            _notifications.removeWhere((n) => n.id == notificationId);
+            _unreadCount = _notifications.where((n) => !n.isRead).length;
+            _deletingNotificationId = null;
+          });
+          return true;
+        }
+      }
+
+      setState(() {
+        _deletingNotificationId = null;
+      });
+      return false;
+    } catch (e) {
+      debugPrint('Error deleting notification: $e');
+      setState(() {
+        _deletingNotificationId = null;
+      });
+      return false;
+    }
+  }
+
+  /// Delete all notifications
+  Future<bool> deleteAllNotifications(BuildContext context) async {
+    if (_isDeletingAll) {
+      return false;
+    }
+
+    try {
+      setState(() {
+        _isDeletingAll = true;
+      });
+
+      final userViewModel = Provider.of<UserViewModel>(context, listen: false);
+      final token = userViewModel.userModel?.data.token;
+
+      if (token == null || token.isEmpty) {
+        setState(() {
+          _isDeletingAll = false;
+        });
+        return false;
+      }
+
+      final response = await http.delete(
+        Uri.parse(ApiEndPoints.NOTIFICATION_DELETE_ALL),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        if (data['success'] == true) {
+          setState(() {
+            _notifications = [];
+            _unreadCount = 0;
+            _isDeletingAll = false;
+          });
+          return true;
+        }
+      }
+
+      setState(() {
+        _isDeletingAll = false;
+      });
+      return false;
+    } catch (e) {
+      debugPrint('Error deleting all notifications: $e');
+      setState(() {
+        _isDeletingAll = false;
+      });
+      return false;
+    }
+  }
+
   /// Refresh notifications silently (without showing loading state)
   Future<void> refreshNotificationsSilently(BuildContext context) async {
-    // Prevent silent refresh if already loading or too soon after last fetch
     if (_isLoading) {
       debugPrint('📢 refreshNotificationsSilently: Already loading, skipping');
       return;
@@ -319,6 +431,8 @@ class NotificationProvider extends ChangeNotifier {
     _unreadCount = 0;
     _error = null;
     _isLoading = false;
+    _deletingNotificationId = null;
+    _isDeletingAll = false;
     notifyListeners();
   }
 }

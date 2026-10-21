@@ -15,12 +15,20 @@ class CoinBalanceWidget extends StatelessWidget {
   final int lowCoinsThreshold;
   final bool isCounselor; // Hide widget for counselors
 
+  /// When true, shows a "Consult now" label (consult_now sessions).
+  final bool showConsultNowHeader;
+
+  /// Total coins consumed this session (e.g. initial balance − remaining).
+  final double? sessionCoinsSpent;
+
   const CoinBalanceWidget({
     Key? key,
     required this.coinsLeft,
     required this.estimatedMinutesLeft,
     this.lowCoinsThreshold = 100,
     this.isCounselor = false, // Default to false (show for regular users)
+    this.showConsultNowHeader = false,
+    this.sessionCoinsSpent,
   }) : super(key: key);
 
   @override
@@ -57,6 +65,15 @@ class CoinBalanceWidget extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (showConsultNowHeader) ...[
+            CustomText(
+              text: 'Consult now'.tr,
+              fontSize: FontConstants.font_12,
+              weight: FontWeightConstants.semiBold,
+              color: Colors.white,
+            ),
+            SizedBox(height: 6.h),
+          ],
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -92,6 +109,16 @@ class CoinBalanceWidget extends StatelessWidget {
                     ? Colors.red.shade200
                     : Colors.white60,
           ),
+          if (sessionCoinsSpent != null) ...[
+            SizedBox(height: 4.h),
+            CustomText(
+              text:
+                  '${"Coins Used:".tr} ${sessionCoinsSpent!.toStringAsFixed(0)}',
+              fontSize: FontConstants.font_11,
+              weight: FontWeightConstants.medium,
+              color: Colors.white70,
+            ),
+          ],
         ],
       ),
     );

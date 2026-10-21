@@ -47,33 +47,107 @@ class RegisteredCouponData {
 class RegisteredCoupon {
   final int id;
   final CouponBanner couponBanner;
+  final Advertisement? advertiseBanner;
+  final String? couponName;
   final int isUsed; // 1 = used, 0 = not used
   final String registeredAt;
+  final bool allowMultipleDiscountUsesPerUser;
+  final String? effectiveStartDate;
+  final String? effectiveEndDate;
 
   RegisteredCoupon({
     required this.id,
     required this.couponBanner,
+    this.advertiseBanner,
+    this.couponName,
     required this.isUsed,
     required this.registeredAt,
+    this.allowMultipleDiscountUsesPerUser = false,
+    this.effectiveStartDate,
+    this.effectiveEndDate,
   });
 
   factory RegisteredCoupon.fromJson(Map<String, dynamic> json) {
-    return RegisteredCoupon(
-      id: json['id'] ?? 0,
-      couponBanner: CouponBanner.fromJson(
-          json['coupon_banner'] ?? {}),
-      isUsed: json['is_used'] ?? 0,
-      registeredAt: json['registered_at'] ?? '',
+    final dynamic rawUsed = json['is_used'];
+    final int isUsed =
+        (rawUsed == true ||
+                rawUsed == 1 ||
+                rawUsed == '1' ||
+                rawUsed == 'true')
+            ? 1
+            : 0;
+
+    final embedded = CouponBanner.fromJson(
+      json['coupon_banner'] as Map<String, dynamic>? ?? {},
     );
+    final advertiseBannerJson =
+        json['advertise_banner'] as Map<String, dynamic>?;
+    final rootCouponName = json['coupon_name']?.toString().trim();
+
+    return RegisteredCoupon(
+      id: json['id'] is int
+          ? json['id'] as int
+          : int.tryParse('${json['id'] ?? 0}') ?? 0,
+      couponBanner: embedded,
+      advertiseBanner: advertiseBannerJson != null &&
+              advertiseBannerJson.isNotEmpty
+          ? Advertisement.fromJson(advertiseBannerJson)
+          : null,
+      couponName:
+          rootCouponName != null && rootCouponName.isNotEmpty
+              ? rootCouponName
+              : null,
+      isUsed: isUsed,
+      registeredAt: json['registered_at']?.toString() ?? '',
+      allowMultipleDiscountUsesPerUser:
+          json['allow_multiple_discount_uses_per_user'] == true ||
+              json['allow_multiple_discount_uses_per_user'] == 1 ||
+              json['allow_multiple_discount_uses_per_user'] == '1',
+      effectiveStartDate: json['effective_start_date']?.toString(),
+      effectiveEndDate: json['effective_end_date']?.toString(),
+    );
+  }
+
+  String get _resolvedEndDate {
+    final effective = effectiveEndDate?.trim() ?? '';
+    if (effective.isNotEmpty) return effective;
+
+    final adEnd = advertiseBanner?.endDate.trim() ?? '';
+    if (adEnd.isNotEmpty) return adEnd;
+
+    return couponBanner.endDate;
+  }
+
+  /// Display name from Coupon & Banner (`banner_name`), not Basic Settings.
+  String resolvedCouponName(CouponBanner canonical) {
+    final adName = advertiseBanner?.bannerName.trim() ?? '';
+    if (adName.isNotEmpty) {
+      return adName;
+    }
+    final apiName = couponName?.trim() ?? '';
+    if (apiName.isNotEmpty) {
+      return apiName;
+    }
+    return canonical.couponName.trim();
+  }
+
+  /// Description from linked advertise banner when available.
+  String resolvedDescription(CouponBanner canonical) {
+    final adDescription = advertiseBanner?.description?.trim() ?? '';
+    if (adDescription.isNotEmpty) {
+      return adDescription;
+    }
+    return canonical.description.trim();
   }
 
   // Check if coupon is used
   bool get used => isUsed == 1;
 
-  // Check if coupon is expired based on coupon banner end date
-  bool get isExpired => couponBanner.isExpired;
+  // Check if coupon is expired based on effective end (advertise banner when linked)
+  bool get isExpired => CouponExpirationFormatter.isExpiredAt(_resolvedEndDate);
 
   // Helper method to format expiration date
-  String get formattedExpirationDate => couponBanner.formattedExpirationDate;
+  String get formattedExpirationDate =>
+      CouponExpirationFormatter.formatExpirationLabel(_resolvedEndDate);
 }
 

@@ -15,6 +15,8 @@ import 'package:deepinheart/views/custom_text.dart';
 import 'package:deepinheart/views/custom_textfiled.dart';
 import 'package:deepinheart/views/font_constants.dart';
 import 'package:deepinheart/views/text_styles.dart';
+import 'package:deepinheart/services/reservation_booking_rules.dart';
+import 'package:deepinheart/services/time_slot_display_helper.dart';
 import 'package:deepinheart/views/ui_helpers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_html/flutter_html.dart';
@@ -68,7 +70,63 @@ class ConsulationTabViewState extends State<ConsulationTabView> {
   void initState() {
     super.initState();
     _initializeData();
-    _fetchAvailabilityForSelectedDate();
+    // Defer so BookingViewmodel.notifyListeners is not called during build.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _ensureSelectedDayBookable();
+      _fetchAvailabilityForSelectedDate();
+    });
+  }
+
+  @override
+  void didUpdateWidget(covariant ConsulationTabView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.servicesData != widget.servicesData) {
+      _initializeData();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _ensureSelectedDayBookable();
+        _fetchAvailabilityForSelectedDate();
+      });
+    }
+  }
+
+  /// Prefer today when bookable; otherwise first day in the booking window.
+  void _ensureSelectedDayBookable() {
+    final reservation = widget.servicesData?.reservation;
+    final holidays = widget.servicesData?.holidays;
+    final today = ReservationBookingRules.startOfDay(DateTime.now());
+    final lastDay = reservation != null
+        ? ReservationBookingRules.lastBookableDay(reservation.maxBookingPeriod)
+        : today.add(const Duration(days: 7));
+
+    bool isBookable(DateTime day) {
+      if (reservation == null || holidays == null) {
+        return !day.isBefore(today) && !day.isAfter(lastDay);
+      }
+      return ReservationBookingRules.isDateSelectable(day, reservation, holidays);
+    }
+
+    final current = ReservationBookingRules.startOfDay(
+      _selectedDay ?? DateTime.now(),
+    );
+    if (isBookable(current)) {
+      _selectedDay = current;
+      _focusedDay = current;
+      return;
+    }
+
+    for (var d = today;
+        !d.isAfter(lastDay);
+        d = d.add(const Duration(days: 1))) {
+      if (isBookable(d)) {
+        setState(() {
+          _selectedDay = d;
+          _focusedDay = d;
+        });
+        return;
+      }
+    }
   }
 
   @override
@@ -137,23 +195,26 @@ class ConsulationTabViewState extends State<ConsulationTabView> {
   }
 
   void _fetchAvailabilityForSelectedDate() {
-    if (widget.sectionId != null && widget.counselorId != null) {
-      // Reset selected slot when changing date
-      setState(() {
-        selectedSlot = null;
-        selectedSlotId = null;
-      });
+    if (!mounted) return;
+    if (widget.sectionId == null || widget.counselorId == null) return;
 
-      final bookingVm = Provider.of<BookingViewmodel>(context, listen: false);
-      final dateStr = DateFormat(
-        "yyyy-MM-dd",
-      ).format(_selectedDay ?? DateTime.now());
-      bookingVm.fetchAvailability(
-        sectionId: widget.sectionId!,
-        date: dateStr,
-        counselorId: widget.counselorId!,
-      );
-    }
+    // Reset selected slot when changing date
+    setState(() {
+      selectedSlot = null;
+      selectedSlotId = null;
+    });
+
+    final bookingVm = Provider.of<BookingViewmodel>(context, listen: false);
+    final dateStr = DateFormat(
+      "yyyy-MM-dd",
+    ).format(_selectedDay ?? DateTime.now());
+    bookingVm.fetchAvailability(
+      sectionId: widget.sectionId!,
+      date: dateStr,
+      counselorId: widget.counselorId!,
+      fallbackReservation: widget.servicesData?.reservation,
+      holidays: widget.servicesData?.holidays,
+    );
   }
 
   // Get consultation method string for API (public method)
@@ -206,6 +267,18 @@ class ConsulationTabViewState extends State<ConsulationTabView> {
       };
     }
 
+    final pastDateTimeMessage =
+        'Please select a time and date after the current date'.tr;
+
+    if (ReservationBookingRules.isPastDate(_selectedDay!)) {
+      return {'success': false, 'message': pastDateTimeMessage};
+    }
+
+    if (selectedSlot != null &&
+        ReservationBookingRules.isPastDateTime(_selectedDay!, selectedSlot!)) {
+      return {'success': false, 'message': pastDateTimeMessage};
+    }
+
     try {
       final bookingVm = Provider.of<BookingViewmodel>(context, listen: false);
 
@@ -246,6 +319,15 @@ class ConsulationTabViewState extends State<ConsulationTabView> {
   // Public getters for accessing private variables
   DateTime? get selectedDay => _selectedDay;
 
+  void _showPastDateTimeMessage() {
+    UIHelper.showBottomFlash(
+      context,
+      title: 'Notice'.tr,
+      message: 'Please select a time and date after the current date'.tr,
+      isError: true,
+    );
+  }
+
   String _getSelectedCoins() {
     String coinValue;
     if (selectedMethodIndex >= 0 && selectedMethodIndex < options.length) {
@@ -267,32 +349,6 @@ class ConsulationTabViewState extends State<ConsulationTabView> {
     } catch (e) {
       return coinValue;
     }
-  }
-
-  // Group slots by time period (Morning and Afternoon only)
-  Map<String, List<TimeSlot>> _groupSlotsByPeriod(List<TimeSlot> slots) {
-    Map<String, List<TimeSlot>> grouped = {'Morning': [], 'Afternoon': []};
-
-    for (var slot in slots) {
-      try {
-        // Parse time from slot label (e.g., "09:00", "14:30")
-        final timeParts = slot.label.split(':');
-        if (timeParts.length >= 2) {
-          final hour = int.parse(timeParts[0]);
-
-          if (hour < 12) {
-            grouped['Morning']!.add(slot);
-          } else {
-            grouped['Afternoon']!.add(slot);
-          }
-        }
-      } catch (e) {
-        // If parsing fails, add to Morning as default
-        grouped['Morning']!.add(slot);
-      }
-    }
-
-    return grouped;
   }
 
   @override
@@ -352,53 +408,57 @@ class ConsulationTabViewState extends State<ConsulationTabView> {
                         color: Colors.grey,
                       ),
                     )
-                    : Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: List.generate(options.length, (i) {
-                        final opt = options[i];
-                        return SelectableCard(
-                          icon: opt['icon'] as IconData,
-                          label: opt['label'] as String,
-                          color: opt['color'] as Color,
-                          coins:
-                              double.tryParse(
-                                opt['coins'],
-                              )?.toStringAsFixed(0) ??
-                              "0",
-                          selectedColor: (opt['color'] as Color).withOpacity(
-                            0.2,
-                          ),
-                          selected: selectedMethodIndex == i,
-                          onTap: () => setState(() => selectedMethodIndex = i),
-                        );
-                      }),
+                    : IntrinsicHeight(
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: List.generate(options.length, (i) {
+                          final opt = options[i];
+                          return SelectableCard(
+                            icon: opt['icon'] as IconData,
+                            label: opt['label'] as String,
+                            color: opt['color'] as Color,
+                            coins:
+                                double.tryParse(
+                                  opt['coins'],
+                                )?.toStringAsFixed(0) ??
+                                "0",
+                            selectedColor: (opt['color'] as Color).withOpacity(
+                              0.2,
+                            ),
+                            selected: selectedMethodIndex == i,
+                            onTap: () =>
+                                setState(() => selectedMethodIndex = i),
+                          );
+                        }),
+                      ),
                     ),
 
-                UIHelper.verticalSpaceMd,
+                // UIHelper.verticalSpaceMd,
 
-                if (packages.isNotEmpty) ...[
-                  UIHelper.verticalSpaceSm,
-                  CustomTitleWithButton(
-                    title: "Consultation Package (Optional)".tr,
-                  ),
-                  UIHelper.verticalSpaceMd,
-                  ConsultationSelectorWithRadio(
-                    packages: packages,
-                    onChanged: (packageIndex) {
-                      if (packageIndex >= 0) {
-                        setState(() {
-                          selectedPackageId =
-                              widget.servicesData!.packages[packageIndex].id;
-                        });
-                        print('Selected package ID: $selectedPackageId');
-                      } else {
-                        setState(() {
-                          selectedPackageId = null;
-                        });
-                      }
-                    },
-                  ),
-                ],
+                // if (packages.isNotEmpty) ...[
+                //   UIHelper.verticalSpaceSm,
+                //   CustomTitleWithButton(
+                //     title: "Consultation Package (Optional)".tr,
+                //   ),
+                //   UIHelper.verticalSpaceMd,
+                //   ConsultationSelectorWithRadio(
+                //     packages: packages,
+                //     onChanged: (packageIndex) {
+                //       if (packageIndex >= 0) {
+                //         setState(() {
+                //           selectedPackageId =
+                //               widget.servicesData!.packages[packageIndex].id;
+                //         });
+                //         print('Selected package ID: $selectedPackageId');
+                //       } else {
+                //         setState(() {
+                //           selectedPackageId = null;
+                //         });
+                //       }
+                //     },
+                //   ),
+                // ],
                 UIHelper.verticalSpaceMd,
 
                 CustomTitleWithButton(title: "Consultation Content".tr),
@@ -408,6 +468,8 @@ class ConsulationTabViewState extends State<ConsulationTabView> {
                   required: true,
                   hint: "brief".tr,
                   keyboard: TextInputType.multiline,
+                  borderColor:  Colors.grey.shade300,
+                  border: 0.8.r,
                 ),
                 UIHelper.verticalSpaceMd,
                 widget.servicesData!.profileInformation.timeInput == 1
@@ -433,10 +495,14 @@ class ConsulationTabViewState extends State<ConsulationTabView> {
                 Container(
                   padding: EdgeInsets.all(12.r),
                   decoration: BoxDecoration(
-                    border: Border.all(color: Colors.grey),
+                    border: Border.all(color: Colors.grey.shade300,width: 0.8.r),
                     borderRadius: BorderRadius.circular(8.r),
                   ),
-                  child: Html(data: pr.cancelationAndRefundPoicy),
+                  child: Html(
+                    data: context
+                        .read<SettingProvider>()
+                        .consultationCancellationRefundPolicyHtml(),
+                  ),
 
                   // child: Column(
                   //   children: [
@@ -454,46 +520,67 @@ class ConsulationTabViewState extends State<ConsulationTabView> {
                   //   ],
                   // ),
                 ),
+                Container(
+                  margin: EdgeInsets.only(top: 12.r),
+                  padding: EdgeInsets.all(12.r),
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade100,
+                    borderRadius: BorderRadius.circular(8.r),
+                  ),
+                  child: CustomText(
+                    // This will display the notice in the device's current locale.
+                  text:   Get.locale?.languageCode == 'ko'
+                        ? '오피넷은 통신판매중개자로 통신판매의 당사자가 아니며 각 상담사가 등록한 정보와 상담서비스 이용에 대한 모든 의무와 책임은 상담사에게 있습니다.'
+                        : 'Offinet is an e-commerce intermediary and not a party to the transaction; all obligations and responsibilities regarding the information registered and consultation services provided by each counselor rest with the counselor.',
+                    
+                 height: 1.5.h,
+                  ),
+                ),
+        
 
-                InfoTable(
-                  items: [
-                    InfoItem(
-                      label: 'Service Provider'.tr,
-                      value: widget.counsler.name,
-                      onViewDetails: () {
-                        _showCounselorDetails(context);
-                      },
-                    ),
-                    InfoItem(
-                      label: 'Cancellation/Refund Terms'.tr,
-                      value: 'See Cancellation and Refund Policy'.tr,
 
-                      // onViewDetails: () {
-                      //   UIHelper.launchInBrowser1(
-                      //     Uri.parse(
-                      //       context
-                      //               .read<SettingProvider>()
-                      //               .settingsModel
-                      //               ?.data
-                      //               ?.refundPolicySection ??
-                      //           '',
-                      //     ),
-                      //   );
-                      // },
-                    ),
-                    InfoItem(
-                      label: 'Cancellation/Refund Method'.tr,
-                      value: 'See Cancellation and Refund Policy'.tr,
-                    ),
-                    InfoItem(
-                      label: 'Terms of Use CertificationsPermits'.tr,
-                      value: 'See Product Details'.tr,
-                    ),
-                    InfoItem(
-                      label: 'Customer Service'.tr,
-                      value: 'Customer Center\n1544-6254',
-                    ),
-                  ],
+                Visibility(
+                  visible: false,
+                  child: InfoTable(
+                    items: [
+                      InfoItem(
+                        label: 'Service Provider'.tr,
+                        value: widget.counsler.name,
+                        onViewDetails: () {
+                          _showCounselorDetails(context);
+                        },
+                      ),
+                      InfoItem(
+                        label: 'Cancellation/Refund Terms'.tr,
+                        value: 'See Cancellation and Refund Policy'.tr,
+                  
+                        // onViewDetails: () {
+                        //   UIHelper.launchInBrowser1(
+                        //     Uri.parse(
+                        //       context
+                        //               .read<SettingProvider>()
+                        //               .settingsModel
+                        //               ?.data
+                        //               ?.refundPolicySection ??
+                        //           '',
+                        //     ),
+                        //   );
+                        // },
+                      ),
+                      InfoItem(
+                        label: 'Cancellation/Refund Method'.tr,
+                        value: 'See Cancellation and Refund Policy'.tr,
+                      ),
+                      InfoItem(
+                        label: 'Terms of Use CertificationsPermits'.tr,
+                        value: 'See Product Details'.tr,
+                      ),
+                      InfoItem(
+                        label: 'Customer Service'.tr,
+                        value: 'Customer Center\n1544-6254',
+                      ),
+                    ],
+                  ),
                 ),
 
                 UIHelper.verticalSpaceL,
@@ -528,8 +615,8 @@ class ConsulationTabViewState extends State<ConsulationTabView> {
       );
     }
 
-    // Group slots by period
-    final groupedSlots = _groupSlotsByPeriod(pr.slots);
+    // Group slots by time period (Morning and Afternoon only)
+    final groupedSlots = groupBookingSlotsByPeriod(pr.slots);
 
     return Container(
       width: Get.width,
@@ -538,35 +625,35 @@ class ConsulationTabViewState extends State<ConsulationTabView> {
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           // Morning Section
-          if (groupedSlots['Morning']!.isNotEmpty) ...[
+          if (groupedSlots[kMorningPeriodKey]!.isNotEmpty) ...[
             Align(
               alignment: Alignment.centerLeft,
               child: CustomText(
-                text: "Morning".tr,
+                text: "Morning Hours (00:00 - 11:30)".tr,
                 fontSize: FontConstants.font_14,
                 weight: FontWeightConstants.medium,
                 color: isMainDark ? Colors.white70 : Colors.black87,
               ),
             ),
             UIHelper.verticalSpaceSm,
-            _buildTimeSlotGrid(groupedSlots['Morning']!),
+            _buildTimeSlotGrid(groupedSlots[kMorningPeriodKey]!),
             UIHelper.verticalSpaceMd,
           ],
 
           // Afternoon Section
-          if (groupedSlots['Afternoon']!.isNotEmpty) ...[
+          if (groupedSlots[kAfternoonPeriodKey]!.isNotEmpty) ...[
             Align(
               alignment: Alignment.centerLeft,
 
               child: CustomText(
-                text: "Afternoon".tr,
+                text: "Afternoon Hours (12:00 - 23:30)".tr,
                 fontSize: FontConstants.font_14,
                 weight: FontWeightConstants.medium,
                 color: isMainDark ? Colors.white70 : Colors.black87,
               ),
             ),
             UIHelper.verticalSpaceSm,
-            _buildTimeSlotGrid(groupedSlots['Afternoon']!),
+            _buildTimeSlotGrid(groupedSlots[kAfternoonPeriodKey]!),
           ],
         ],
       ),
@@ -589,17 +676,20 @@ class ConsulationTabViewState extends State<ConsulationTabView> {
         final isSelected = selectedSlot == slot.label;
 
         return GestureDetector(
-          onTap:
-              slot.available
-                  ? () {
-                    // _showTimeSlotConfirmation(slot);
-                    setState(() {
-                      selectedSlot = slot.label;
-                      selectedSlotId = slot.id;
-                    });
-                    print('Selected slot: ${slot.label} (ID: ${slot.id})');
-                  }
-                  : null,
+          onTap: () {
+            if (slot.available) {
+              setState(() {
+                selectedSlot = slot.label;
+                selectedSlotId = slot.id;
+              });
+              print('Selected slot: ${slot.label} (ID: ${slot.id})');
+            } else if (ReservationBookingRules.isPastDateTime(
+              _selectedDay ?? DateTime.now(),
+              slot.label,
+            )) {
+              _showPastDateTimeMessage();
+            }
+          },
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
             decoration: BoxDecoration(
@@ -742,12 +832,19 @@ class ConsulationTabViewState extends State<ConsulationTabView> {
   }
 
   Widget calnderView() {
+    final reservation = widget.servicesData?.reservation;
+    final holidays = widget.servicesData?.holidays;
+    final today = ReservationBookingRules.startOfDay(DateTime.now());
+    final lastDay = reservation != null
+        ? ReservationBookingRules.lastBookableDay(reservation.maxBookingPeriod)
+        : today.add(const Duration(days: 7));
+
     return TableCalendar(
-      firstDay: DateTime.utc(2010, 10, 16),
-      lastDay: DateTime.utc(2030, 3, 14),
+      firstDay: today,
+      lastDay: lastDay,
       focusedDay: _focusedDay,
       availableGestures: AvailableGestures.horizontalSwipe,
-      locale: Get.locale!.languageCode == 'ko' ? 'ko_KR' : 'en_US',
+      locale: (Get.locale?.languageCode == 'ko') ? 'ko_KR' : 'en_US',
 
       //disable on scroll
       availableCalendarFormats: {
@@ -818,14 +915,24 @@ class ConsulationTabViewState extends State<ConsulationTabView> {
         ),
       ),
       selectedDayPredicate: (day) {
-        // Use `selectedDayPredicate` to determine which day is currently selected.
-        // If this returns true, then `day` will be marked as selected.
-
-        // Using `isSameDay` is recommended to disregard
-        // the time-part of compared DateTime objects.
         return isSameDay(_selectedDay, day);
       },
+      enabledDayPredicate: (day) {
+        if (reservation == null || holidays == null) {
+          return !day.isBefore(today);
+        }
+        return ReservationBookingRules.isDateSelectable(
+          day,
+          reservation,
+          holidays,
+        );
+      },
       onDaySelected: (selectedDay, focusedDay) async {
+        if (ReservationBookingRules.isPastDate(selectedDay)) {
+          _showPastDateTimeMessage();
+          return;
+        }
+
         setState(() {
           _selectedDay = selectedDay;
           _focusedDay = focusedDay;
@@ -933,7 +1040,7 @@ class ConsulationTabViewState extends State<ConsulationTabView> {
                 SizedBox(height: 12.h),
                 _buildInfoRow(
                   label: 'Representative Name'.tr,
-                  value: counselor.name,
+                  value: counselor.displayName,
                 ),
                 SizedBox(height: 12.h),
                 _buildInfoRow(label: 'Phone Number'.tr, value: formattedPhone),
@@ -1142,14 +1249,14 @@ class ConsulationTabViewState extends State<ConsulationTabView> {
       onTap: onTap,
       child: Container(
         height: 35.h,
-        padding: EdgeInsets.symmetric(horizontal: 12.w),
+        padding: EdgeInsets.symmetric(horizontal: 10.w),
         decoration: BoxDecoration(
           color:
               hasBackground
                   ? primaryColor.withOpacity(0.1)
                   : Colors.transparent,
           borderRadius: BorderRadius.circular(5.r),
-          border: Border.all(color: Colors.grey),
+          border: Border.all(color:  Colors.grey.shade300,width: 0.8.r),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -1186,7 +1293,7 @@ class ConsulationTabViewState extends State<ConsulationTabView> {
                 isDateNull
                     ? 'Year'.tr
                     : DateFormat.y(
-                      Get.locale!.languageCode,
+                      Get.locale?.languageCode ?? 'en',
                     ).format(_dobFocusedDay!),
             isHint: isDateNull,
             onTap: () async {
@@ -1222,7 +1329,7 @@ class ConsulationTabViewState extends State<ConsulationTabView> {
                 isDateNull
                     ? 'Month'.tr
                     : DateFormat.MMMM(
-                      Get.locale!.languageCode,
+                      Get.locale?.languageCode ?? 'en',
                     ).format(_dobFocusedDay!),
             isHint: isDateNull,
             onTap: () async {
@@ -1273,7 +1380,7 @@ class ConsulationTabViewState extends State<ConsulationTabView> {
                 isDateNull
                     ? 'Day'.tr
                     : DateFormat.d(
-                      Get.locale!.languageCode,
+                      Get.locale?.languageCode ?? 'en',
                     ).format(_dobFocusedDay!),
             isHint: isDateNull,
             onTap: () async {
@@ -1449,7 +1556,7 @@ class ConsulationTabViewState extends State<ConsulationTabView> {
       final monthDate = DateTime(2000, index + 1);
       return {
         'number': index + 1,
-        'name': DateFormat.MMMM(Get.locale!.languageCode).format(monthDate),
+        'name': DateFormat.MMMM(Get.locale?.languageCode ?? 'en').format(monthDate),
       };
     });
 
@@ -1750,29 +1857,33 @@ class SelectableCard extends StatelessWidget {
         child: AnimatedContainer(
           width: Get.width * 0.27,
           duration: const Duration(milliseconds: 200),
-          padding: EdgeInsets.symmetric(vertical: 12, horizontal: 16.w),
+          padding: EdgeInsets.symmetric(vertical: 12, horizontal: 12.w),
           margin: EdgeInsets.symmetric(horizontal: 6.w),
           decoration: BoxDecoration(
             color: bg,
             borderRadius: BorderRadius.circular(12),
-            border:
-                selected
-                    ? Border.all(width: selected ? 1 : 0, color: primaryColor)
-                    : Border(),
+            // Always 1px so selection does not grow the card.
+            border: Border.all(
+              width: 1,
+              color: selected ? primaryColor : Colors.transparent,
+            ),
           ),
           child: Column(
-            mainAxisSize: MainAxisSize.min,
+            mainAxisSize: MainAxisSize.max,
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 28, color: iconColor),
+              Icon(icon, size: 25, color: iconColor),
               const SizedBox(height: 6),
               Text(
                 label.tr,
+                textAlign: TextAlign.center,
                 style: TextStyle(color: textColor, fontWeight: FontWeight.w600),
               ),
               CustomText(
                 text: coins + " coins/min".tr,
                 color: textColor,
-                fontSize: FontConstants.font_14,
+                align: TextAlign.center,
+                fontSize: FontConstants.font_13,
                 weight: FontWeightConstants.regular,
               ),
             ],

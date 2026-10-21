@@ -6,6 +6,7 @@ import 'package:deepinheart/Controller/Viewmodel/counselor_appointment_provider.
 import 'package:deepinheart/Controller/Viewmodel/favorite_provider.dart';
 import 'package:deepinheart/Controller/Viewmodel/payment_provider.dart';
 import 'package:deepinheart/Controller/Viewmodel/service_provider.dart';
+import 'package:deepinheart/config/social_auth_config.dart';
 import 'package:kakao_flutter_sdk_user/kakao_flutter_sdk_user.dart';
 import 'package:deepinheart/Controller/Viewmodel/setting_provider.dart';
 import 'package:deepinheart/Controller/Viewmodel/notification_provider.dart';
@@ -15,6 +16,8 @@ import 'package:deepinheart/config/paypal_config.dart';
 import 'package:deepinheart/screens/auth/splashscreen.dart';
 import 'package:deepinheart/screens_consoler/dashboard_screen.dart';
 import 'package:deepinheart/services/translation_service.dart';
+import 'package:deepinheart/services/counselor_waiting_notification_handler.dart';
+import 'package:deepinheart/services/user_waiting_notification_handler.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_stripe/flutter_stripe.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -40,6 +43,8 @@ import 'package:deepinheart/widgets/emergency_notice_dialog.dart';
 import 'Controller/Viewmodel/userviewmodel.dart';
 import 'config/size_config.dart';
 import 'config/theme_data.dart';
+import 'services/deep_link_service.dart';
+import 'services/remote_server_config.dart';
 import 'views/prefrences.dart';
 import 'views/ui_helpers.dart';
 
@@ -75,6 +80,7 @@ Future<void> setupFlutterNotifications() async {
   if (isFlutterLocalNotificationsInitialized) {
     return;
   }
+  // Keep legacy channel for in-app local notifications.
   channel = const AndroidNotificationChannel(
     'high_importance_channel', // id
     'High Importance Notifications', // title
@@ -82,6 +88,7 @@ Future<void> setupFlutterNotifications() async {
         'This channel is used for important notifications.', // description
     importance: Importance.high,
     showBadge: true,
+    sound: RawResourceAndroidNotificationSound('ringtone'),
   );
 
   flutterLocalNotificationsPlugin = FlutterLocalNotificationsPlugin();
@@ -95,6 +102,22 @@ Future<void> setupFlutterNotifications() async {
         AndroidFlutterLocalNotificationsPlugin
       >()
       ?.createNotificationChannel(channel);
+
+  // FCM counselor-waiting / consultation pushes (must match backend channel_id).
+  const consultationsChannel = AndroidNotificationChannel(
+    'deepinheart_consultations',
+    'Consultations',
+    description: 'Counselor waiting and consultation alerts.',
+    importance: Importance.high,
+    showBadge: true,
+    playSound: true,
+  );
+
+  await flutterLocalNotificationsPlugin
+      .resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin
+      >()
+      ?.createNotificationChannel(consultationsChannel);
 
   /// Update the iOS foreground notification presentation options to allow
   /// heads up notifications.
@@ -121,6 +144,9 @@ Future<void> setupFlutterNotifications() async {
     },
   );
 
+  // Android 13+ requires runtime notification permission for alerts/sounds.
+  await _requestAndroidNotificationPermissionIfNeeded();
+
   // Create emergency notice notification channel
   const emergencyChannel = AndroidNotificationChannel(
     'emergency_notices_channel',
@@ -128,6 +154,7 @@ Future<void> setupFlutterNotifications() async {
     description: 'Notifications for emergency announcements',
     importance: Importance.high,
     showBadge: true,
+    sound: RawResourceAndroidNotificationSound('ringtone'),
   );
 
   await flutterLocalNotificationsPlugin
@@ -135,6 +162,23 @@ Future<void> setupFlutterNotifications() async {
         AndroidFlutterLocalNotificationsPlugin
       >()
       ?.createNotificationChannel(emergencyChannel);
+}
+
+Future<void> _requestAndroidNotificationPermissionIfNeeded() async {
+  if (!Platform.isAndroid) return;
+
+  final androidImplementation = flutterLocalNotificationsPlugin
+      .resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin
+      >();
+
+  if (androidImplementation == null) return;
+
+  try {
+    await androidImplementation.requestNotificationsPermission();
+  } catch (e) {
+    debugPrint('⚠️ Notification permission request failed: $e');
+  }
 }
 
 /// Show local push notification for emergency notice
@@ -181,6 +225,7 @@ Future<void> showEmergencyNoticeNotification({
       icon: '@mipmap/ic_launcher', // Try default icon if app_icon doesn't work
       enableVibration: true,
       playSound: true,
+      sound: RawResourceAndroidNotificationSound('ringtone'),
     );
 
     const DarwinNotificationDetails iOSPlatformChannelSpecifics =
@@ -304,6 +349,8 @@ NotificationDetails _buildDetails(
         //     title, body, picturePath, showBigPicture),
         importance: channel.importance,
         icon: "app_icon",
+        playSound: true,
+        sound: RawResourceAndroidNotificationSound('ringtone'),
       );
   final DarwinNotificationDetails iOSPlatformChannelSpecifics =
       DarwinNotificationDetails(
@@ -386,6 +433,9 @@ Future<void> main() async {
 
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
+  // API / media origin from Firestore settings.server_url (cached + fallback).
+  await RemoteServerConfig.initialize();
+
   // Initialize Stripe
   Stripe.publishableKey = PaymentConfig.stripePublishableKey;
   Stripe.merchantIdentifier = 'merchant.com.deepinheart';
@@ -397,11 +447,17 @@ Future<void> main() async {
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   setupFlutterNotifications();
 
-  // Initialize Kakao SDK
-  KakaoSdk.init(
-    nativeAppKey: 'YOUR_NATIVE_APP_KEY_HERE',
-    javaScriptAppKey: 'YOUR_JAVASCRIPT_APP_KEY_HERE',
-  );
+  // Initialize Kakao SDK (keys: lib/config/social_auth_config.dart)
+  if (SocialAuthConfig.isKakaoConfigured) {
+    KakaoSdk.init(
+      nativeAppKey: SocialAuthConfig.kakaoNativeAppKey,
+      javaScriptAppKey: SocialAuthConfig.kakaoJavaScriptAppKey,
+    );
+  } else {
+    debugPrint(
+      '⚠️ Kakao SDK not initialized — set keys in social_auth_config.dart',
+    );
+  }
 
   // Initialize Translation Service for API response translation
   try {
@@ -418,8 +474,9 @@ Future<void> main() async {
     debugPrint('⚠️ Translation Service initialization failed: $e');
   }
 
-  // runApp(MyApp());
-  initializeDateFormatting().then((_) => runApp(MyApp()));
+  await initializeDateFormatting('ko_KR');
+  await initializeDateFormatting('en_US');
+  runApp(MyApp());
 }
 
 class MyApp extends StatefulWidget {
@@ -429,13 +486,15 @@ class MyApp extends StatefulWidget {
   State<MyApp> createState() => _MyAppState();
 }
 
-class _MyAppState extends State<MyApp> {
+class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   Locale _currentLocale = LocalizationService.locale;
 
   // This widget is the root of your application.
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    DeepLinkService.instance.init();
     _loadSavedLanguage();
     FirebaseMessaging.instance.getToken().then((value) {
       print(value);
@@ -443,7 +502,18 @@ class _MyAppState extends State<MyApp> {
     FirebaseMessaging.onMessage.listen((RemoteMessage message) async {
       print(">>>" + message.data.toString());
 
-      Map<String, dynamic> data = message.data;
+      if (message.data['type'] == 'counselor_waiting') {
+        CounselorWaitingNotificationHandler.handleRemoteMessage(message);
+        // Also show tray notification while app is in foreground.
+        await showFlutterNotification(message);
+        return;
+      }
+
+      if (message.data['type'] == 'user_waiting') {
+        UserWaitingNotificationHandler.handleRemoteMessage(message);
+        await showFlutterNotification(message);
+        return;
+      }
 
       showFlutterNotification(message);
     });
@@ -454,7 +524,12 @@ class _MyAppState extends State<MyApp> {
             message.data.toString(),
       );
 
-      //  showFlutterNotification(message);
+      if (message.data['type'] == 'counselor_waiting') {
+        CounselorWaitingNotificationHandler.handleRemoteMessage(message);
+      }
+      if (message.data['type'] == 'user_waiting') {
+        UserWaitingNotificationHandler.handleRemoteMessage(message);
+      }
     });
 
     FirebaseMessaging.instance.getInitialMessage().then((
@@ -464,9 +539,47 @@ class _MyAppState extends State<MyApp> {
         print('App opened with a notification!');
         print('Message data: ${message.data}');
 
-        // Handle navigation to a specific screen here
+        if (message.data['type'] == 'counselor_waiting') {
+          // Defer until after first frame so Get.context / providers are ready.
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            CounselorWaitingNotificationHandler.handleRemoteMessage(message);
+          });
+        }
+        if (message.data['type'] == 'user_waiting') {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            UserWaitingNotificationHandler.handleRemoteMessage(message);
+          });
+        }
       }
     });
+
+    // Sync FCM after first frame when a session may already be restored.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _syncFcmTokenIfPossible();
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _syncFcmTokenIfPossible();
+    }
+  }
+
+  void _syncFcmTokenIfPossible() {
+    try {
+      final context = Get.context;
+      if (context == null) return;
+      final userVm = Provider.of<UserViewModel>(context, listen: false);
+      userVm.syncFcmTokenIfLoggedIn();
+    } catch (_) {}
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    DeepLinkService.instance.dispose();
+    super.dispose();
   }
 
   Future<void> _loadSavedLanguage() async {
@@ -510,6 +623,7 @@ class _MyAppState extends State<MyApp> {
             translationService.onLocaleChange();
           }
           context.read<UserViewModel>().fetchtaxonomie();
+          context.read<UserViewModel>().callCommonApis(context);
 
           debugPrint('✅ Loaded saved language: $savedLanguageCode');
         } else {
@@ -572,6 +686,7 @@ class _MyAppState extends State<MyApp> {
                     // MediaQuery.of(context).size.height,
                     414,
                     896,
+                    
                     // For 1080x2400px screen:
                     // 1080,
                     // 2400,
@@ -583,8 +698,7 @@ class _MyAppState extends State<MyApp> {
                   child: Builder(
                     builder: (context) {
                       return Obx(
-                        () => 
-                        GetMaterialApp(
+                        () => GetMaterialApp(
                           title: AppName,
                           key: navigatorKey,
                           theme: Themes.light,
@@ -627,7 +741,6 @@ class _MyAppState extends State<MyApp> {
                             },
                           ),
                         ),
-                     
                       );
                     },
                   ),

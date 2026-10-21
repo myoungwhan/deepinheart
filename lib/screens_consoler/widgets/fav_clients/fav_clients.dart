@@ -168,7 +168,7 @@ class _FavClientsState extends State<FavClients> {
 
   Widget _buildClientCard(FavoriteClient client) {
     // Generate avatar colors based on client name
-    final colorIndex = client.name.hashCode % _avatarColors.length;
+    final colorIndex = client.displayName.hashCode % _avatarColors.length;
     final avatarColor = _avatarColors[colorIndex]['background']!;
     final initialColor = _avatarColors[colorIndex]['text']!;
 
@@ -199,7 +199,7 @@ class _FavClientsState extends State<FavClients> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 CustomText(
-                  text: client.name,
+                  text: client.displayName,
                   fontSize: FontConstants.font_16,
                   weight: FontWeightConstants.semiBold,
                   color: Color(0xFF111726),

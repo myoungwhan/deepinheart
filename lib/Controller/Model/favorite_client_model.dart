@@ -37,6 +37,7 @@ class FavoriteClientData {
 class FavoriteClient {
   final int id;
   final String name;
+  final String nickName;
   final String email;
   final String? profileImage;
   final double rating;
@@ -45,16 +46,24 @@ class FavoriteClient {
   FavoriteClient({
     required this.id,
     required this.name,
+    this.nickName = '',
     required this.email,
     this.profileImage,
     required this.rating,
     required this.sessionCount,
   });
 
+  String get displayName {
+    final nick = nickName.trim();
+    if (nick.isNotEmpty) return nick;
+    return name.trim();
+  }
+
   factory FavoriteClient.fromJson(Map<String, dynamic> json) {
     return FavoriteClient(
       id: json['id'] ?? 0,
       name: json['name'] ?? '',
+      nickName: json['nick_name']?.toString() ?? '',
       email: json['email'] ?? '',
       profileImage: json['profile_image'],
       rating: _parseDouble(json['rating']),
@@ -81,7 +90,10 @@ class FavoriteClient {
   }
 
   /// Get initial letter for avatar
-  String get initial => name.isNotEmpty ? name[0].toUpperCase() : '?';
+  String get initial {
+    final label = displayName;
+    return label.isNotEmpty ? label[0].toUpperCase() : '?';
+  }
 
   /// Check if has profile image
   bool get hasProfileImage =>

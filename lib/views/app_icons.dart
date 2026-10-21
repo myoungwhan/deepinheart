@@ -77,5 +77,6 @@ class AppIcons {
   static String couponsvg = "images/coupon.svg";
   static String cancelsvg = "images/cancel.svg";
   static String circlecoinsvg = "images/circlecoin.svg";
+  static String revenueWalletsvg = "images/revenue_wallet.svg";
   static String circlegraphsvg = "images/circlegraph.svg";
 }

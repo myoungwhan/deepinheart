@@ -24,7 +24,16 @@ class NotificationIconWidget extends StatelessWidget {
         final unreadCount = notificationProvider.unreadCount;
 
         return GestureDetector(
-          onTap: () => _showNotificationDropdown(context),
+          onTap: () async {
+            // Always refresh so admin Send Message appears immediately.
+            await notificationProvider.fetchNotifications(
+              context,
+              forceRefresh: true,
+            );
+            if (context.mounted) {
+              _showNotificationDropdown(context);
+            }
+          },
           child: Stack(
             children: [
               Container(

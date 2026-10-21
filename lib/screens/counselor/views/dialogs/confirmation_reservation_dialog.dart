@@ -18,6 +18,7 @@ class ConfirmationReservationDialog extends StatefulWidget {
   final String time;
   final String method;
   final String? packageName;
+  final bool isManualReview;
   final Future<Map<String, dynamic>?> Function() onConfirm;
 
   const ConfirmationReservationDialog({
@@ -27,6 +28,7 @@ class ConfirmationReservationDialog extends StatefulWidget {
     required this.time,
     required this.method,
     this.packageName,
+    this.isManualReview = false,
     required this.onConfirm,
   }) : super(key: key);
 
@@ -58,7 +60,9 @@ class _ConfirmationReservationDialogState
               text:
                   !isChecked
                       ? "Reservation for consultation".tr
-                      : "Reservation has been completed".tr,
+                      : widget.isManualReview
+                          ? "Reservation submitted pending approval".tr
+                          : "Reservation has been completed".tr,
               fontSize: FontConstants.font_17,
               weight: FontWeightConstants.bold,
             ),

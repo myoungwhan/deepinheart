@@ -9,6 +9,7 @@ import 'package:deepinheart/screens/auth/login_View.dart';
 import 'package:deepinheart/screens/auth/widget/category_gridview.dart';
 import 'package:deepinheart/screens/auth/widget/custom_socialbuttons.dart';
 import 'package:deepinheart/screens/auth/widget/custom_tabbar.dart';
+import 'package:deepinheart/screens/mypage/views/language_settings_dialog.dart';
 import 'package:deepinheart/views/custom_appbar.dart';
 import 'package:deepinheart/views/logo_view.dart';
 import 'package:flutter/material.dart';
@@ -522,7 +523,20 @@ class _RegisterScreenState extends State<RegisterScreen> {
         appBar: customAppBar(
           title: "Sign Up".tr,
           leading: Container(width: 0.0),
-          action: [Container()],
+          action: [
+            IconButton(
+              icon: const Icon(Icons.language, color: Colors.black),
+              onPressed: () async {
+                await showDialog(
+                  context: context,
+                  builder: (_) => LanguageDialog(),
+                );
+                if (mounted) {
+                  setState(() {});
+                }
+              },
+            ),
+          ],
         ),
         body: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 21),
@@ -995,54 +1009,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                     ),
 
                                 UIHelper.verticalSpaceMd,
-                                CheckboxListTile(
-                                  value: _isChecked,
-
-                                  contentPadding: EdgeInsets.all(0),
-                                  title: CustomText(
-                                    text:
-                                        "I agree to the Terms of Service and Privacy Policy"
-                                            .tr,
-                                    fontSize: FontConstants.font_12,
-                                  ),
-                                  controlAffinity:
-                                      ListTileControlAffinity.leading,
-
-                                  checkboxScaleFactor: 1.2,
-
-                                  subtitle: InkWell(
-                                    onTap: () {
-                                      String link =
-                                          context
-                                              .read<SettingProvider>()
-                                              .settingsModel!
-                                              .data
-                                              .termsOfUseLink;
-                                      UIHelper.launchInBrowser1(
-                                        Uri.parse(link),
-                                      );
-                                    },
-                                    child: CustomText(
-                                      text: "View Terms".tr,
-                                      fontSize: 12.0.sp,
-                                      weight: FontWeightConstants.medium,
-                                      color: primaryColor,
-                                    ),
-                                  ),
-                                  onChanged: (val) {
-                                    setState(() {
-                                      _isChecked = val!;
-                                    });
-                                  },
-                                ),
                               ],
                             );
                           },
                         ),
                       )
-                      : Container(),
+                      : const SizedBox.shrink(),
 
-                  SizedBox(height: 20),
+                 // UIHelper.verticalSpaceMd,
+                  _buildTermsAgreement(),
+
+                 // SizedBox(height: 20),
                   CustomButton(() async {
                     UIHelper.hideKeyboard(context);
                     // Check phone verification if phone registration is enabled
@@ -1109,8 +1086,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       return;
                     }
 
-                    // Check if counselor has agreed to terms
-                    if (!isRegularUser && !_isChecked) {
+                    // Terms agreement required for both regular users and counselors
+                    if (!_isChecked) {
                       UIHelper.showBottomFlash(
                         context,
                         title: "",
@@ -1179,6 +1156,35 @@ class _RegisterScreenState extends State<RegisterScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildTermsAgreement() {
+    return CheckboxListTile(
+      value: _isChecked,
+      contentPadding: EdgeInsets.zero,
+      title: CustomText(
+        text: "I agree to the Terms of Service and Privacy Policy".tr,
+        fontSize: FontConstants.font_12,
+      ),
+      controlAffinity: ListTileControlAffinity.leading,
+      checkboxScaleFactor: 1.2,
+      subtitle: InkWell(
+        onTap: () {
+          context.read<SettingProvider>().launchTermsPolicy();
+        },
+        child: CustomText(
+          text: "View Terms".tr,
+          fontSize: 12.0.sp,
+          weight: FontWeightConstants.medium,
+          color: primaryColor,
+        ),
+      ),
+      onChanged: (val) {
+        setState(() {
+          _isChecked = val ?? false;
+        });
+      },
     );
   }
 }

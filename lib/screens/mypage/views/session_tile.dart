@@ -13,6 +13,8 @@ class SessionTile extends StatelessWidget {
   final String duration;
   final String description;
   final String method;
+  final VoidCallback? onTap;
+
   const SessionTile({
     Key? key,
     required this.imageUrl,
@@ -22,11 +24,12 @@ class SessionTile extends StatelessWidget {
     required this.duration,
     required this.description,
     required this.method,
+    this.onTap,
   }) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final tile = Container(
       margin: const EdgeInsets.symmetric(vertical: 3, horizontal: 0),
       padding: const EdgeInsets.all(14),
       width: Get.width,
@@ -159,5 +162,17 @@ class SessionTile extends StatelessWidget {
         ],
       ),
     );
+
+    if (onTap == null) return tile;
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12.8),
+        child: tile,
+      ),
+    );
   }
 }
+

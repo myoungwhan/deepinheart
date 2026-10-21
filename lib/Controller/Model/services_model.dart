@@ -7,6 +7,7 @@ import 'dart:convert';
 import 'package:deepinheart/Controller/Model/hashtag_model.dart';
 import 'package:deepinheart/Controller/Model/texnomy_model.dart';
 import 'package:deepinheart/Controller/Model/time_slots_model.dart';
+import 'package:deepinheart/services/reservation_booking_rules.dart';
 import 'package:deepinheart/services/translation_service.dart';
 
 AccountServiceModel accountServiceModelFromJson(String str) =>
@@ -70,33 +71,42 @@ class ServiceModel {
   });
 
   factory ServiceModel.fromJson(Map<String, dynamic> json) => ServiceModel(
-    id: json["id"],
+    id: json["id"] is int
+        ? json["id"] as int
+        : int.tryParse('${json["id"] ?? 0}') ?? 0,
     categories: List<Category>.from(
-      json["categories"].map((x) => Category.fromJson(x)),
+      (json["categories"] as List<dynamic>? ?? []).map((x) => Category.fromJson(x)),
     ),
     taxonomies: List<TaxonomyService>.from(
-      json["taxonomies"].map((x) => TaxonomyService.fromJson(x)),
+      (json["taxonomies"] as List<dynamic>? ?? [])
+          .map((x) => TaxonomyService.fromJson(x as Map<String, dynamic>)),
     ),
     hashTags: List<HashTagData>.from(
-      json["hashTags"].map((x) => HashTagData.fromJson(x)),
+      (json["hashTags"] as List<dynamic>? ?? []).map((x) => HashTagData.fromJson(x)),
     ),
     specialities: List<Speciality>.from(
-      json["specialities"].map((x) => Speciality.fromJson(x)),
+      (json["specialities"] as List<dynamic>? ?? []).map((x) => Speciality.fromJson(x)),
     ),
     profileInformation: ProfileInformation.fromJson(
-      json["profile_information"],
+      json["profile_information"] as Map<String, dynamic>? ?? {},
     ),
-    timeInput: json["time_input"],
+    timeInput: json["time_input"] is int
+        ? json["time_input"] as int
+        : int.tryParse('${json["time_input"] ?? 0}') ?? 0,
     counsultationMethod: CounsultationMethod.fromJson(
-      json["counsultation_method"],
+      json["counsultation_method"] as Map<String, dynamic>? ?? {},
     ),
     avialability: List<Avialability>.from(
-      json["avialability"].map((x) => Avialability.fromJson(x)),
+      (json["avialability"] as List<dynamic>? ?? []).map((x) => Avialability.fromJson(x)),
     ),
-    reservation: Reservation.fromJson(json["reservation"]),
-    holidays: Holidays.fromJson(json["holidays"]),
+    reservation: Reservation.fromJson(
+      json["reservation"] as Map<String, dynamic>? ?? {},
+    ),
+    holidays: Holidays.fromJson(
+      json["holidays"] as Map<String, dynamic>? ?? {},
+    ),
     packages: List<Package>.from(
-      json["packages"].map((x) => Package.fromJson(x)),
+      (json["packages"] as List<dynamic>? ?? []).map((x) => Package.fromJson(x)),
     ),
   );
 
@@ -123,9 +133,10 @@ class Avialability {
   Avialability({required this.day, required this.slots});
 
   factory Avialability.fromJson(Map<String, dynamic> json) => Avialability(
-    day: json["day"] ?? "",
+    day: json["day"]?.toString() ?? "",
     slots: List<SlotAvailability>.from(
-      json["slots"].map((x) => SlotAvailability.fromJson(x)),
+      (json["slots"] as List<dynamic>? ?? [])
+          .map((x) => SlotAvailability.fromJson(x)),
     ),
   );
 
@@ -142,9 +153,14 @@ class Holidays {
   Holidays({required this.holidayRegular, required this.holidayTemporary});
 
   factory Holidays.fromJson(Map<String, dynamic> json) => Holidays(
-    holidayRegular: List<String>.from(json["holiday_regular"] ?? []),
-    holidayTemporary: List<String>.from(json["holiday_temporary"] ?? []),
+    holidayRegular: _stringList(json["holiday_regular"]),
+    holidayTemporary: _stringList(json["holiday_temporary"]),
   );
+
+  static List<String> _stringList(dynamic raw) {
+    if (raw is! List) return [];
+    return raw.map((e) => e?.toString() ?? '').where((e) => e.isNotEmpty).toList();
+  }
 
   Map<String, dynamic> toJson() => {
     "holiday_regular": List<dynamic>.from(holidayRegular),
@@ -220,12 +236,20 @@ class Package {
   });
 
   factory Package.fromJson(Map<String, dynamic> json) => Package(
-    id: json["id"],
-    name: json["name"],
-    discountRate: json["discount_rate"],
-    duration: json["duration"],
-    session: json["session"],
-    coins: json["coins"],
+    id: json["id"] is int
+        ? json["id"] as int
+        : int.tryParse('${json["id"] ?? 0}') ?? 0,
+    name: json["name"]?.toString() ?? '',
+    discountRate: json["discount_rate"]?.toString() ?? '0',
+    duration: json["duration"] is int
+        ? json["duration"] as int
+        : int.tryParse('${json["duration"] ?? 0}') ?? 0,
+    session: json["session"] is int
+        ? json["session"] as int
+        : int.tryParse('${json["session"] ?? 0}') ?? 0,
+    coins: json["coins"] is int
+        ? json["coins"] as int
+        : int.tryParse('${json["coins"] ?? 0}') ?? 0,
   );
 
   Map<String, dynamic> toJson() => {
@@ -243,6 +267,7 @@ class ProfileInformation {
   dynamic certificate;
   dynamic education;
   dynamic training;
+  dynamic counselingApproach;
   int timeInput;
 
   ProfileInformation({
@@ -250,16 +275,20 @@ class ProfileInformation {
     required this.certificate,
     required this.education,
     required this.training,
+    required this.counselingApproach,
     required this.timeInput,
   });
 
   factory ProfileInformation.fromJson(Map<String, dynamic> json) =>
       ProfileInformation(
-        experience: json["experience"],
+        experience: json["experience"]?.toString() ?? '',
         certificate: json["certificate"],
         education: json["education"],
         training: json["training"],
-        timeInput: json["time_input"],
+        counselingApproach: json["counseling_approach"],
+        timeInput: json["time_input"] is int
+            ? json["time_input"] as int
+            : int.tryParse('${json["time_input"] ?? 0}') ?? 0,
       );
 
   Map<String, dynamic> toJson() => {
@@ -267,6 +296,7 @@ class ProfileInformation {
     "certificate": certificate,
     "education": education,
     "training": training,
+    "counseling_approach": counselingApproach,
     "time_input": timeInput,
   };
 }
@@ -283,9 +313,17 @@ class Reservation {
   });
 
   factory Reservation.fromJson(Map<String, dynamic> json) => Reservation(
-    minBookingTime: json["min_booking_time"],
-    maxBookingPeriod: json["max_booking_period"],
-    bookingConfirmation: json["booking_confirmation"],
+    minBookingTime: ReservationBookingRules.normalizeMinBookingTime(
+      json["min_booking_time"] is int
+          ? json["min_booking_time"] as int
+          : int.tryParse('${json["min_booking_time"] ?? ''}'),
+    ),
+    maxBookingPeriod: ReservationBookingRules.normalizeMaxBookingPeriod(
+      json["max_booking_period"] is int
+          ? json["max_booking_period"] as int
+          : int.tryParse('${json["max_booking_period"] ?? ''}'),
+    ),
+    bookingConfirmation: json["booking_confirmation"]?.toString() ?? 'manual',
   );
 
   Map<String, dynamic> toJson() => {
@@ -301,8 +339,12 @@ class Speciality {
 
   Speciality({required this.id, required this.name});
 
-  factory Speciality.fromJson(Map<String, dynamic> json) =>
-      Speciality(id: json["id"], name: json["name"]);
+  factory Speciality.fromJson(Map<String, dynamic> json) => Speciality(
+    id: json["id"] is int
+        ? json["id"] as int
+        : int.tryParse('${json["id"] ?? 0}') ?? 0,
+    name: json["name"]?.toString() ?? '',
+  );
 
   Map<String, dynamic> toJson() => {"id": id, "name": name};
 }
@@ -316,9 +358,13 @@ class TaxonomyService {
 
   factory TaxonomyService.fromJson(Map<String, dynamic> json) =>
       TaxonomyService(
-        id: json["id"],
-        name: json["name"],
-        items: List<Item>.from(json["items"].map((x) => Item.fromJson(x))),
+        id: json["id"] is int
+            ? json["id"] as int
+            : int.tryParse('${json["id"] ?? 0}') ?? 0,
+        name: json["name"]?.toString() ?? '',
+        items: List<Item>.from(
+          (json["items"] as List<dynamic>? ?? []).map((x) => Item.fromJson(x)),
+        ),
       );
 
   Map<String, dynamic> toJson() => {
@@ -343,10 +389,12 @@ class Item {
   });
 
   factory Item.fromJson(Map<String, dynamic> json) => Item(
-    id: json["id"],
-    name: json["name"],
-    iconUrl: json["icon_url"] ?? "",
-    color: json["color"],
+    id: json["id"] is int
+        ? json["id"] as int
+        : int.tryParse('${json["id"] ?? 0}') ?? 0,
+    name: json["name"]?.toString() ?? '',
+    iconUrl: json["icon_url"]?.toString() ?? "",
+    color: json["color"]?.toString() ?? '#000000',
   );
 
   Map<String, dynamic> toJson() => {

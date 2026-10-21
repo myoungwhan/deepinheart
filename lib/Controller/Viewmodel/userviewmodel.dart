@@ -1,14 +1,19 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:deepinheart/Controller/Model/counselor_dashboard_model.dart';
+import 'package:deepinheart/services/coupon_register_api_message.dart';
+import 'package:flutter/foundation.dart';
 import 'package:deepinheart/Controller/Model/coupon_banner_model.dart';
 import 'package:deepinheart/Controller/Model/registered_coupon_model.dart';
 import 'package:deepinheart/Controller/Model/hashtag_model.dart';
 import 'package:deepinheart/Controller/Model/texnomy_model.dart';
 import 'package:deepinheart/Controller/Model/time_slots_model.dart';
+import 'package:deepinheart/services/time_slot_display_helper.dart';
 import 'package:deepinheart/Controller/Model/services_model.dart';
 import 'package:deepinheart/Controller/Viewmodel/api_client.dart';
+import 'package:deepinheart/Controller/Viewmodel/counselor_appointment_provider.dart';
 import 'package:deepinheart/Controller/Viewmodel/favorite_provider.dart';
 import 'package:deepinheart/Controller/Viewmodel/loading_provider.dart';
 import 'package:deepinheart/Controller/Viewmodel/service_provider.dart';
@@ -16,15 +21,18 @@ import 'package:deepinheart/Controller/Viewmodel/setting_provider.dart';
 import 'package:deepinheart/Controller/locale_controller.dart';
 import 'package:deepinheart/services/translation_helper.dart';
 import 'package:deepinheart/services/translation_service.dart';
+import 'package:deepinheart/services/counselor_waiting_alert_service.dart';
 import 'package:deepinheart/widgets/emergency_notice_dialog.dart';
 import 'package:deepinheart/main.dart';
 import 'package:deepinheart/screens/auth/login_View.dart';
 import 'package:deepinheart/screens/home/home_screen.dart';
+import 'package:deepinheart/screens/mypage/coupons/my_coupons_screen.dart';
 import 'package:deepinheart/screens_consoler/dashboard_screen.dart';
 import 'package:deepinheart/views/custom_text.dart';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 // import 'package:geolocator/geolocator.dart';
 
 import 'package:get/get.dart';
@@ -40,6 +48,29 @@ import 'package:deepinheart/views/ui_helpers.dart';
 
 import '../Model/user_model.dart';
 
+/// Parses API JSON; returns null if body is HTML or non-JSON (avoids FormatException).
+Map<String, dynamic>? _parseApiJsonObject(String body) {
+  final trimmed = body.trimLeft();
+  if (trimmed.isEmpty) {
+    return null;
+  }
+  if (!trimmed.startsWith('{') && !trimmed.startsWith('[')) {
+    return null;
+  }
+  try {
+    final decoded = jsonDecode(body);
+    if (decoded is Map<String, dynamic>) {
+      return decoded;
+    }
+    if (decoded is Map) {
+      return Map<String, dynamic>.from(decoded);
+    }
+    return null;
+  } catch (_) {
+    return null;
+  }
+}
+
 enum listNotificationEnums { service, event }
 
 enum enumUserTypes { counselor, user }
@@ -51,23 +82,76 @@ class UserViewModel extends ChangeNotifier {
   List<TimeSlotData> timeSlots = [];
   List<HashTagData> hashTags = [];
   CounselorDashboardData? counselorDashboard;
+  /// Protects optimistic card values from being overwritten by stale API data.
+  int? _optimisticTodaySessionFloor;
+  num? _optimisticDailyRevenueFloor;
   List<CouponBanner> couponBanners = [];
+  List<Advertisement> advertisements = [];
+  /// Banner IDs the current user has already used for a single-use promo recharge.
+  List<int> usedAdvertisementIds = [];
   List<RegisteredCoupon> registeredCoupons = [];
   List<RegisteredCoupon> usedAndExpiredCoupons = [];
+  List<RegisteredCoupon> _allRegisteredCoupons = [];
+  final Set<int> _trackedBannerViewIds = {};
 
   var fcmToken;
   Future fetchFcmToken() async {
-    FirebaseMessaging.instance.getToken().then((value) {
-      print(value! + ">>>");
+    try {
+      final value = await FirebaseMessaging.instance.getToken();
+      if (value != null && value.isNotEmpty) {
+        fcmToken = value;
+        notifyListeners();
+      }
+    } catch (e) {
+      debugPrint('⚠️ fetchFcmToken failed: $e');
+    }
+  }
+
+  /// Refresh FCM token and upload to backend while the user stays logged in.
+  Future<void> syncFcmTokenIfLoggedIn() async {
+    try {
+      final authToken = await getToken();
+      if (authToken == null || authToken.isEmpty) return;
+
+      final value = await FirebaseMessaging.instance.getToken();
+      if (value == null ||
+          value.isEmpty ||
+          value == 'default-token' ||
+          value.toLowerCase() == 'null') {
+        return;
+      }
+
       fcmToken = value;
-      notifyListeners();
-    });
+
+      final response = await http.post(
+        Uri.parse(ApiEndPoints.UPDATE_FCM_TOKEN),
+        headers: {
+          'Authorization': 'Bearer $authToken',
+          'Accept': 'application/json',
+        },
+        body: {'fcm_token': value},
+      );
+
+      if (response.statusCode == 200) {
+        debugPrint('✅ FCM token synced to backend');
+      } else {
+        debugPrint(
+          '⚠️ FCM token sync failed: ${response.statusCode} ${response.body}',
+        );
+      }
+    } catch (e) {
+      debugPrint('⚠️ syncFcmTokenIfLoggedIn error: $e');
+    }
   }
 
   UserModel? userModel;
 
   UserViewModel() {
     fetchFcmToken();
+    FirebaseMessaging.instance.onTokenRefresh.listen((token) {
+      fcmToken = token;
+      syncFcmTokenIfLoggedIn();
+    });
     // determinePosition();
   }
 
@@ -116,6 +200,8 @@ class UserViewModel extends ChangeNotifier {
 
     userModel = null;
     counselorDashboard = null;
+    _optimisticTodaySessionFloor = null;
+    _optimisticDailyRevenueFloor = null;
 
     // Clear favorites when user logs out
     try {
@@ -133,6 +219,7 @@ class UserViewModel extends ChangeNotifier {
     await prefs.remove('saved_is_regular_user');
 
     notifyListeners();
+    CounselorWaitingAlertService.stopListening();
     Get.offAll(SignInScreen());
   }
 
@@ -140,7 +227,7 @@ class UserViewModel extends ChangeNotifier {
     var headers = {'Authorization': 'Bearer ${userModel!.data.token}'};
     var request = http.Request(
       'POST',
-      Uri.parse('https://deepinheart.savevidtool.com/api/logout'),
+      Uri.parse('${ApiEndPoints.BASE_URL}logout'),
     );
 
     request.headers.addAll(headers);
@@ -253,7 +340,7 @@ class UserViewModel extends ChangeNotifier {
     await userDataHandling(response, context, isLogin: true);
   }
 
-  Future<void> userDataHandling(
+  Future<bool> userDataHandling(
     http.StreamedResponse response,
     BuildContext context, {
     required bool isLogin,
@@ -263,6 +350,7 @@ class UserViewModel extends ChangeNotifier {
   }) async {
     var data = await response.stream.bytesToString();
     print(data.toString());
+    // callCommonApis(context);
 
     if (response.statusCode == 200) {
       // Parse the JSON response
@@ -297,7 +385,12 @@ class UserViewModel extends ChangeNotifier {
         );
       }
       callCommonApis(context);
+      // Ensure backend has a fresh FCM token for killed-app pushes.
+      unawaited(syncFcmTokenIfLoggedIn());
       if (userModel!.data.role == enumUserTypes.counselor.name) {
+        CounselorWaitingAlertService.startListeningForCounselor(
+          userModel!.data.id,
+        );
         await callConsulerApis();
         Get.to(DashboardScreen());
       } else {
@@ -309,6 +402,7 @@ class UserViewModel extends ChangeNotifier {
         } catch (e) {
           print('Error initializing favorites: $e');
         }
+        CounselorWaitingAlertService.startListening(userModel!.data.id);
         Get.to(HomeScreen());
       }
 
@@ -352,6 +446,7 @@ class UserViewModel extends ChangeNotifier {
       // Notify listeners (potentially the UI) about successful login
       notifyListeners();
       context.read<LoadingProvider>().hideLoading();
+      return true;
     } else {
       // Handle unsuccessful login (status code not 200)
 
@@ -365,7 +460,7 @@ class UserViewModel extends ChangeNotifier {
       if (message == "User not verified.") {
         context.read<LoadingProvider>().hideLoading();
 
-        return;
+        return false;
       }
       // TranslationService translationService = translationService;
       // String translatedMessage = await translationService.translate(message);
@@ -378,6 +473,7 @@ class UserViewModel extends ChangeNotifier {
         isError: true,
       );
       context.read<LoadingProvider>().hideLoading();
+      return false;
     }
   }
 
@@ -409,7 +505,9 @@ class UserViewModel extends ChangeNotifier {
             CounselorDashboardModel.fromJson(jsonResponse);
 
         if (dashboardModel.success) {
-          counselorDashboard = dashboardModel.data;
+          counselorDashboard = _mergeDashboardWithOptimisticFloors(
+            dashboardModel.data,
+          );
           notifyListeners();
           print('Dashboard Data Loaded Successfully');
         } else {
@@ -421,6 +519,180 @@ class UserViewModel extends ChangeNotifier {
     } catch (e) {
       print('Exception in callConsulerDashboardData: $e');
     }
+  }
+
+  CounselorDashboardData _mergeDashboardWithOptimisticFloors(
+    CounselorDashboardData apiData,
+  ) {
+    final sessionFloor = _optimisticTodaySessionFloor;
+    final revenueFloor = _optimisticDailyRevenueFloor;
+
+    if (sessionFloor == null && revenueFloor == null) {
+      return apiData;
+    }
+
+    final mergedSessions =
+        sessionFloor != null && apiData.todaySession < sessionFloor
+            ? sessionFloor
+            : apiData.todaySession;
+    final mergedDaily =
+        revenueFloor != null && apiData.revenue.daily < revenueFloor
+            ? revenueFloor
+            : apiData.revenue.daily;
+
+    final serverCaughtUp =
+        (sessionFloor == null || apiData.todaySession >= sessionFloor) &&
+        (revenueFloor == null || apiData.revenue.daily >= revenueFloor);
+
+    if (serverCaughtUp) {
+      _optimisticTodaySessionFloor = null;
+      _optimisticDailyRevenueFloor = null;
+      return apiData;
+    }
+
+    // Keep optimistic session time if API sessions are still behind.
+    final keepOptimisticTime =
+        sessionFloor != null &&
+        apiData.todaySession < sessionFloor &&
+        counselorDashboard != null;
+
+    return apiData.copyWith(
+      todaySession: mergedSessions,
+      todaySessionTime:
+          keepOptimisticTime
+              ? counselorDashboard!.todaySessionTime
+              : apiData.todaySessionTime,
+      weeklySession:
+          sessionFloor != null && apiData.weeklySession < mergedSessions
+              ? mergedSessions
+              : apiData.weeklySession,
+      revenue: apiData.revenue.copyWith(daily: mergedDaily),
+    );
+  }
+
+  /// Instantly bump dashboard cards after a real consultation ends.
+  /// Background API refresh later reconciles; floors prevent stale downgrades.
+  void applyOptimisticSessionEnd({
+    required Duration duration,
+    required num coinsUsed,
+    required num coinPricePerUnit,
+    bool sessionConnected = true,
+  }) {
+    if (!sessionConnected) return;
+    if (duration.inSeconds < 20) return;
+
+    final current =
+        counselorDashboard ??
+        CounselorDashboardData(
+          todaySession: 0,
+          todaySessionTime: '0 hrs 0 mins',
+          weeklySession: 0,
+          revenue: RevenueData(
+            daily: 0,
+            weekly: 0,
+            monthly: 0,
+            dailyVsYesterday: 0,
+            weeklyVsLastWeek: 0,
+            monthlyVsLastMonth: 0,
+          ),
+          rating: 0,
+          rating_count: 0,
+        );
+
+    final addedMinutes = (duration.inSeconds / 60).ceil().clamp(1, 24 * 60);
+    final existingMinutes = CounselorDashboardData.parseSessionTimeToMinutes(
+      current.todaySessionTime,
+    );
+    final newTodaySessions = current.todaySession + 1;
+    final newWeeklySessions = current.weeklySession + 1;
+    final safeCoins = coinsUsed > 0 ? coinsUsed : 0;
+    final revenueWon =
+        safeCoins > 0 && coinPricePerUnit > 0
+            ? safeCoins * coinPricePerUnit
+            : 0;
+
+    // Infer yesterday baseline from existing % so we can refresh daily %.
+    num yesterdayBaseline = 0;
+    if (current.revenue.dailyVsYesterday == 100 && current.revenue.daily > 0) {
+      yesterdayBaseline = 0;
+    } else if (current.revenue.dailyVsYesterday != 0) {
+      final pct = current.revenue.dailyVsYesterday;
+      // daily = yesterday * (1 + pct/100) => yesterday = daily / (1 + pct/100)
+      final denom = 1 + (pct / 100);
+      if (denom != 0) {
+        yesterdayBaseline = current.revenue.daily / denom;
+      }
+    }
+
+    final newDaily = current.revenue.daily + revenueWon;
+    final newWeekly = current.revenue.weekly + revenueWon;
+    final newMonthly = current.revenue.monthly + revenueWon;
+
+    num newDailyPct;
+    if (yesterdayBaseline <= 0) {
+      newDailyPct = newDaily > 0 ? 100 : 0;
+    } else {
+      newDailyPct = ((newDaily - yesterdayBaseline) / yesterdayBaseline) * 100;
+    }
+
+    counselorDashboard = current.copyWith(
+      todaySession: newTodaySessions,
+      weeklySession: newWeeklySessions,
+      todaySessionTime: CounselorDashboardData.formatSessionTimeFromMinutes(
+        existingMinutes + addedMinutes,
+      ),
+      revenue: current.revenue.copyWith(
+        daily: newDaily,
+        weekly: newWeekly,
+        monthly: newMonthly,
+        dailyVsYesterday: num.parse(newDailyPct.toStringAsFixed(0)),
+      ),
+    );
+
+    _optimisticTodaySessionFloor = newTodaySessions;
+    if (revenueWon > 0) {
+      _optimisticDailyRevenueFloor = newDaily;
+    }
+
+    notifyListeners();
+    debugPrint(
+      'Optimistic dashboard: sessions=$newTodaySessions '
+      'time=${counselorDashboard!.todaySessionTime} '
+      'dailyRevenue=$newDaily (+$revenueWon)',
+    );
+  }
+
+  /// Reload counselor home appointments + stats after a session ends.
+  /// Appointments first (Reservation list), then dashboard cards.
+  /// When [scheduleRetries] is true, re-fetches after short delays so
+  /// backend settlement (often user-side complete-appointment) can land.
+  Future<void> refreshCounselorHomeAfterConsultation({
+    bool scheduleRetries = true,
+  }) async {
+    await _refreshCounselorHomeOnce();
+
+    if (!scheduleRetries) return;
+
+    Future<void>.delayed(const Duration(milliseconds: 1500), () {
+      _refreshCounselorHomeOnce();
+    });
+    Future<void>.delayed(const Duration(seconds: 4), () {
+      _refreshCounselorHomeOnce();
+    });
+  }
+
+  Future<void> _refreshCounselorHomeOnce() async {
+    final context = navigatorKey.currentContext;
+    if (context != null) {
+      try {
+        await context
+            .read<CounselorAppointmentProvider>()
+            .fetchAppointmentsSilently(context);
+      } catch (e) {
+        debugPrint('refreshCounselorHome appointments: $e');
+      }
+    }
+    await callConsulerDashboardData();
   }
 
   Future callUserApis() async {
@@ -438,10 +710,7 @@ class UserViewModel extends ChangeNotifier {
       }
 
       var headers = {'Authorization': 'Bearer $token'};
-      var request = http.Request(
-        'GET',
-        Uri.parse('https://deepinheart.savevidtool.com/api/banners'),
-      );
+      var request = http.Request('GET', Uri.parse(ApiEndPoints.BANNERS));
 
       request.headers.addAll(headers);
 
@@ -453,8 +722,20 @@ class UserViewModel extends ChangeNotifier {
         print('Banners API Response: $data');
 
         if (jsonData['success'] == true && jsonData['data'] != null) {
-          var couponBannerData = CouponBannerData.fromJson(jsonData['data']);
+          final raw = jsonData['data'] as Map<String, dynamic>;
+          var couponBannerData = CouponBannerData.fromJson(raw);
           couponBanners = couponBannerData.couponBanners;
+          advertisements = couponBannerData.advertisements;
+          final used = raw['used_advertisement_ids'];
+          if (used is List) {
+            usedAdvertisementIds =
+                used
+                    .map((e) => int.tryParse('$e') ?? 0)
+                    .where((id) => id > 0)
+                    .toList();
+          } else {
+            usedAdvertisementIds = [];
+          }
           notifyListeners();
         }
       } else {
@@ -463,6 +744,242 @@ class UserViewModel extends ChangeNotifier {
     } catch (e) {
       print('Exception in fetchBannersAndCoupons: $e');
     }
+  }
+
+  Future<void> trackBannerView(int bannerId) async {
+    if (bannerId <= 0 || !_trackedBannerViewIds.add(bannerId)) {
+      return;
+    }
+
+    try {
+      final token = await getToken();
+      if (token == null || token.isEmpty) return;
+
+      await http.post(
+        Uri.parse(ApiEndPoints.bannerTrackView(bannerId)),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Accept': 'application/json',
+        },
+      );
+    } catch (e) {
+      print('Exception in trackBannerView: $e');
+    }
+  }
+
+  Future<void> trackBannerClick(int bannerId) async {
+    if (bannerId <= 0) return;
+
+    try {
+      final token = await getToken();
+      if (token == null || token.isEmpty) return;
+
+      await http.post(
+        Uri.parse(ApiEndPoints.bannerTrackClick(bannerId)),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Accept': 'application/json',
+        },
+      );
+    } catch (e) {
+      print('Exception in trackBannerClick: $e');
+    }
+  }
+
+  static const Set<String> _fortuneLegacyExposureLocations = {
+    'troat',
+    'fortune_telling',
+  };
+
+  /// Section slug (`fortune` / `counseling`) for a category from taxonomy data.
+  String? sectionSlugForCategoryId(int categoryId) {
+    final data = texnomyData;
+    if (data == null) return null;
+    if (data.fortune.categories.any((c) => c.id == categoryId)) {
+      return 'fortune';
+    }
+    if (data.counseling.categories.any((c) => c.id == categoryId)) {
+      return 'counseling';
+    }
+    return null;
+  }
+
+  bool _advertisementMatchesExposure(
+    Advertisement a, {
+    required bool includeHome,
+    String? sectionSlug,
+    int? categoryId,
+  }) {
+    if (!a.status) return false;
+    final loc = a.exposureLocation.toLowerCase().trim();
+    if (loc == 'all') return true;
+    if (includeHome && loc == 'home') return true;
+
+    if (categoryId != null && loc == 'category_$categoryId') {
+      return true;
+    }
+
+    if (sectionSlug != null && sectionSlug.isNotEmpty) {
+      final s = sectionSlug.toLowerCase().trim();
+      if (loc == s) return true;
+      if (s == 'fortune' && _fortuneLegacyExposureLocations.contains(loc)) {
+        return true;
+      }
+    }
+
+    return false;
+  }
+
+  /// Active ads for a home tab (`fortune` / `counseling`). Respects [Advertisement.status].
+  ///
+  /// `exposure_location`: `all`, `home`, section slug, legacy fortune aliases.
+  List<Advertisement> _advertisementsMatchingSection(String section) {
+    final s = section.toLowerCase().trim();
+    return advertisements
+        .where(
+          (a) => _advertisementMatchesExposure(
+            a,
+            includeHome: true,
+            sectionSlug: s,
+          ),
+        )
+        .toList();
+  }
+
+  /// Category detail screens: `all`, `category_{id}`, section slug (not `home`-only).
+  List<Advertisement> _advertisementsMatchingCategory({
+    required int categoryId,
+    required String sectionSlug,
+  }) {
+    final s = sectionSlug.toLowerCase().trim();
+    return advertisements
+        .where(
+          (a) => _advertisementMatchesExposure(
+            a,
+            includeHome: false,
+            sectionSlug: s,
+            categoryId: categoryId,
+          ),
+        )
+        .toList();
+  }
+
+  List<Advertisement> advertisementsForSection(String section) {
+    return _advertisementsMatchingSection(section);
+  }
+
+  List<Advertisement> advertisementsForCategory({
+    required int categoryId,
+    String? sectionSlug,
+  }) {
+    final slug =
+        sectionSlug ??
+        sectionSlugForCategoryId(categoryId) ??
+        '';
+    if (slug.isEmpty) return [];
+    return _advertisementsMatchingCategory(
+      categoryId: categoryId,
+      sectionSlug: slug,
+    );
+  }
+
+  /// Inline strip banners (excludes popup and slide types).
+  List<Advertisement> advertisementsStripForSection(String section) {
+    return _advertisementsMatchingSection(section)
+        .where((a) => !a.isPopup && !a.isSlide)
+        .toList();
+  }
+
+  List<Advertisement> advertisementsStripForCategory({
+    required int categoryId,
+    String? sectionSlug,
+  }) {
+    return advertisementsForCategory(
+          categoryId: categoryId,
+          sectionSlug: sectionSlug,
+        )
+        .where((a) => !a.isPopup && !a.isSlide)
+        .toList();
+  }
+
+  /// Horizontal carousel slide banners for a home tab section.
+  List<Advertisement> advertisementsSlideForSection(String section) {
+    return _advertisementsMatchingSection(section)
+        .where((a) => a.isSlide)
+        .toList();
+  }
+
+  /// Horizontal carousel slide banners for a category detail screen.
+  List<Advertisement> advertisementsSlideForCategory({
+    required int categoryId,
+    String? sectionSlug,
+  }) {
+    return advertisementsForCategory(
+          categoryId: categoryId,
+          sectionSlug: sectionSlug,
+        )
+        .where((a) => a.isSlide)
+        .toList();
+  }
+
+  /// Popup banners for modal display on section screens.
+  List<Advertisement> advertisementsPopupForSection(String section) {
+    return _advertisementsMatchingSection(section)
+        .where((a) => a.isPopup)
+        .toList();
+  }
+
+  List<Advertisement> advertisementsPopupForCategory({
+    required int categoryId,
+    String? sectionSlug,
+  }) {
+    return advertisementsForCategory(
+          categoryId: categoryId,
+          sectionSlug: sectionSlug,
+        )
+        .where((a) => a.isPopup)
+        .toList();
+  }
+
+  /// Whether the user has this coupon in the **Available** tab (unused, not expired).
+  bool userHasAvailableRegistrationForCouponBanner(int couponBannerId) {
+    if (couponBannerId <= 0) {
+      return false;
+    }
+    for (final r in registeredCoupons) {
+      if (r.couponBanner.id == couponBannerId) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// Whether the user already has a [RegisterCoupon] row for this banner (any tab).
+  bool userHasRegistrationForCouponBanner(int couponBannerId) {
+    if (couponBannerId <= 0) {
+      return true;
+    }
+    if (userHasAvailableRegistrationForCouponBanner(couponBannerId)) {
+      return true;
+    }
+    for (final r in usedAndExpiredCoupons) {
+      if (r.couponBanner.id == couponBannerId) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// Issued coupons from [fetchBannersAndCoupons] that are not yet saved to the wallet.
+  List<CouponBanner> publicCouponsNotYetInWallet() {
+    return couponBanners
+        .where(
+          (b) =>
+              b.id > 0 &&
+              !b.isExpired &&
+              !userHasRegistrationForCouponBanner(b.id),
+        )
+        .toList();
   }
 
   String parseApiResponse(dynamic response) {
@@ -549,6 +1066,10 @@ class UserViewModel extends ChangeNotifier {
       timeSlots = List<TimeSlotData>.from(
         response['data'].map((x) => TimeSlotData.fromJson(x)),
       );
+      for (final group in timeSlots) {
+        group.slots = sortCounselorSlots(group.slots);
+      }
+      timeSlots = sortCounselorPeriodGroups(timeSlots);
       notifyListeners();
     } else {
       print(response['message']);
@@ -662,6 +1183,7 @@ class UserViewModel extends ChangeNotifier {
         headers: {
           'Content-Type': 'application/json',
           'Authorization': 'Bearer ${userModel!.data.token}',
+          'Accept-Language': LocalizationService.getApiLanguageCode(),
         },
         body: payload,
       );
@@ -672,6 +1194,25 @@ class UserViewModel extends ChangeNotifier {
       setLoading(false);
 
       print('Error adding hashtag: $e');
+      return null;
+    }
+  }
+
+  Future<Map<String, dynamic>?> deleteHashTag(int id) async {
+    if (id <= 0) return null;
+
+    setLoading(true);
+    try {
+      final response = await apiClient.request(
+        url: '${ApiEndPoints.BASE_URL}hashtag-delete/$id',
+        method: 'DELETE',
+        headers: {'Authorization': 'Bearer ${userModel!.data.token}'},
+      );
+      setLoading(false);
+      return response;
+    } catch (e) {
+      setLoading(false);
+      print('Error deleting hashtag: $e');
       return null;
     }
   }
@@ -850,7 +1391,7 @@ class UserViewModel extends ChangeNotifier {
   }
 
   // Social login method with new API
-  Future socialLoginWithAPI({
+  Future<Map<String, dynamic>> socialLoginWithAPI({
     required String name,
     required String role, // 'user' or 'counselor'
     required String email,
@@ -858,29 +1399,46 @@ class UserViewModel extends ChangeNotifier {
     required String socialType, // 'google', 'apple', 'facebook', etc.
   }) async {
     try {
+      final context = navigatorKey.currentContext;
+      if (context == null) {
+        return {
+          'success': false,
+          'message': 'Unable to complete login. Please try again.',
+        };
+      }
+
       var request = http.Request(
         'POST',
         Uri.parse(ApiEndPoints.BASE_URL + "social-login"),
       );
 
-      // Add request body
       request.body = json.encode({
         "name": name,
         "role": role,
-        "email": email,
+        if (email.isNotEmpty) "email": email,
         "fcm_token": fcmToken ?? "default-token",
         "provider_id": providerId,
         "social_type": socialType,
       });
 
-      // Add headers
       request.headers.addAll({'Content-Type': 'application/json'});
 
       print("Social login request body: ${request.body}");
 
       http.StreamedResponse response = await request.send();
+      final success = await userDataHandling(response, context, isLogin: true);
 
-      userDataHandling(response, navigatorKey.currentContext!, isLogin: true);
+      if (success) {
+        return {
+          'success': true,
+          'message': 'logged in successfully.',
+        };
+      }
+
+      return {
+        'success': false,
+        'message': 'Social login failed',
+      };
     } catch (e) {
       print("Social login error: $e");
       return {
@@ -890,7 +1448,7 @@ class UserViewModel extends ChangeNotifier {
     }
   }
 
-  void createServiceAPI(
+  Future<bool> createServiceAPI(
     BuildContext context,
     Map<String, dynamic> serviceData,
   ) async {
@@ -925,7 +1483,7 @@ class UserViewModel extends ChangeNotifier {
           ),
         );
 
-        // Navigate back or to next screen
+        return true;
       } else {
         // Show error message
         setLoading(false);
@@ -939,6 +1497,7 @@ class UserViewModel extends ChangeNotifier {
             backgroundColor: Colors.red,
           ),
         );
+        return false;
       }
     } catch (e) {
       // Hide loading
@@ -951,15 +1510,33 @@ class UserViewModel extends ChangeNotifier {
           backgroundColor: Colors.red,
         ),
       );
+      return false;
     }
   }
 
   Future setLoading(bool show) async {
-    BuildContext context = Get.context!;
-    if (show) {
-      context.read<LoadingProvider>().showLoading();
+    final context = Get.context;
+    if (context == null || !context.mounted) {
+      return;
+    }
+
+    void apply() {
+      if (!context.mounted) {
+        return;
+      }
+      final loading = context.read<LoadingProvider>();
+      if (show) {
+        loading.showLoading();
+      } else {
+        loading.hideLoading();
+      }
+    }
+
+    // Avoid notifyListeners during build (e.g. API calls started from initState).
+    if (WidgetsBinding.instance.schedulerPhase == SchedulerPhase.idle) {
+      apply();
     } else {
-      context.read<LoadingProvider>().hideLoading();
+      WidgetsBinding.instance.addPostFrameCallback((_) => apply());
     }
   }
 
@@ -1346,8 +1923,18 @@ class UserViewModel extends ChangeNotifier {
     //   fetchHashTags();
   }
 
+  /// Opens [MyCouponsScreen] after a successful wallet save.
+  Future<void> openMyCouponsScreen() async {
+    await Get.to(() => const MyCouponsScreen());
+  }
+
   // Register coupon
-  Future<Map<String, dynamic>> registerCoupon(String couponCode) async {
+  Future<Map<String, dynamic>> registerCoupon(
+    String couponCode, {
+    int? couponBannerId,
+    int? advertiseBannerId,
+    bool openMyCouponsOnSuccess = true,
+  }) async {
     try {
       String? token = await getToken();
       if (token == null || token.isEmpty) {
@@ -1357,44 +1944,92 @@ class UserViewModel extends ChangeNotifier {
         };
       }
 
-      var headers = {'Authorization': 'Bearer $token'};
-      var request = http.MultipartRequest(
-        'POST',
-        Uri.parse('https://deepinheart.savevidtool.com/api/register-coupon'),
+      final uri = Uri.parse(ApiEndPoints.REGISTER_COUPON);
+      final response = await http.post(
+        uri,
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Accept': 'application/json',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({
+          'coupon_code': couponCode,
+          if (couponBannerId != null && couponBannerId > 0)
+            'coupon_banner_id': couponBannerId,
+          if (advertiseBannerId != null && advertiseBannerId > 0)
+            'advertise_banner_id': advertiseBannerId,
+        }),
       );
-      request.fields.addAll({'coupon_code': couponCode});
 
-      request.headers.addAll(headers);
-
-      http.StreamedResponse response = await request.send();
-
-      if (response.statusCode == 200) {
-        var data = await response.stream.bytesToString();
-        var jsonData = jsonDecode(data);
-        print('Coupon registration response: $data');
-
-        // Refresh coupons after successful registration
-        await fetchBannersAndCoupons();
-
-        return {
-          'success': true,
-          'message': jsonData['message'] ?? 'Coupon registered successfully',
-          'data': jsonData,
-        };
-      } else {
-        var errorData = await response.stream.bytesToString();
-        var jsonError = jsonDecode(errorData);
-        print('Coupon registration error: ${response.reasonPhrase}');
-        print('Error response: $errorData');
-
+      final jsonData = _parseApiJsonObject(response.body);
+      if (jsonData == null) {
+        print(
+          'Coupon registration: non-JSON body HTTP ${response.statusCode} '
+          'length=${response.body.length} url=$uri',
+        );
         return {
           'success': false,
-          'message': jsonError['message'] ?? 'Failed to register coupon',
-          'data':
-              jsonError['data'], // Include parsed data field for validation errors
-          'error': errorData,
+          'message':
+              'Server returned a non-JSON response (HTTP ${response.statusCode}). '
+              'Use the same API host you logged in with (on a real device, replace 10.0.2.2 with your PC LAN IP).',
         };
       }
+
+      if (kDebugMode) {
+        debugPrint(
+          'Coupon registration HTTP ${response.statusCode}: ${response.body}',
+        );
+      }
+
+      final apiSuccess =
+          jsonData['success'] == true || jsonData['success'] == 1;
+      final message = messageFromCouponRegisterApiJson(jsonData);
+      final alreadyRegistered =
+          response.statusCode == 409 &&
+          isCouponAlreadyRegisteredMessage(message);
+
+      if (apiSuccess) {
+        await fetchBannersAndCoupons();
+        await fetchRegisteredCoupons();
+        if (openMyCouponsOnSuccess) {
+          await openMyCouponsScreen();
+        }
+        return {
+          'success': true,
+          'message':
+              message.isNotEmpty
+                  ? message
+                  : 'Coupon registered successfully',
+        };
+      }
+
+      if (alreadyRegistered) {
+        await fetchRegisteredCoupons();
+        final inAvailableWallet = couponBannerId != null &&
+            couponBannerId > 0 &&
+            userHasAvailableRegistrationForCouponBanner(couponBannerId);
+        if (inAvailableWallet) {
+          if (openMyCouponsOnSuccess) {
+            await openMyCouponsScreen();
+          }
+          return {
+            'success': false,
+            'alreadyRegistered': true,
+            'message': message.isNotEmpty
+                ? message
+                : 'You have already registered this coupon.',
+          };
+        }
+      }
+
+      return {
+        'success': false,
+        'message': message.isNotEmpty
+            ? message
+            : 'Failed to register coupon',
+        'data': jsonData['data'],
+        'statusCode': response.statusCode,
+      };
     } catch (e) {
       print('Exception in registerCoupon: $e');
       return {'success': false, 'message': 'Error registering coupon: $e'};
@@ -1402,6 +2037,44 @@ class UserViewModel extends ChangeNotifier {
   }
 
   // Fetch registered coupons
+  bool _isCouponUnavailable(RegisteredCoupon registration) =>
+      registration.used || registration.isExpired;
+
+  void _applyRegisteredCouponPartition(List<RegisteredCoupon> all) {
+    final seen = <int>{};
+    final unique = <RegisteredCoupon>[];
+    for (final registration in all) {
+      if (seen.add(registration.id)) {
+        unique.add(registration);
+      }
+    }
+
+    _allRegisteredCoupons = unique;
+    _splitRegisteredCoupons(unique);
+  }
+
+  void _splitRegisteredCoupons(List<RegisteredCoupon> unique) {
+    registeredCoupons =
+        unique.where((r) => !_isCouponUnavailable(r)).toList();
+    usedAndExpiredCoupons =
+        unique.where(_isCouponUnavailable).toList();
+  }
+
+  /// Re-evaluates expiry against the current time without an API round-trip.
+  void refreshRegisteredCouponPartition() {
+    if (_allRegisteredCoupons.isEmpty) {
+      return;
+    }
+    _splitRegisteredCoupons(_allRegisteredCoupons);
+    notifyListeners();
+  }
+
+  void _clearRegisteredCouponLists() {
+    _allRegisteredCoupons = [];
+    registeredCoupons = [];
+    usedAndExpiredCoupons = [];
+  }
+
   Future fetchRegisteredCoupons() async {
     try {
       String? token = await getToken();
@@ -1410,34 +2083,108 @@ class UserViewModel extends ChangeNotifier {
         return;
       }
 
-      var headers = {'Authorization': 'Bearer $token'};
-      var request = http.Request(
-        'GET',
-        Uri.parse('https://deepinheart.savevidtool.com/api/registered-coupons'),
+      final uri = Uri.parse(ApiEndPoints.REGISTERED_COUPONS);
+      final response = await http.get(
+        uri,
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Accept': 'application/json',
+        },
       );
 
-      request.headers.addAll(headers);
+      final jsonData = _parseApiJsonObject(response.body);
+      if (jsonData == null) {
+        print(
+          'Registered coupons: non-JSON HTTP ${response.statusCode} url=$uri',
+        );
+        _clearRegisteredCouponLists();
+        notifyListeners();
+        return;
+      }
 
-      http.StreamedResponse response = await request.send();
+      print('Registered coupons API Response: ${response.body}');
 
-      if (response.statusCode == 200) {
-        var data = await response.stream.bytesToString();
-        var jsonData = jsonDecode(data);
-        print('Registered coupons API Response: $data');
-
-        if (jsonData['success'] == true && jsonData['data'] != null) {
-          var registeredCouponData = RegisteredCouponData.fromJson(
-            jsonData['data'],
-          );
-          registeredCoupons = registeredCouponData.registeredCoupons;
-          usedAndExpiredCoupons = registeredCouponData.usedAndExpiredCoupons;
-          notifyListeners();
-        }
+      if (response.statusCode == 200 &&
+          (jsonData['success'] == true || jsonData['success'] == 1) &&
+          jsonData['data'] != null) {
+        var registeredCouponData = RegisteredCouponData.fromJson(
+          jsonData['data'] as Map<String, dynamic>,
+        );
+        _applyRegisteredCouponPartition([
+          ...registeredCouponData.registeredCoupons,
+          ...registeredCouponData.usedAndExpiredCoupons,
+        ]);
+        notifyListeners();
       } else {
-        print('Registered coupons API Error: ${response.reasonPhrase}');
+        print(
+          'Registered coupons API Error: ${response.statusCode} ${response.reasonPhrase}',
+        );
+        _clearRegisteredCouponLists();
+        notifyListeners();
       }
     } catch (e) {
       print('Exception in fetchRegisteredCoupons: $e');
+      _clearRegisteredCouponLists();
+      notifyListeners();
+    }
+  }
+
+  Future<Map<String, dynamic>> deleteRegisteredCoupon(int id) async {
+    try {
+      String? token = await getToken();
+      if (token == null || token.isEmpty) {
+        return {
+          'success': false,
+          'message': 'No token available for delete coupon API',
+        };
+      }
+
+      final response = await http.delete(
+        Uri.parse(ApiEndPoints.registeredCouponDelete(id)),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Accept': 'application/json',
+        },
+      );
+
+      final jsonData = _parseApiJsonObject(response.body);
+      if (jsonData == null) {
+        return {
+          'success': false,
+          'message':
+              'Server returned a non-JSON response (HTTP ${response.statusCode}).',
+        };
+      }
+
+      final apiSuccess =
+          jsonData['success'] == true || jsonData['success'] == 1;
+      final message = jsonData['message']?.toString() ?? '';
+
+      if (apiSuccess) {
+        usedAndExpiredCoupons.removeWhere((c) => c.id == id);
+        notifyListeners();
+        await fetchRegisteredCoupons();
+        return {
+          'success': true,
+          'message': message.isNotEmpty
+              ? message
+              : 'Coupon removed successfully',
+        };
+      }
+
+      return {
+        'success': false,
+        'message': message.isNotEmpty
+            ? message
+            : 'Failed to delete coupon',
+        'statusCode': response.statusCode,
+      };
+    } catch (e) {
+      print('Exception in deleteRegisteredCoupon: $e');
+      return {
+        'success': false,
+        'message': 'Error deleting coupon: $e',
+      };
     }
   }
 }

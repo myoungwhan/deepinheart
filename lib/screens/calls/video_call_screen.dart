@@ -23,6 +23,8 @@ import 'package:provider/provider.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:deepinheart/screens/calls/widgets/call_rating_dialog.dart';
 import 'package:deepinheart/services/call_state_manager.dart';
+import 'package:deepinheart/services/consult_now_coin_ui.dart';
+import 'package:deepinheart/utils/coin_balance_helper.dart';
 
 // ============================================
 // 🧪 TOKEN GENERATION CONFIGURATION
@@ -86,6 +88,7 @@ class _VideoCallScreenState extends State<VideoCallScreen>
   bool _isVideoEnabled = true;
   bool _isFrontCamera = true; // Track camera direction
   int? _remoteUid;
+  bool _remotePeerHadJoined = false;
   bool _isLoading = true;
   Timer? _callTimer;
   Timer? _coinDeductionTimer;
@@ -109,6 +112,9 @@ class _VideoCallScreenState extends State<VideoCallScreen>
   bool _lowCoinsWarningShown = false;
   bool _lessMinuteWarningShown = false; // Track if < 1 minute warning shown
   bool _isInitialized = false;
+  bool _isEndingCall = false;
+  bool _endTimeSent = false;
+  DateTime? _coinBillingStartedAt;
 
   // Appointment type tracking
   // "consult_now" = real-time coin deduction
@@ -146,6 +152,7 @@ class _VideoCallScreenState extends State<VideoCallScreen>
       setState(() {});
     }
     super.initState();
+    CallStateManager.enterCallUi(widget.appointmentId);
     // Add lifecycle observer to handle app background/foreground
     WidgetsBinding.instance.addObserver(this);
 
@@ -229,6 +236,7 @@ class _VideoCallScreenState extends State<VideoCallScreen>
 
   @override
   void dispose() {
+    CallStateManager.leaveCallUi();
     // Remove lifecycle observer
     WidgetsBinding.instance.removeObserver(this);
     // Cancel grace period timer on dispose
@@ -322,8 +330,8 @@ class _VideoCallScreenState extends State<VideoCallScreen>
       debugPrint('👨‍⚕️ User is counselor: $_isCounselor');
       setState(() {});
 
-      // Fetch appointment type first
-      await fetchAppointmentType();
+      // Fetch appointment type and Agora token in parallel (independent I/O).
+      await Future.wait([fetchAppointmentType(), _fetchAgoraToken()]);
       debugPrint('📋 Appointment type: $_appointmentType');
 
       // Get user coins from UserViewModel (only for regular users, not counselors)
@@ -341,7 +349,7 @@ class _VideoCallScreenState extends State<VideoCallScreen>
           debugPrint('⏱️ Estimated time: $_estimatedMinutesLeft minutes');
 
           // Check if user has enough coins (only for regular users and consult_now type)
-          if (_appointmentType == 'consult_now' &&
+          if (CoinBalanceHelper.shouldBillSessionLive(_appointmentType) &&
               _coinsLeft < coinsPerMinute) {
             _showInsufficientCoinsDialog();
             return;
@@ -364,7 +372,7 @@ class _VideoCallScreenState extends State<VideoCallScreen>
         });
       }
 
-      // Initialize Agora after coins are loaded
+      // Initialize Agora after coins are loaded (token already fetched above)
       await _initAgora();
     } catch (e) {
       debugPrint('❌ Error initializing coins: $e');
@@ -656,8 +664,10 @@ class _VideoCallScreenState extends State<VideoCallScreen>
         _isLoading = true;
       });
 
-      // Fetch Agora token from backend API
-      await _fetchAgoraToken();
+      // Token may already be fetched in parallel during coin init.
+      if (_agoraToken == null || _agoraToken!.isEmpty) {
+        await _fetchAgoraToken();
+      }
 
       // Request permissions first
       bool permissionsGranted = await _requestPermissions();
@@ -762,6 +772,7 @@ class _VideoCallScreenState extends State<VideoCallScreen>
             if (mounted) {
               setState(() {
                 _remoteUid = remoteUid;
+                _remotePeerHadJoined = true;
                 _debugStatus = '👤 User $remoteUid Joined';
                 _isWaitingForReconnection = false; // Hide waiting UI
               });
@@ -792,28 +803,22 @@ class _VideoCallScreenState extends State<VideoCallScreen>
 
               // Handle differently based on role and appointment type
               if (_isCounselor) {
-                // COUNSELOR: Send start_time API only for consult_now type
-                if (_appointmentType == 'consult_now') {
-                  debugPrint(
-                    '👨‍⚕️ Counselor: consult_now - sending start_time API',
-                  );
+                if (CoinBalanceHelper.shouldBillSessionLive(_appointmentType)) {
+                  debugPrint('👨‍⚕️ Counselor: sending start_time API');
                   _sendStartTimeApi();
                 } else {
                   debugPrint(
-                    '👨‍⚕️ Counselor: appointment type - no start_time API',
+                    '👨‍⚕️ Counselor: skipping start_time for type=$_appointmentType',
                   );
                 }
               } else {
-                // USER: Only start coin deduction for consult_now type
-                if (_appointmentType == 'consult_now') {
-                  debugPrint(
-                    '💰 USER: consult_now - starting real-time coin deduction',
-                  );
+                if (CoinBalanceHelper.shouldBillSessionLive(_appointmentType)) {
+                  debugPrint('💰 USER: starting real-time coin deduction');
                   _startCoinDeduction();
                   _startCoinUpdateApiTimer();
                 } else {
                   debugPrint(
-                    '📅 USER: appointment type - coins already paid, no deduction',
+                    '📅 USER: skipping live coin deduction for type=$_appointmentType',
                   );
                 }
               }
@@ -841,10 +846,9 @@ class _VideoCallScreenState extends State<VideoCallScreen>
               );
 
               // COUNSELOR: Send end_time API only for consult_now type
-              if (!_isCounselor && _appointmentType != 'consult_now') {
-                debugPrint(
-                  '👨‍⚕️ Counselor: consult_now - sending end_time API',
-                );
+              if (_isCounselor &&
+                  CoinBalanceHelper.shouldBillSessionLive(_appointmentType)) {
+                debugPrint('👨‍⚕️ Counselor: billable session peer offline');
               }
 
               // ⚠️ CRITICAL: Check if other user explicitly ended the call
@@ -1120,10 +1124,14 @@ class _VideoCallScreenState extends State<VideoCallScreen>
       await _engine!.startPreview();
       debugPrint('✅ Preview started');
 
-      setState(() {
-        _previewStarted = true;
-        _debugStatus = '📹 Preview Started';
-      });
+      // Dismiss full-screen overlay once local media is ready; join continues.
+      if (mounted) {
+        setState(() {
+          _previewStarted = true;
+          _isLoading = false;
+          _debugStatus = '📹 Joining channel...';
+        });
+      }
 
       // Join channel with retry logic
       await _joinChannelWithRetry();
@@ -1329,30 +1337,13 @@ class _VideoCallScreenState extends State<VideoCallScreen>
 
     // Only start coin deduction if not already running and remote user is connected
     if (_coinDeductionTimer == null || !_coinDeductionTimer!.isActive) {
-      debugPrint('💰 Starting coin deduction - Remote user joined');
+      debugPrint('💰 Starting minute-bucket coin deduction - Remote user joined');
+      _coinBillingStartedAt = DateTime.now();
+      _applyMinuteBucketCoins();
 
       _coinDeductionTimer = Timer.periodic(Duration(seconds: 1), (timer) {
         if (mounted && _isInitialized && _remoteUid != null) {
-          setState(() {
-            // Deduct coins per second using counselor's rate
-            _coinsLeft -= coinsPerSecond;
-
-            // Ensure coins don't go below 0
-            if (_coinsLeft < 0) {
-              _coinsLeft = 0;
-            }
-
-            // Recalculate estimated time
-            if (_coinsLeft > 0) {
-              _estimatedMinutesLeft = (_coinsLeft / coinsPerMinute).floor();
-            } else {
-              _estimatedMinutesLeft = 0;
-            }
-
-            debugPrint(
-              '💰 Coins: ${_coinsLeft.toStringAsFixed(2)} | ⏱️ Time left: $_estimatedMinutesLeft min',
-            );
-          });
+          _applyMinuteBucketCoins();
 
           // Check for low coins warning
           if (_coinsLeft <= LOW_COINS_THRESHOLD && !_lowCoinsWarningShown) {
@@ -1372,7 +1363,7 @@ class _VideoCallScreenState extends State<VideoCallScreen>
           }
 
           // Check if out of coins - immediately end call
-          if (_coinsLeft <= 0) {
+          if (_coinsLeft <= 0 || _coinsLeft < coinsPerMinute) {
             debugPrint('❌ Coins depleted - ending call immediately');
             timer.cancel();
             // End call immediately without showing out of coins dialog
@@ -1381,6 +1372,26 @@ class _VideoCallScreenState extends State<VideoCallScreen>
         }
       });
     }
+  }
+
+  void _applyMinuteBucketCoins() {
+    final startedAt = _coinBillingStartedAt ?? DateTime.now();
+    final elapsedSeconds = DateTime.now().difference(startedAt).inSeconds;
+    if (!mounted) return;
+    setState(() {
+      _coinsLeft = ConsultNowCoinUi.coinsLeft(
+        initialCoins: _initialCoins,
+        coinsPerMinute: coinsPerMinute,
+        elapsedSeconds: elapsedSeconds,
+      );
+      _estimatedMinutesLeft = ConsultNowCoinUi.estimatedMinutesLeft(
+        _coinsLeft,
+        coinsPerMinute,
+      );
+      debugPrint(
+        '💰 Coins: ${_coinsLeft.toStringAsFixed(0)} | charged ${ConsultNowCoinUi.minutesCharged(elapsedSeconds)} min | ⏱️ Time left: $_estimatedMinutesLeft min',
+      );
+    });
   }
 
   void _stopCoinDeduction() {
@@ -1484,8 +1495,8 @@ class _VideoCallScreenState extends State<VideoCallScreen>
       debugPrint('⏱️ Not a counselor - skipping start_time API');
       return;
     }
-    if (_appointmentType != 'consult_now') {
-      debugPrint('⏱️ Not consult_now type - skipping start_time API');
+    if (!CoinBalanceHelper.shouldBillSessionLive(_appointmentType)) {
+      debugPrint('⏱️ Not a billable session type - skipping start_time API');
       return;
     }
     if (widget.appointmentId == null) {
@@ -1746,8 +1757,9 @@ class _VideoCallScreenState extends State<VideoCallScreen>
           debugPrint('   Has end time: $hasEndTime');
 
           // For consult_now appointments, if end_time exists, call has ended
-          if (_appointmentType == 'consult_now' && hasEndTime) {
-            debugPrint('✅ Call ended (consult_now with end_time: $endTime)');
+          if (CoinBalanceHelper.shouldBillSessionLive(_appointmentType) &&
+              hasEndTime) {
+            debugPrint('✅ Call ended (billable session with end_time: $endTime)');
             return true;
           }
 
@@ -1773,17 +1785,22 @@ class _VideoCallScreenState extends State<VideoCallScreen>
 
   // ==================== END TIME API ====================
 
-  // Send end_time to API when call timer stops
-  // Only called by counselor for consult_now type
+  // Send end_time to API when call ends (consult_now settlement).
   Future<void> _sendEndTimeApi() async {
-    if (_appointmentType != 'consult_now') {
-      debugPrint('⏱️ Not consult_now type - skipping end_time API');
+    if (_endTimeSent) {
+      debugPrint('⏱️ end_time already sent - skipping');
+      return;
+    }
+    if (!CoinBalanceHelper.shouldBillSessionLive(_appointmentType)) {
+      debugPrint('⏱️ Not a billable session type - skipping end_time API');
       return;
     }
     if (widget.appointmentId == null) {
       debugPrint('⏱️ No appointment ID - skipping end_time API');
       return;
     }
+
+    _endTimeSent = true;
 
     try {
       final userViewModel = Provider.of<UserViewModel>(context, listen: false);
@@ -1832,6 +1849,7 @@ class _VideoCallScreenState extends State<VideoCallScreen>
       request.headers['Authorization'] = 'Bearer $token';
       request.fields['appointment_id'] = widget.appointmentId.toString();
       request.fields['end_time'] = endTime;
+      request.fields['duration_seconds'] = _callDuration.inSeconds.toString();
       // Send coins deducted based on call duration (endTime - startTime) * counselorRate
       request.fields['coins'] = coinsBasedOnDuration;
 
@@ -1944,6 +1962,12 @@ class _VideoCallScreenState extends State<VideoCallScreen>
   }
 
   Future<void> _endCall({bool showRating = true}) async {
+    if (_isEndingCall) {
+      debugPrint('🔴 _endCall ignored - already ending');
+      return;
+    }
+    _isEndingCall = true;
+
     debugPrint(
       '🔴 _endCall called - showRating: $showRating, isCounselor: $_isCounselor',
     );
@@ -1965,7 +1989,7 @@ class _VideoCallScreenState extends State<VideoCallScreen>
 
     // For users (not counselors), complete the appointment and show rating
     if (!_isCounselor) {
-      _sendEndTimeApi();
+      await _sendEndTimeApi();
 
       await _completeAppointmentApi();
 
@@ -2591,6 +2615,7 @@ class _VideoCallScreenState extends State<VideoCallScreen>
 
     // For users, navigate back smoothly and show rating dialog on previous screen
     if (!_isCounselor &&
+        _remotePeerHadJoined &&
         widget.appointmentId != null &&
         widget.counselorId != null) {
       // Store data before disposing

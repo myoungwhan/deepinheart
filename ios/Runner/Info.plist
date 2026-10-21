@@ -72,7 +72,40 @@
 	<array>
 		<string>kakaokompassauth</string>
 		<string>kakaolink</string>
+		<string>naversearchapp</string>
+		<string>naversearchthirdlogin</string>
+		<string>fbapi</string>
+		<string>fb-messenger-share-api</string>
+		<string>fbauth2</string>
+		<string>fbshareextension</string>
+		<string>kakaotalk</string>
+		<string>supertoss</string>
+		<string>payco</string>
+		<string>ispmobile</string>
+		<string>kb-acp</string>
+		<string>kbbank</string>
+		<string>shinhan-sr-ansimclick</string>
+		<string>hdcardappcardansimclick</string>
+		<string>smhyundaiansimclick</string>
+		<string>nhappcardansimclick</string>
+		<string>lottesmartpay</string>
+		<string>lotteappcard</string>
+		<string>citispay</string>
+		<string>hanaansim</string>
+		<string>cloudpay</string>
+		<string>mpocket.online.ansimclick</string>
+		<string>wooripay</string>
+		<string>newsmartpib</string>
+		<string>tmoneypay</string>
+		<string>kakaopay</string>
 	</array>
+
+	<key>FacebookAppID</key>
+	<string>YOUR_FACEBOOK_APP_ID</string>
+	<key>FacebookClientToken</key>
+	<string>YOUR_FACEBOOK_CLIENT_TOKEN</string>
+	<key>FacebookDisplayName</key>
+	<string>Deepinheart</string>
 
 	<key>CFBundleURLTypes</key>
 	<array>
@@ -81,9 +114,21 @@
 			<string>Editor</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>kakaoYOUR_NATIVE_APP_KEY_HERE</string>
+				<string>kakaoYOUR_KAKAO_NATIVE_APP_KEY</string>
+				<string>deepinheart</string>
+				<string>fbYOUR_FACEBOOK_APP_ID</string>
+				<string>deepinheartnaver</string>
 			</array>
 		</dict>
 	</array>
+
+	<key>NidUrlScheme</key>
+	<string>deepinheartnaver</string>
+	<key>NidClientID</key>
+	<string>YOUR_NAVER_CLIENT_ID</string>
+	<key>NidClientSecret</key>
+	<string>YOUR_NAVER_CLIENT_SECRET</string>
+	<key>NidAppName</key>
+	<string>Deepinheart</string>
 </dict>
 </plist>

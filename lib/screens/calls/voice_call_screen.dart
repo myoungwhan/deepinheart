@@ -21,6 +21,8 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
 import 'package:deepinheart/screens/calls/widgets/call_rating_dialog.dart';
 import 'package:deepinheart/services/call_state_manager.dart';
+import 'package:deepinheart/services/consult_now_coin_ui.dart';
+import 'package:deepinheart/utils/coin_balance_helper.dart';
 
 // ============================================
 // 🧪 TOKEN GENERATION CONFIGURATION
@@ -66,6 +68,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
   bool _isSpeakerEnabled = true;
   bool _isLoading = true;
   int? _remoteUid;
+  bool _remotePeerHadJoined = false;
   Timer? _callTimer;
   Timer? _coinDeductionTimer;
   Timer?
@@ -90,13 +93,41 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
   bool _lowCoinsWarningShown = false;
   bool _lessMinuteWarningShown = false; // Track if < 1 minute warning shown
   bool _isInitialized = false;
+  bool _isEndingCall = false;
+  bool _endTimeSent = false;
+  DateTime? _coinBillingStartedAt;
 
   // Appointment type tracking
   // "consult_now" = real-time coin deduction
   // "appointment" = coins already deducted at booking
   String _appointmentType = "";
 
+  /// When true, coin / session UI uses a snapshot so it does not jump or vanish at hangup.
+  bool _freezeCallBillingDisplay = false;
+  double _frozenCoinsLeft = 0;
+  int _frozenEstimatedMinutes = 0;
+  double _frozenSessionCoinsSpent = 0;
+
   String? _agoraToken; // Store fetched Agora token
+
+  void _captureBillingSnapshotForSessionEnd() {
+    if (_freezeCallBillingDisplay) return;
+    _freezeCallBillingDisplay = true;
+    _frozenCoinsLeft = _coinsLeft;
+    _frozenEstimatedMinutes = _estimatedMinutesLeft;
+    _frozenSessionCoinsSpent = (_initialCoins - _coinsLeft).clamp(0.0, double.infinity);
+  }
+
+  double get _displayCoinsLeft =>
+      _freezeCallBillingDisplay ? _frozenCoinsLeft : _coinsLeft;
+
+  int get _displayEstimatedMinutes =>
+      _freezeCallBillingDisplay ? _frozenEstimatedMinutes : _estimatedMinutesLeft;
+
+  double get _displaySessionCoinsSpent =>
+      _freezeCallBillingDisplay
+          ? _frozenSessionCoinsSpent
+          : (_initialCoins - _coinsLeft).clamp(0.0, double.infinity);
 
   // Webhook service for network state handling
   final AgoraWebhookService _webhookService = AgoraWebhookService();
@@ -114,6 +145,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
   @override
   void initState() {
     super.initState();
+    CallStateManager.enterCallUi(widget.appointmentId);
     // Add lifecycle observer to handle app background/foreground
     WidgetsBinding.instance.addObserver(this);
 
@@ -198,6 +230,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
 
   @override
   void dispose() {
+    CallStateManager.leaveCallUi();
     // Remove lifecycle observer
     WidgetsBinding.instance.removeObserver(this);
     _dispose();
@@ -300,8 +333,8 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
       debugPrint('👨‍⚕️ User is counselor: $_isCounselor');
       setState(() {});
 
-      // Fetch appointment type first
-      await fetchAppointmentType();
+      // Fetch appointment type and Agora token in parallel (independent I/O).
+      await Future.wait([fetchAppointmentType(), _fetchAgoraToken()]);
       debugPrint('📋 Appointment type: $_appointmentType');
 
       // Get user coins from UserViewModel (only for regular users, not counselors)
@@ -319,7 +352,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
           debugPrint('⏱️ Estimated time: $_estimatedMinutesLeft minutes');
 
           // Check if user has enough coins (only for regular users and consult_now type)
-          if (_appointmentType == 'consult_now' &&
+          if (CoinBalanceHelper.shouldBillSessionLive(_appointmentType) &&
               _coinsLeft < coinsPerMinute) {
             _showInsufficientCoinsDialog();
             return;
@@ -342,7 +375,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
         });
       }
 
-      // Initialize Agora after coins are loaded
+      // Initialize Agora after coins are loaded (token already fetched above)
       await _initAgora();
     } catch (e) {
       debugPrint('❌ Error initializing coins: $e');
@@ -609,8 +642,10 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
         _isLoading = true;
       });
 
-      // Fetch Agora token from backend API
-      await _fetchAgoraToken();
+      // Token may already be fetched in parallel during coin init.
+      if (_agoraToken == null || _agoraToken!.isEmpty) {
+        await _fetchAgoraToken();
+      }
 
       // Request permissions first
       bool permissionsGranted = await _requestPermissions();
@@ -710,6 +745,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
             if (mounted) {
               setState(() {
                 _remoteUid = remoteUid;
+                _remotePeerHadJoined = true;
               });
 
               // Send webhook event
@@ -724,28 +760,22 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
 
               // Handle differently based on role and appointment type
               if (_isCounselor) {
-                // COUNSELOR: Send start_time API only for consult_now type
-                if (_appointmentType == 'consult_now') {
-                  debugPrint(
-                    '👨‍⚕️ Counselor: consult_now - sending start_time API',
-                  );
+                if (CoinBalanceHelper.shouldBillSessionLive(_appointmentType)) {
+                  debugPrint('👨‍⚕️ Counselor: sending start_time API');
                   _sendStartTimeApi();
                 } else {
                   debugPrint(
-                    '👨‍⚕️ Counselor: appointment type - no start_time API',
+                    '👨‍⚕️ Counselor: skipping start_time for type=$_appointmentType',
                   );
                 }
               } else {
-                // USER: Only start coin deduction for consult_now type
-                if (_appointmentType == 'consult_now') {
-                  debugPrint(
-                    '💰 USER: consult_now - starting real-time coin deduction',
-                  );
+                if (CoinBalanceHelper.shouldBillSessionLive(_appointmentType)) {
+                  debugPrint('💰 USER: starting real-time coin deduction');
                   _startCoinDeduction();
                   _startCoinUpdateApiTimer();
                 } else {
                   debugPrint(
-                    '📅 USER: appointment type - coins already paid, no deduction',
+                    '📅 USER: skipping live coin deduction for type=$_appointmentType',
                   );
                 }
               }
@@ -760,6 +790,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
             if (mounted) {
               setState(() {
                 _remoteUid = null;
+                _captureBillingSnapshotForSessionEnd();
               });
 
               // Send webhook event
@@ -770,11 +801,10 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
                 reason: reason.toString(),
               );
 
-              // COUNSELOR: Send end_time API only for consult_now type
-              if (_isCounselor && _appointmentType == 'consult_now') {
-                debugPrint(
-                  '👨‍⚕️ Counselor: consult_now - sending end_time API',
-                );
+              // COUNSELOR: end_time is sent from hangup path for billable sessions
+              if (_isCounselor &&
+                  CoinBalanceHelper.shouldBillSessionLive(_appointmentType)) {
+                debugPrint('👨‍⚕️ Counselor: billable session peer offline');
               }
 
               // Stop call timer and coin deduction when remote user leaves
@@ -945,6 +975,13 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
         profile: AudioProfileType.audioProfileDefault,
         scenario: AudioScenarioType.audioScenarioDefault,
       );
+
+      // Local audio path is ready — dismiss full-screen overlay while joining.
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
 
       // Join channel with retry logic
       await _joinChannelWithRetry();
@@ -1141,30 +1178,13 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
 
     // Only start coin deduction if not already running and remote user is connected
     if (_coinDeductionTimer == null || !_coinDeductionTimer!.isActive) {
-      debugPrint('💰 Starting coin deduction - Remote user joined');
+      debugPrint('💰 Starting minute-bucket coin deduction - Remote user joined');
+      _coinBillingStartedAt = DateTime.now();
+      _applyMinuteBucketCoins();
 
       _coinDeductionTimer = Timer.periodic(Duration(seconds: 1), (timer) {
         if (mounted && _isInitialized && _remoteUid != null) {
-          setState(() {
-            // Deduct coins per second using counselor's rate
-            _coinsLeft -= coinsPerSecond;
-
-            // Ensure coins don't go below 0
-            if (_coinsLeft < 0) {
-              _coinsLeft = 0;
-            }
-
-            // Recalculate estimated time
-            if (_coinsLeft > 0) {
-              _estimatedMinutesLeft = (_coinsLeft / coinsPerMinute).floor();
-            } else {
-              _estimatedMinutesLeft = 0;
-            }
-
-            debugPrint(
-              '💰 Coins: ${_coinsLeft.toStringAsFixed(2)} | ⏱️ Time left: $_estimatedMinutesLeft min',
-            );
-          });
+          _applyMinuteBucketCoins();
 
           // Check for low coins warning
           if (_coinsLeft <= LOW_COINS_THRESHOLD && !_lowCoinsWarningShown) {
@@ -1184,15 +1204,32 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
           }
 
           // Check if out of coins - immediately end call
-          if (_coinsLeft <= 0) {
+          if (_coinsLeft <= 0 || _coinsLeft < coinsPerMinute) {
             debugPrint('❌ Coins depleted - ending call immediately');
             timer.cancel();
-            // End call immediately without showing out of coins dialog
             _endCall(showRating: true);
           }
         }
       });
     }
+  }
+
+  void _applyMinuteBucketCoins() {
+    if (_freezeCallBillingDisplay) return;
+    final startedAt = _coinBillingStartedAt ?? DateTime.now();
+    final elapsedSeconds = DateTime.now().difference(startedAt).inSeconds;
+    if (!mounted) return;
+    setState(() {
+      _coinsLeft = ConsultNowCoinUi.coinsLeft(
+        initialCoins: _initialCoins,
+        coinsPerMinute: coinsPerMinute,
+        elapsedSeconds: elapsedSeconds,
+      );
+      _estimatedMinutesLeft = ConsultNowCoinUi.estimatedMinutesLeft(
+        _coinsLeft,
+        coinsPerMinute,
+      );
+    });
   }
 
   void _stopCoinDeduction() {
@@ -1296,8 +1333,8 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
       debugPrint('⏱️ Not a counselor - skipping start_time API');
       return;
     }
-    if (_appointmentType != 'consult_now') {
-      debugPrint('⏱️ Not consult_now type - skipping start_time API');
+    if (!CoinBalanceHelper.shouldBillSessionLive(_appointmentType)) {
+      debugPrint('⏱️ Not a billable session type - skipping start_time API');
       return;
     }
     if (widget.appointmentId == null) {
@@ -1347,21 +1384,22 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
     }
   }
 
-  // Send end_time to API when call timer stops
-  // Only called by counselor for consult_now type
+  // Send end_time to API when call ends (consult_now settlement).
   Future<void> _sendEndTimeApi() async {
-    // if (!_isCounselor) {
-    //   debugPrint('⏱️ Not a counselor - skipping end_time API');
-    //   return;
-    // }
-    if (_appointmentType != 'consult_now') {
-      debugPrint('⏱️ Not consult_now type - skipping end_time API');
+    if (_endTimeSent) {
+      debugPrint('⏱️ end_time already sent - skipping');
+      return;
+    }
+    if (!CoinBalanceHelper.shouldBillSessionLive(_appointmentType)) {
+      debugPrint('⏱️ Not a billable session type - skipping end_time API');
       return;
     }
     if (widget.appointmentId == null) {
       debugPrint('⏱️ No appointment ID - skipping end_time API');
       return;
     }
+
+    _endTimeSent = true;
 
     try {
       final userViewModel = Provider.of<UserViewModel>(context, listen: false);
@@ -1410,6 +1448,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
       request.headers['Authorization'] = 'Bearer $token';
       request.fields['appointment_id'] = widget.appointmentId.toString();
       request.fields['end_time'] = endTime;
+      request.fields['duration_seconds'] = _callDuration.inSeconds.toString();
       // Send coins deducted based on call duration (endTime - startTime) * counselorRate
       request.fields['coins'] = coinsBasedOnDuration;
 
@@ -1502,39 +1541,57 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
   }
 
   Future<void> _endCall({bool showRating = true}) async {
+    if (_isEndingCall) {
+      debugPrint('🔴 _endCall ignored - already ending');
+      return;
+    }
+    _isEndingCall = true;
+
+    if (mounted) {
+      setState(_captureBillingSnapshotForSessionEnd);
+    }
+
     // Clear saved call state since call is ending normally
     await CallStateManager.clearCallState();
 
-    // For users (not counselors), complete the appointment and show rating
-    if (!_isCounselor) {
-      _sendEndTimeApi();
+    // For users (not counselors), complete the appointment and show rating only
+    // if the counselor actually joined the channel (same as WebRTC peer connected).
+    final bool counselorAcceptedCall = _remotePeerHadJoined;
 
-      await _completeAppointmentApi();
+    if (!_isCounselor) {
+      if (counselorAcceptedCall) {
+        await _sendEndTimeApi();
+
+        await _completeAppointmentApi();
+      }
 
       // Show rating dialog for users
       if (showRating &&
+          counselorAcceptedCall &&
           widget.appointmentId != null &&
           widget.counselorId != null) {
+        final appointmentId = widget.appointmentId!;
+        final counselorId = widget.counselorId!;
+        final counselorName = widget.counslername;
+        final counselorImage = widget.counselorImage;
+        final callDuration = _callDuration;
+
         await _dispose();
 
-        // Show rating dialog
-        await showDialog(
-          context: context,
-          barrierDismissible: false,
-          builder:
-              (dialogContext) => CallRatingDialog(
-                appointmentId: widget.appointmentId!,
-                counselorId: widget.counselorId!,
-                counselorName: widget.counslername,
-                counselorImage: widget.counselorImage,
-                callDuration: _callDuration,
-              ),
-        );
-
-        // Navigate back to previous screen after rating dialog closes
         if (mounted) {
           Navigator.of(context).pop();
         }
+        await Future.delayed(const Duration(milliseconds: 300));
+        await Get.dialog(
+          CallRatingDialog(
+            appointmentId: appointmentId,
+            counselorId: counselorId,
+            counselorName: counselorName,
+            counselorImage: counselorImage,
+            callDuration: callDuration,
+          ),
+          barrierDismissible: false,
+        );
         return;
       }
     }
@@ -1632,26 +1689,25 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
             // Main content
             _buildMainContent(),
 
-            if (_isInitialized)
-              Positioned(
-                bottom: 120.h,
-                child: Container(
-                  width: Get.width,
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 20.w,
-                    vertical: 10.h,
-                  ),
-                  child: Row(
-                    children: [
-                      buildCoinsWidget(),
-                      Spacer(),
-                      widget.isTroat
-                          ? buildSettingsButton(context, _isCounselor)
-                          : SizedBox.shrink(),
-                    ],
-                  ),
+            Positioned(
+              bottom: 120.h,
+              child: Container(
+                width: Get.width,
+                padding: EdgeInsets.symmetric(
+                  horizontal: 20.w,
+                  vertical: 10.h,
+                ),
+                child: Row(
+                  children: [
+                    buildCoinsWidget(),
+                    Spacer(),
+                    widget.isTroat
+                        ? buildSettingsButton(context, _isCounselor)
+                        : SizedBox.shrink(),
+                  ],
                 ),
               ),
+            ),
 
             // Bottom controls
             _buildBottomControls(),
@@ -1665,11 +1721,16 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
   }
 
   Widget buildCoinsWidget() {
+    final isLiveBilled =
+        CoinBalanceHelper.shouldBillSessionLive(_appointmentType);
     return CoinBalanceWidget(
-      coinsLeft: _coinsLeft,
-      estimatedMinutesLeft: _estimatedMinutesLeft,
+      coinsLeft: _displayCoinsLeft,
+      estimatedMinutesLeft: _displayEstimatedMinutes,
       lowCoinsThreshold: LOW_COINS_THRESHOLD,
       isCounselor: _isCounselor, // Hide for counselors
+      showConsultNowHeader: isLiveBilled && !_isCounselor,
+      sessionCoinsSpent:
+          isLiveBilled && !_isCounselor ? _displaySessionCoinsSpent : null,
     );
   }
 
@@ -1971,8 +2032,12 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
       final counselorImage = widget.counselorImage;
       final callDuration = _callDuration;
 
-      // Complete appointment API in background (don't await)
-      _completeAppointmentApi();
+      final bool counselorAcceptedCall = _remotePeerHadJoined;
+
+      if (counselorAcceptedCall) {
+        // Complete appointment API in background (don't await)
+        _completeAppointmentApi();
+      }
 
       // Dispose resources
       await _dispose();
@@ -1982,21 +2047,23 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
         Navigator.of(context).pop();
       }
 
-      // Wait for navigation animation to complete, then show rating dialog on previous screen
-      await Future.delayed(Duration(milliseconds: 600));
+      if (counselorAcceptedCall) {
+        // Wait for navigation animation to complete, then show rating dialog on previous screen
+        await Future.delayed(Duration(milliseconds: 600));
 
-      // Show rating dialog on the previous screen using Get.dialog
-      // This will automatically use the correct context after navigation
-      await Get.dialog(
-        CallRatingDialog(
-          appointmentId: appointmentId,
-          counselorId: counselorId,
-          counselorName: counselorName,
-          counselorImage: counselorImage,
-          callDuration: callDuration,
-        ),
-        barrierDismissible: false,
-      );
+        // Show rating dialog on the previous screen using Get.dialog
+        // This will automatically use the correct context after navigation
+        await Get.dialog(
+          CallRatingDialog(
+            appointmentId: appointmentId,
+            counselorId: counselorId,
+            counselorName: counselorName,
+            counselorImage: counselorImage,
+            callDuration: callDuration,
+          ),
+          barrierDismissible: false,
+        );
+      }
 
       return;
     }

@@ -49,7 +49,7 @@ class _SignInScreenState extends State<SignInScreen>
   Color suffixIconColor = Colors.transparent;
 
   bool isPasswordVisible = false;
-  bool _isChecked = false;
+  bool _isChecked = true;
   bool isRegularUser = true;
   GlobalKey<FormState> formKey = GlobalKey<FormState>();
   final _phoneFieldKey = GlobalKey<FormFieldState<PhoneNumber>>();
@@ -75,31 +75,50 @@ class _SignInScreenState extends State<SignInScreen>
     super.initState();
   }
 
-  // Load saved credentials if "Remember Me" was checked
+  // Load saved credentials if auto-login was enabled
   Future<void> _loadRememberMe() async {
     SharedPreferences prefs = await SharedPreferences.getInstance();
     bool? rememberMe = prefs.getBool('remember_me');
 
-    if (rememberMe == true) {
-      String? savedEmail = prefs.getString('saved_email');
-      String? savedPassword = prefs.getString('saved_password');
-      bool? savedIsRegularUser = prefs.getBool('saved_is_regular_user');
+    if (rememberMe == false) {
+      if (mounted) setState(() => _isChecked = false);
+      return;
+    }
 
-      if (savedEmail != null && savedPassword != null) {
-        setState(() {
-          _isChecked = true;
-          email.text = savedEmail;
-          password.text = savedPassword;
-          if (savedIsRegularUser != null) {
-            isRegularUser = savedIsRegularUser;
-            _tabController?.index = isRegularUser ? 0 : 1;
-          }
-        });
-      }
+    if (rememberMe != true) return;
+
+    String? savedEmail = prefs.getString('saved_email');
+    String? savedPassword = prefs.getString('saved_password');
+    bool? savedIsRegularUser = prefs.getBool('saved_is_regular_user');
+
+    if (savedEmail != null && savedPassword != null && mounted) {
+      setState(() {
+        _isChecked = true;
+        email.text = savedEmail;
+        password.text = savedPassword;
+        if (savedIsRegularUser != null) {
+          isRegularUser = savedIsRegularUser;
+          _tabController?.index = isRegularUser ? 0 : 1;
+        }
+      });
     }
   }
 
-  // Save credentials when "Remember Me" is checked
+  Future<void> _toggleAutoLogin() async {
+    setState(() => _isChecked = !_isChecked);
+
+    SharedPreferences prefs = await SharedPreferences.getInstance();
+    if (_isChecked) {
+      await prefs.setBool('remember_me', true);
+    } else {
+      await prefs.setBool('remember_me', false);
+      await prefs.remove('saved_email');
+      await prefs.remove('saved_password');
+      await prefs.remove('saved_is_regular_user');
+    }
+  }
+
+  // Save credentials when auto-login is checked (after successful login)
   Future<void> _saveRememberMe() async {
     SharedPreferences prefs = await SharedPreferences.getInstance();
 
@@ -109,8 +128,7 @@ class _SignInScreenState extends State<SignInScreen>
       await prefs.setString('saved_password', password.text);
       await prefs.setBool('saved_is_regular_user', isRegularUser);
     } else {
-      // Clear saved credentials if unchecked
-      await prefs.remove('remember_me');
+      await prefs.setBool('remember_me', false);
       await prefs.remove('saved_email');
       await prefs.remove('saved_password');
       await prefs.remove('saved_is_regular_user');
@@ -131,9 +149,6 @@ class _SignInScreenState extends State<SignInScreen>
 
     loadingProvider.showLoading();
 
-    // Save credentials if "Remember Me" is checked
-    await _saveRememberMe();
-
     // Determine role based on tab selection
     String role = isRegularUser ? 'user' : 'counselor';
 
@@ -148,6 +163,12 @@ class _SignInScreenState extends State<SignInScreen>
       email: email.text.trim(),
       password: password.text,
     );
+
+    if (!_isChecked) {
+      await _saveRememberMe();
+    } else if (userViewModel.userModel != null) {
+      await _saveRememberMe();
+    }
 
     loadingProvider.hideLoading();
     // } catch (e) {
@@ -327,16 +348,13 @@ class _SignInScreenState extends State<SignInScreen>
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.start,
-                        children: [
-                          GestureDetector(
-                            onTap: () {
-                              setState(() {
-                                _isChecked = !_isChecked;
-                              });
-                            },
-                            child: Container(
+                      GestureDetector(
+                        onTap: _toggleAutoLogin,
+                        behavior: HitTestBehavior.opaque,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.start,
+                          children: [
+                            Container(
                               width: 22.0.h,
                               height: 22.0.h,
                               decoration: BoxDecoration(
@@ -354,15 +372,15 @@ class _SignInScreenState extends State<SignInScreen>
                                       )
                                       : null,
                             ),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.all(8.0),
-                            child: CustomText(
-                              text: "Automatic login".tr,
-                              isSemibold: true,
+                            Padding(
+                              padding: const EdgeInsets.all(8.0),
+                              child: CustomText(
+                                text: "Automatic login".tr,
+                                isSemibold: true,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                       GestureDetector(
                         onTap: () {

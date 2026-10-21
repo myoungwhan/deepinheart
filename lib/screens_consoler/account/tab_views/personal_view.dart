@@ -86,7 +86,9 @@ class _PersonalViewState extends State<PersonalView> {
         _nameController.text = userData.data.name;
         _emailController.text = userData.data.email;
         _nicknameController.text = userData.data.nickName;
-        _mobileController.text = userData.data.phone.toString();
+        _mobileController.text = UIHelper.formatKoreanPhoneNumber(
+          userData.data.phone.toString(),
+        );
         _zipCodeController.text = userData.data.zip ?? '';
         _addressController.text = userData.data.address1 ?? '';
         _suiteController.text = userData.data.address2 ?? '';
@@ -396,7 +398,7 @@ class _PersonalViewState extends State<PersonalView> {
             Customtextfield(
               controller: _mobileController,
               required: true,
-              hint: "Enter your mobile number".tr,
+              hint: "82-010-0000-0000".tr,
               text: "Mobile Number".tr,
               keyboard: TextInputType.phone,
 
@@ -612,7 +614,7 @@ class _PersonalViewState extends State<PersonalView> {
         final result = await userViewModel.updatePersonalInfo(
           gender: _selectedGender.toLowerCase(),
           nickName: _nicknameController.text,
-          phone: _mobileController.text,
+          phone: UIHelper.normalizePhoneForApi(_mobileController.text),
           address1: _addressController.text,
           address2: _suiteController.text,
           introduction: _introductionController.text,

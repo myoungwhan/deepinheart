@@ -136,6 +136,7 @@ TextStyle textStyleLatoRegular({
   Color? color,
   double? fontSize,
   double? letterSpacing,
+  FontWeight? weight,
 }) => GoogleFonts.lato(
   color:
       color != null
@@ -144,7 +145,7 @@ TextStyle textStyleLatoRegular({
           ? whiteColor
           : backGroundColor,
   fontSize: fontSize ?? fontMedium1,
-  fontWeight: fontWeightRegular,
+  fontWeight: weight ?? fontWeightRegular,
   letterSpacing: letterSpacing ?? 0,
 );
 TextStyle textStylemontserratRegular({

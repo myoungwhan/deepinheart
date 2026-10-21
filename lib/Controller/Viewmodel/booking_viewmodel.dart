@@ -1,17 +1,28 @@
 import 'package:deepinheart/Controller/Model/availability_model.dart';
 import 'package:deepinheart/Controller/Model/reservation_model.dart';
+import 'package:deepinheart/Controller/Model/services_model.dart' as service_models;
 import 'package:deepinheart/Controller/Model/time_slot_model.dart';
 import 'package:deepinheart/Controller/Viewmodel/api_client.dart';
 import 'package:deepinheart/Controller/Viewmodel/userviewmodel.dart';
 import 'package:deepinheart/config/api_endpoints.dart';
 import 'package:deepinheart/main.dart';
+import 'package:deepinheart/services/kst_date_time_service.dart';
+import 'package:deepinheart/services/reservation_booking_rules.dart';
+import 'package:deepinheart/services/time_slot_display_helper.dart';
 import 'package:flutter/foundation.dart';
-import 'package:get/get.dart';
+import 'package:flutter/scheduler.dart';
+import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';
 
 class BookingViewmodel extends ChangeNotifier {
-  UserViewModel userViewModel =
-      navigatorKey.currentContext!.read<UserViewModel>();
+  UserViewModel get userViewModel {
+    final context = navigatorKey.currentContext;
+    if (context == null) {
+      throw StateError('Navigator context is not ready for BookingViewmodel');
+    }
+    return context.read<UserViewModel>();
+  }
+
   List<TimeSlot> slots = [
     TimeSlot('13:00'),
     TimeSlot('13:30', available: false),
@@ -33,20 +44,36 @@ class BookingViewmodel extends ChangeNotifier {
   ApiClient apiClient = ApiClient();
   bool isLoadingSlots = false;
   bool isLoadingReservations = false;
+  service_models.Reservation? lastAvailabilityReservation;
 
   // Real reservation data from API
   List<ReservationGroup> _upcomingReservations = [];
   List<ReservationGroup> pastReservations = [];
+
+  void _safeNotify() {
+    // Avoid "setState during build" when callers forget to defer.
+    final phase = WidgetsBinding.instance.schedulerPhase;
+    if (phase == SchedulerPhase.idle ||
+        phase == SchedulerPhase.postFrameCallbacks) {
+      notifyListeners();
+    } else {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        notifyListeners();
+      });
+    }
+  }
 
   // Fetch availability from API
   Future<void> fetchAvailability({
     required int sectionId,
     required String date,
     required int counselorId,
+    service_models.Reservation? fallbackReservation,
+    service_models.Holidays? holidays,
   }) async {
     try {
       isLoadingSlots = true;
-      notifyListeners();
+      _safeNotify();
 
       final url =
           '${ApiEndPoints.BASE_URL}appointment-availability?section_id=$sectionId&date=$date&counselor_id=$counselorId';
@@ -57,31 +84,49 @@ class BookingViewmodel extends ChangeNotifier {
         final availabilityResponse = AvailabilityResponse.fromJson(response);
 
         if (availabilityResponse.success && availabilityResponse.data != null) {
+          final data = availabilityResponse.data!;
+          lastAvailabilityReservation =
+              data.reservation ?? fallbackReservation;
+
+          final minBookingMinutes =
+              lastAvailabilityReservation?.minBookingTime ?? 30;
+          final selectedDate = DateTime.tryParse(date) ?? DateTime.now();
+
           // Update slots based on API response
           slots.clear();
 
-          for (var dayAvailability in availabilityResponse.data!.availability) {
+          for (var dayAvailability in data.availability) {
             for (var slotItem in dayAvailability.slots) {
+              final isAvailable = slotItem.isAvailable &&
+                  ReservationBookingRules.isSlotSelectable(
+                    selectedDate,
+                    slotItem.slot.displayTime,
+                    minBookingMinutes,
+                  );
               slots.add(
                 TimeSlot(
                   slotItem.slot.displayTime,
                   id: slotItem.slot.id,
-                  available: slotItem.isAvailable,
+                  available: isAvailable,
                 ),
               );
             }
           }
+          slots = sortByDisplayTime(slots, (slot) => slot.label);
         } else {
           // No availability found, clear slots
           slots.clear();
+          lastAvailabilityReservation = fallbackReservation;
         }
       }
     } catch (e) {
       debugPrint('Error fetching availability: $e');
-      // Keep existing slots on error
+      // Outside booking window / holiday / network — show empty slots.
+      slots.clear();
+      lastAvailabilityReservation = fallbackReservation;
     } finally {
       isLoadingSlots = false;
-      notifyListeners();
+      _safeNotify();
     }
   }
 
@@ -165,31 +210,78 @@ class BookingViewmodel extends ChangeNotifier {
     List<Appointment> appointments =
         data.map((item) => Appointment.fromJson(item)).toList();
 
-    // Sort by date (newest first)
-    appointments.sort((a, b) {
-      final dateA = a.date ?? '';
-      final dateB = b.date ?? '';
-      return dateB.compareTo(dateA);
-    });
+    // Hide never-started canceled consult_now duplicates left from older sibling
+    // cleanup (superseded by a confirmed session for the same counselor).
+    appointments = _excludeSupersededConsultNowCancels(appointments);
 
-    // Group by date
-    Map<String, List<Appointment>> groupedByDate = {};
-    for (var appointment in appointments) {
+    // Newest sessions first (date → end_time → start_time → id).
+    appointments.sort(_comparePastAppointmentsNewestFirst);
+
+    // Group by date while preserving newest-first order within each day.
+    final groupedByDate = <String, List<Appointment>>{};
+    for (final appointment in appointments) {
       final dateKey = appointment.date ?? 'Unknown Date';
-      if (!groupedByDate.containsKey(dateKey)) {
-        groupedByDate[dateKey] = [];
-      }
-      groupedByDate[dateKey]!.add(appointment);
+      groupedByDate.putIfAbsent(dateKey, () => []).add(appointment);
     }
 
-    // Convert to ReservationGroup list
-    List<ReservationGroup> result = [];
-    groupedByDate.forEach((date, appointmentList) {
-      String title = _formatDateTitle(date);
-      result.add(ReservationGroup(title: title, appointments: appointmentList));
-    });
+    return groupedByDate.entries
+        .map(
+          (e) => ReservationGroup(
+            title: _formatDateTitle(e.key),
+            appointments: e.value,
+          ),
+        )
+        .toList();
+  }
 
-    return result;
+  /// Newest first: date, then end_time, then start_time, then id.
+  int _comparePastAppointmentsNewestFirst(Appointment a, Appointment b) {
+    final dateCmp = (b.date ?? '').compareTo(a.date ?? '');
+    if (dateCmp != 0) return dateCmp;
+
+    final endCmp = _compareTimeDesc(a.endTime, b.endTime);
+    if (endCmp != 0) return endCmp;
+
+    final startCmp = _compareTimeDesc(a.startTime, b.startTime);
+    if (startCmp != 0) return startCmp;
+
+    return b.id.compareTo(a.id);
+  }
+
+  /// Descending time compare; null/empty times sort after real times.
+  int _compareTimeDesc(String? a, String? b) {
+    final aVal = a?.trim() ?? '';
+    final bVal = b?.trim() ?? '';
+    final aEmpty = aVal.isEmpty;
+    final bEmpty = bVal.isEmpty;
+    if (aEmpty && bEmpty) return 0;
+    if (aEmpty) return 1;
+    if (bEmpty) return -1;
+    return bVal.compareTo(aVal);
+  }
+
+  /// Drop canceled consult_now rows that never started when the same counselor
+  /// already has a confirmed consult_now (legacy sibling-cancel spam).
+  List<Appointment> _excludeSupersededConsultNowCancels(
+    List<Appointment> appointments,
+  ) {
+    final confirmedCounselorIds = <int>{};
+    for (final apt in appointments) {
+      if (!apt.isConsultNow) continue;
+      if (!apt.isConfirmed) continue;
+      confirmedCounselorIds.add(apt.counselor.id);
+    }
+    if (confirmedCounselorIds.isEmpty) return appointments;
+
+    return appointments.where((apt) {
+      if (!apt.isConsultNow) return true;
+      final status = apt.status.toLowerCase();
+      if (status != 'canceled' && status != 'cancelled') return true;
+      final started = apt.startTime != null && apt.startTime!.trim().isNotEmpty;
+      if (started) return true;
+      if (!confirmedCounselorIds.contains(apt.counselor.id)) return true;
+      return false;
+    }).toList();
   }
 
   /// Format date string to readable title
@@ -200,14 +292,14 @@ class BookingViewmodel extends ChangeNotifier {
         final year = int.parse(dateParts[0]);
         final month = int.parse(dateParts[1]);
         final day = int.parse(dateParts[2]);
-        final dateTime = DateTime(year, month, day);
-        final now = DateTime.now();
-        final today = DateTime(now.year, now.month, now.day);
-        final yesterday = today.subtract(Duration(days: 1));
+        final dateTime = KstDateTimeService.kstDateOnly(year, month, day);
+        final now = KstDateTimeService.nowKst();
+        final today = KstDateTimeService.kstDateOnly(now.year, now.month, now.day);
+        final yesterday = today.subtract(const Duration(days: 1));
 
-        if (dateTime == today) {
+        if (KstDateTimeService.isSameKstDay(dateTime, today)) {
           return 'Today';
-        } else if (dateTime == yesterday) {
+        } else if (KstDateTimeService.isSameKstDay(dateTime, yesterday)) {
           return 'Yesterday';
         } else {
           const months = [
@@ -276,10 +368,6 @@ class BookingViewmodel extends ChangeNotifier {
           try {
             final dateParts = appointment.date!.split('-');
             if (dateParts.length == 3) {
-              final year = int.parse(dateParts[0]);
-              final month = int.parse(dateParts[1]);
-              final day = int.parse(dateParts[2]);
-
               // Parse time from displayTime
               final displayTime = appointment.timeSlot!.displayTime;
               final timeParts = displayTime.split(' - ');
@@ -289,38 +377,16 @@ class BookingViewmodel extends ChangeNotifier {
                         ? timeParts[1].trim()
                         : timeParts[0].trim();
 
-                int hour = 0;
-                int minute = 0;
+                final endParsed = KstDateTimeService.parseTimeString(endTimeStr);
+                if (endParsed == null) return false;
 
-                if (endTimeStr.contains('AM') || endTimeStr.contains('PM')) {
-                  final isPM = endTimeStr.contains('PM');
-                  final timeOnly = endTimeStr.replaceAll(
-                    RegExp(r'[APM\s]'),
-                    '',
-                  );
-                  final hm = timeOnly.split(':');
-                  hour = int.parse(hm[0]);
-                  minute = hm.length > 1 ? int.parse(hm[1]) : 0;
-
-                  if (isPM && hour != 12) hour += 12;
-                  if (!isPM && hour == 12) hour = 0;
-                } else {
-                  final hm = endTimeStr.split(':');
-                  hour = int.parse(hm[0]);
-                  minute = hm.length > 1 ? int.parse(hm[1]) : 0;
-                }
-
-                final appointmentEndTime = DateTime(
-                  year,
-                  month,
-                  day,
-                  hour,
-                  minute,
+                final endUtc = KstDateTimeService.appointmentInstantUtc(
+                  appointment.date!,
+                  endParsed.$1,
+                  endParsed.$2,
                 );
-                final now = DateTime.now();
 
-                // If end time has passed, it's completed
-                if (now.isAfter(appointmentEndTime)) {
+                if (KstDateTimeService.nowUtc().isAfter(endUtc)) {
                   return true;
                 }
               }
@@ -390,34 +456,6 @@ class BookingViewmodel extends ChangeNotifier {
       }
     }
     return allPast;
-  }
-
-  String get cancelationAndRefundPoicy {
-    return """<div style="padding:0px; line-height:1.4;">
-  <p>
-    ${'This service automatically deducts coins in proportion to the real-time consultation duration, and therefore separate purchase cancellations are not possible.'.tr}
-  </p>
-  <p>
-    ${'However, as an exceptional situation requiring purchase cancellation,'.tr} <strong>&ldquo;${'Consultation Packages'.tr}&rdquo;</strong> ${'can be cancelled and refunded before the service begins.'.tr}
-    ${'After the service has begun:'.tr}
-  </p>
-  <ol style="margin-left:16px; line-height:1.6;">
-    <li>
-      <strong>${'Divisible services:'.tr}</strong> ${'Cancellation and refund possible for unused portions'.tr}
-    </li>
-    <li>
-      <strong>${'Indivisible services:'.tr}</strong> ${'No cancellation or refund possible'.tr}
-    </li>
-  </ol>
-  <p>
-    ${'For transaction amount settlements, you must directly negotiate cancellation and refund with the respective counselor.'.tr}
-  </p>
-  <p>
-    ${'You can check coin usage and balance status on the'.tr} <strong>[${'Coin History'.tr}]</strong> ${'page, where you can also request refunds for unused amounts after recharging.'.tr}
-  </p>
-</div>
-
-""";
   }
 
   // Legacy getter for all reservations (combines upcoming and past)

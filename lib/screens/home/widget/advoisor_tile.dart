@@ -3,7 +3,6 @@ import 'package:deepinheart/Controller/Model/counselor_model.dart';
 import 'package:deepinheart/Controller/Model/services_model.dart';
 import 'package:deepinheart/Controller/Viewmodel/service_provider.dart';
 import 'package:deepinheart/Controller/Viewmodel/userviewmodel.dart';
-import 'package:deepinheart/config/string_constants.dart';
 import 'package:deepinheart/main.dart';
 import 'package:deepinheart/screens/counselor/counselor_detail_screen.dart';
 import 'package:deepinheart/screens/home/widget/advoisor_card.dart';
@@ -159,13 +158,46 @@ class AdvoisorTile extends StatelessWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // 👤 Leading Photo
-                    CircleAvatar(
-                      radius: 25, // 👈 Thoda bada kiya
-                      backgroundImage: CachedNetworkImageProvider(
-                        currentCounselor.profileImage,
-                      ),
-                      backgroundColor: primaryColor.withOpacity(0.1),
+                    // Profile photo with live status dot
+                    Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        CircleAvatar(
+                          radius: 25,
+                          backgroundImage:
+                              currentCounselor.profileImage.isNotEmpty
+                                  ? CachedNetworkImageProvider(
+                                    currentCounselor.profileImage,
+                                  )
+                                  : null,
+                          backgroundColor: primaryColor.withOpacity(0.1),
+                          child:
+                              currentCounselor.profileImage.isEmpty
+                                  ? Icon(
+                                    Icons.person,
+                                    color: primaryColor,
+                                    size: 28,
+                                  )
+                                  : null,
+                        ),
+                        Positioned(
+                          bottom: 0,
+                          right: 0,
+                          child: Container(
+                            width: 14,
+                            height: 14,
+                            decoration: BoxDecoration(
+                              color: getAvailabilityColor(currentCounselor),
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: Colors.white,
+                                width: 2,
+                              ),
+                            ),
+                          ),
+                        ),
+                     
+                      ],
                     ),
                     const SizedBox(width: 12),
 
@@ -329,7 +361,7 @@ class AdvoisorTile extends StatelessWidget {
                               const SizedBox(width: 4),
                               CustomText(
                                 text:
-                                    currentCounselor.rating.toString() +
+                                    currentCounselor.rating.toStringAsFixed(1) +
                                     "(${currentCounselor.ratingCount})",
                                 fontSize: FontConstants.font_12,
                                 weight: FontWeightConstants.regular,

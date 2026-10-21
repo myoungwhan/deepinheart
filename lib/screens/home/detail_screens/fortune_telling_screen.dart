@@ -1,15 +1,16 @@
 import 'package:blurrycontainer/blurrycontainer.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:deepinheart/Controller/Model/counselor_model.dart';
-import 'package:deepinheart/Controller/Model/custom_banner_model.dart';
 import 'package:deepinheart/Controller/Model/faq_and_reviews_model.dart';
 import 'package:deepinheart/Controller/Model/freq_question_model.dart';
 import 'package:deepinheart/Controller/Model/texnomy_model.dart';
 import 'package:deepinheart/Controller/Viewmodel/service_provider.dart';
 import 'package:deepinheart/Controller/Viewmodel/userviewmodel.dart';
+import 'package:deepinheart/screens/home/detail_screens/tarot_reading_screen.dart';
+import 'package:deepinheart/screens/home/widget/advertisement_popup_dialog.dart';
 import 'package:deepinheart/screens/home/widget/advoisor_card.dart';
-import 'package:deepinheart/screens/home/widget/custom_banner_view.dart';
 import 'package:deepinheart/screens/home/widget/custom_titlewithbutton.dart';
+import 'package:deepinheart/screens/home/widget/section_promo_banners.dart';
 import 'package:deepinheart/screens/home/widget/freq_question_tile.dart';
 import 'package:deepinheart/screens/home/widget/sub_category_chip.dart';
 import 'package:deepinheart/screens/retings/widget/rating_tileview.dart';
@@ -44,17 +45,32 @@ class _FortuneTellingScreenState extends State<FortuneTellingScreen> {
   List<FaqItem> faqs = [];
   List<ReviewItem> reviews = [];
   bool isLoadingFaqAndReviews = true;
+  ServiceProvider? _serviceProvider;
 
   @override
   void initState() {
     super.initState();
     if (widget.model.name != enumServiceSection.Fortune.name) {
-      setState(() {
-        isForune = false;
-      });
+      isForune = false;
     }
-    _loadCounselors();
-    _loadFaqAndReviews();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _serviceProvider = context.read<ServiceProvider>();
+      _serviceProvider!.startCounselorStatusPolling();
+      _loadCounselors();
+      _loadFaqAndReviews();
+      AdvertisementPopupHelper.maybeShowForSection(
+        context,
+        'fortune',
+        categoryId: widget.model.id,
+      );
+    });
+  }
+
+  @override
+  void dispose() {
+    _serviceProvider?.stopCounselorStatusPolling();
+    super.dispose();
   }
 
   Future<void> _loadCounselors() async {
@@ -69,6 +85,7 @@ class _FortuneTellingScreenState extends State<FortuneTellingScreen> {
     try {
       final result = await serviceProvider.fetchCounselorsByCategory(
         widget.model.id.toString(),
+        showGlobalLoading: false,
       );
 
       setState(() {
@@ -116,9 +133,16 @@ class _FortuneTellingScreenState extends State<FortuneTellingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final popularTitle =
+        widget.model.displayPopularTitle("Popular Fortune Tellers".tr);
+    final featuresTitle = widget.model.displayFeaturesTitle(
+      "Features of".tr + " ${widget.model.name.tr} " + "Reading".tr,
+    );
+
     return Scaffold(
-      appBar: customAppBar(title: "Fortune Telling".tr, isLogo: false),
+      appBar: customAppBar(title: widget.model.name.tr, isLogo: false),
       body: SingleChildScrollView(
+        padding: EdgeInsets.only(bottom: scrollBottomInset(context)),
         child: Column(
           children: [
             DetailHeader(),
@@ -127,7 +151,7 @@ class _FortuneTellingScreenState extends State<FortuneTellingScreen> {
               child: Column(
                 children: [
                   UIHelper.verticalSpaceMd,
-                  CustomTitleWithButton(title: "Popular Fortune Tellers".tr),
+                  CustomTitleWithButton(title: popularTitle),
                   UIHelper.verticalSpaceMd,
 
                   // Counselors GridView
@@ -151,30 +175,22 @@ class _FortuneTellingScreenState extends State<FortuneTellingScreen> {
                                         0,
                                         counselors.length,
                                       );
-                              final rows = (itemsToShow / 2).ceil();
-                              final rowHeight =
-                                  268.0; // adjust to your card height
-                              final targetHeight =
-                                  rows * rowHeight + (rows - 1) * 5;
 
-                              return AnimatedContainer(
+                              return AnimatedSize(
                                 duration: const Duration(milliseconds: 600),
                                 curve: Curves.easeInOut,
-                                height: targetHeight, // 👈 now height animates
+                                alignment: Alignment.topCenter,
                                 child: GridView.builder(
                                   gridDelegate:
                                       SliverGridDelegateWithFixedCrossAxisCount(
-                                        crossAxisCount: 2, // 2 items per row
-                                        crossAxisSpacing:
-                                            5.0.sp, // Space between columns
-                                        mainAxisSpacing:
-                                            5.0.sp, // Space between rows
-                                        childAspectRatio:
-                                            0.625, // Custom height (height/width ratio)
+                                        crossAxisCount: 2,
+                                        crossAxisSpacing: 5.0.sp,
+                                        mainAxisSpacing: 5.0.sp,
+                                        childAspectRatio: 0.625,
                                       ),
                                   itemCount: itemsToShow,
                                   shrinkWrap: true,
-                                  physics: NeverScrollableScrollPhysics(),
+                                  physics: const NeverScrollableScrollPhysics(),
                                   itemBuilder: (context, index) {
                                     return AdvisorCardView(
                                       model: counselors[index],
@@ -194,7 +210,7 @@ class _FortuneTellingScreenState extends State<FortuneTellingScreen> {
                           // Show More/Less Button
                           if (counselors.length > _initialItems)
                             Padding(
-                              padding: EdgeInsets.only(top: 8.h),
+                              padding: EdgeInsets.only(top: 8.h, bottom: 16.h),
                               child: GestureDetector(
                                 onTap:
                                     () =>
@@ -225,34 +241,16 @@ class _FortuneTellingScreenState extends State<FortuneTellingScreen> {
                         ],
                       ),
                   UIHelper.verticalSpaceSm,
-
-                  // show more button
-                  UIHelper.verticalSpaceMd,
-                  CustomBannerView(
-                    bannerModel: BannerModel(
-                      bannerName: 'Special First Consultation Discount'.tr,
-                      bannerType: 'text', // Image banner or text banner
-                      imageUrl:
-                          '', // Empty for text banners, URL for image banners
-                      externalLink: 'https://example.com',
-                      exposureBegin: DateTime.now(),
-                      exposureEnd: DateTime.now().add(Duration(days: 30)),
-                      couponDescription:
-                          'Get 50% off on your first consultation as a new member.'
-                              .tr,
-                      buttonText: 'Start Now'.tr,
-                      buttonColor: Colors.blue, // Customize button color
-                      isShowCoinIcon: false,
+                  Padding(
+                    padding: EdgeInsets.only(top: 8.h),
+                    child: SectionPromoBanners(
+                      section: 'fortune',
+                      categoryId: widget.model.id,
                     ),
                   ),
 
                   UIHelper.verticalSpaceMd,
-                  CustomTitleWithButton(
-                    title:
-                        "Features of".tr +
-                        " ${widget.model.name.tr} " +
-                        "Reading".tr,
-                  ),
+                  CustomTitleWithButton(title: featuresTitle),
                   UIHelper.verticalSpaceMd,
 
                   // Features: from API when available, else fallback by category name
@@ -306,7 +304,7 @@ class _FortuneTellingScreenState extends State<FortuneTellingScreen> {
                       ? _buildEmptyFaqs()
                       : Column(children: _buildFAQListFromApi()),
 
-                  UIHelper.verticalSpaceMd,
+                 // UIHelper.verticalSpaceMd,
                 ],
               ),
             ),
@@ -349,6 +347,7 @@ class _FortuneTellingScreenState extends State<FortuneTellingScreen> {
           (faq) => Padding(
             padding: EdgeInsets.only(bottom: 8.h),
             child: FreqQuestionTile(
+              skipTranslation: true,
               model: FreqQuestionModel(
                 qestion: faq.title,
                 ans: faq.plainDetail,
@@ -385,27 +384,37 @@ class _FortuneTellingScreenState extends State<FortuneTellingScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             CustomText(
-              text: widget.model.name,
+              text: widget.model.displayHeroTitle("Fortune Telling".tr),
               fontSize: FontConstants.font_24,
               color: Colors.white,
               weight: FontWeightConstants.bold,
             ),
             UIHelper.verticalSpaceMd,
-            CustomText(
-              text: widget.model.description,
-              fontSize: FontConstants.font_14,
-              color: Colors.white,
-              height: 2.h,
+            GestureDetector(
+              onTap: () {
+               print(MediaQuery.of(context).size.toString() + "size");
+               print(MediaQuery.of(context).padding.toString() + "padding");
+               print(MediaQuery.of(context).devicePixelRatio.toString() + "devicePixelRatio");
+               print(MediaQuery.of(context).textScaler.toString() + "textScaler");
+               print(MediaQuery.of(context).platformBrightness.toString() + "platformBrightness");
+             
+              },
+              child: CustomText(
+                text: widget.model.description,
+                fontSize: FontConstants.font_14,
+                color: Colors.white,
+                height: 2.h,
+              ),
             ),
             UIHelper.verticalSpaceSm,
-            fortuneToxnomy(
-              context
-                  .read<UserViewModel>()
-                  .texnomyData!
-                  .fortune
-                  .taxonomies
-                  .first,
-            ),
+            // fortuneToxnomy(
+            //   context
+            //       .read<UserViewModel>()
+            //       .texnomyData!
+            //       .fortune
+            //       .taxonomies
+            //       .first,
+            // ),
 
             UIHelper.verticalSpaceMd,
           ],

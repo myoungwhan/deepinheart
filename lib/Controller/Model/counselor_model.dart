@@ -50,6 +50,7 @@ class CounselorData {
   String introduction;
   List<Specialty> specialties;
   List<String> serviceSpecialties;
+  List<String> hashtags;
   CounsultationMethod consultationMethod;
   int coins;
   double rating;
@@ -58,6 +59,13 @@ class CounselorData {
   bool isOnline;
   String lastSeen;
   bool in_session;
+
+  /// Nickname when set; otherwise legal name.
+  String get displayName {
+    final nick = nickName.trim();
+    if (nick.isNotEmpty) return nick;
+    return name.trim();
+  }
 
   CounselorData({
     required this.id,
@@ -84,15 +92,25 @@ class CounselorData {
     required this.isOnline,
     required this.lastSeen,
     this.serviceSpecialties = const [],
+    this.hashtags = const [],
     this.in_session = false,
   });
+
+  static int _parsePhone(dynamic value) {
+    if (value == null) return 0;
+    if (value is int) return value;
+    if (value is num) return value.toInt();
+    final digits = value.toString().replaceAll(RegExp(r'\D'), '');
+    if (digits.isEmpty) return 0;
+    return int.tryParse(digits) ?? 0;
+  }
 
   factory CounselorData.fromJson(Map<String, dynamic> json) => CounselorData(
     id: json["id"] ?? 0,
     name: json["name"] ?? "",
     nickName: json["nick_name"] ?? "",
     email: json["email"] ?? "",
-    phone: json["phone"] ?? 0,
+    phone: _parsePhone(json["phone"]),
     role: json["role"] ?? "",
 
     //if profile_image is null or empty string then set testuserprofile
@@ -119,6 +137,12 @@ class CounselorData {
               json["service_specialties"].map((x) => x.toString()),
             )
             : [],
+    hashtags:
+        json["hashtags"] != null
+            ? List<String>.from(
+              (json["hashtags"] as List).map((x) => x.toString()),
+            )
+            : [],
     consultationMethod:
         json["counsultation_method"] != null
             ? CounsultationMethod.fromJson(json["counsultation_method"])
@@ -134,10 +158,12 @@ class CounselorData {
     coins: json["coins"] ?? 0,
     rating: double.tryParse(json["rating"].toString()) ?? 0.0,
     ratingCount: json["rating_count"] ?? 0,
-    isAvailable: json["is_available"] ?? true,
-    isOnline: json["is_online"] ?? false,
+    isAvailable: json["is_available"] == null
+        ? true
+        : (json["is_available"] == true || json["is_available"] == 1),
+    isOnline: json["is_online"] == true || json["is_online"] == 1,
     lastSeen: json["last_seen"] ?? "Never",
-    in_session: json["in_session"] ?? false,
+    in_session: json["in_session"] == true || json["in_session"] == 1,
   );
 
   Map<String, dynamic> toJson() => {
@@ -158,6 +184,7 @@ class CounselorData {
     "introduction": introduction,
     "specialties": List<dynamic>.from(specialties.map((x) => x.toJson())),
     "service_specialties": List<dynamic>.from(serviceSpecialties.map((x) => x)),
+    "hashtags": List<dynamic>.from(hashtags.map((x) => x)),
     "rating": rating,
     "rating_count": ratingCount,
     "is_available": isAvailable,

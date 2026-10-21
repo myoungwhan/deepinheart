@@ -1,4 +1,5 @@
 import 'package:deepinheart/Controller/Model/emergency_announcement_model.dart';
+import 'package:deepinheart/Controller/Viewmodel/setting_provider.dart';
 import 'package:deepinheart/main.dart';
 import 'package:deepinheart/views/colors.dart';
 import 'package:deepinheart/views/custom_text.dart';
@@ -6,6 +7,7 @@ import 'package:deepinheart/views/font_constants.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class EmergencyNoticeDialog extends StatelessWidget {
@@ -26,6 +28,11 @@ class EmergencyNoticeDialog extends StatelessWidget {
     if (isDismissed) {
       return; // Don't show if user dismissed it
     }
+
+    Provider.of<SettingProvider>(context, listen: false).trackAnnouncementView(
+      context,
+      announcement.id,
+    );
 
     return showDialog(
       context: context,

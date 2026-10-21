@@ -149,28 +149,7 @@ class _DocumentRegistrationScreenState
   }
 
   Future<void> _submitDocuments() async {
-    if (_selectedDocument == null) {
-      UIHelper.showBottomFlash(
-        context,
-        title: "",
-        message: "Please upload a document first".tr,
-        isError: true,
-      );
-      return;
-    }
-
-    // Check file size (10MB limit)
-    if (_selectedDocument!.lengthSync() > 10 * 1024 * 1024) {
-      UIHelper.showBottomFlash(
-        context,
-        title: "",
-        message: "File size exceeds 10MB limit".tr,
-        isError: true,
-      );
-      return;
-    }
-
-    // Validate registration data
+    // Documents are uploaded later from the counselor dashboard.
     if (name == null || email == null || phone == null || password == null) {
       UIHelper.showBottomFlash(
         context,
@@ -196,11 +175,9 @@ class _DocumentRegistrationScreenState
         phoneNumber = '+$phoneNumber';
       }
 
-      print("Submitting counselor registration with document:");
-      print("Document path: ${_selectedDocument!.path}");
+      print("Submitting counselor registration (documents later via dashboard)");
       print("Phone: $phoneNumber");
 
-      // Call registration API with document
       // userDataHandling will handle success/error messages and navigation
       await userViewModel.registerUserWithAPI(
         context: context,
@@ -211,7 +188,7 @@ class _DocumentRegistrationScreenState
         phone: phoneNumber,
         password: password!,
         passwordConfirmation: passwordConfirmation!,
-        documentPath: _selectedDocument!.path,
+        documentPath: null,
         category_id: category_id ?? [],
         taxonomie_id: taxonomie_id ?? [],
       );
@@ -442,49 +419,6 @@ class _DocumentRegistrationScreenState
               _buildInstructionStep(
                 5,
                 'Ensure text and photo information are sufficient for processing'.tr,
-              ),
-
-              SizedBox(height: 32),
-
-              // Upload button
-              GestureDetector(
-                onTap: _showImageSourceDialog,
-                child: Container(
-                  width: double.infinity,
-                  padding: EdgeInsets.symmetric(horizontal: 18, vertical: 34),
-                  decoration: BoxDecoration(
-                    color: Color(0xFFF1F5F9),
-                    border: Border.all(width: 2, color: Color(0xFFD0D5DA)),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Column(
-                    children: [
-                      Icon(
-                        Icons.camera_alt,
-                        size: 36,
-                        color: Color(0xFF374050),
-                      ),
-                      SizedBox(height: 12),
-                      CustomText(
-                        text: 'Take Document Photo'.tr,
-                        color: Color(0xFF374050),
-                        fontSize: 14,
-                        weight: FontWeightConstants.medium,
-                        height: 1.43,
-                        align: TextAlign.center,
-                      ),
-                      SizedBox(height: 4),
-                      CustomText(
-                        text: 'or Select from Album/PDF'.tr,
-                        color: Color(0xFF6A7280),
-                        fontSize: 12,
-                        weight: FontWeightConstants.regular,
-                        height: 1.33,
-                        align: TextAlign.center,
-                      ),
-                    ],
-                  ),
-                ),
               ),
 
               SizedBox(height: 24),

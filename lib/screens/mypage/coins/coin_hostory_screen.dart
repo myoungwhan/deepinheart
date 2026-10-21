@@ -1,11 +1,11 @@
 import 'package:deepinheart/Controller/Viewmodel/payment_provider.dart';
-import 'package:deepinheart/Controller/locale_controller.dart';
 import 'package:deepinheart/Views/colors.dart';
 import 'package:deepinheart/screens/mypage/coins/coin_charging_screen.dart';
 import 'package:deepinheart/screens/mypage/views/custom_chip_selection.dart';
-import 'package:deepinheart/services/translation_service.dart';
+import 'package:deepinheart/services/kst_date_time_service.dart';
 import 'package:deepinheart/views/custom_appbar.dart';
 import 'package:deepinheart/views/font_constants.dart';
+import 'package:deepinheart/Controller/Viewmodel/userviewmodel.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -14,6 +14,7 @@ import 'package:deepinheart/views/custom_text.dart';
 import 'package:deepinheart/views/custom_button.dart';
 import 'package:deepinheart/views/ui_helpers.dart';
 import 'package:provider/provider.dart';
+import 'dart:math' as math;
 
 class CoinHistoryPage extends StatefulWidget {
   @override
@@ -22,7 +23,7 @@ class CoinHistoryPage extends StatefulWidget {
 
 class _CoinHistoryPageState extends State<CoinHistoryPage>
     with SingleTickerProviderStateMixin {
-  int _selectedPeriodIndex = 0;
+  int _selectedPeriodIndex = -1;
   DateTime? _fromDate;
   DateTime? _toDate;
   String _sortOrder = 'Latest';
@@ -36,13 +37,38 @@ class _CoinHistoryPageState extends State<CoinHistoryPage>
   // API data
   bool _isLoading = true;
   int _totalAvailable = 0;
-  int _totalUsed = 0;
   List<CoinHistoryItem> _histories = [];
 
   @override
   void initState() {
     super.initState();
     _fetchCoinHistory();
+  }
+
+  String _formatCoins(int value) {
+    return value.toString().replaceAllMapped(
+      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+      (Match m) => '${m[1]},',
+    );
+  }
+
+  void _applyPeriodToDateRange(int periodIndex) {
+    final now = KstDateTimeService.nowKst();
+    final todayStart = KstDateTimeService.kstDateOnly(now.year, now.month, now.day);
+
+    final months = switch (periodIndex) {
+      0 => 1,
+      1 => 3,
+      2 => 6,
+      _ => 0,
+    };
+
+    if (months <= 0) return;
+
+    // Approximate months as 30-day blocks to match filtering logic.
+    final from = todayStart.subtract(Duration(days: 30 * months));
+    _fromDate = from;
+    _toDate = todayStart;
   }
 
   Future<void> _fetchCoinHistory() async {
@@ -60,8 +86,7 @@ class _CoinHistoryPageState extends State<CoinHistoryPage>
       if (response['success'] == true && response['data'] != null) {
         final data = response['data'];
         setState(() {
-          _totalAvailable = data['total_available'] ?? 0;
-          _totalUsed = data['total_used'] ?? 0;
+          _totalAvailable = math.max(0, (data['total_available'] ?? 0) as int);
 
           _histories =
               (data['histories'] as List?)
@@ -71,6 +96,13 @@ class _CoinHistoryPageState extends State<CoinHistoryPage>
 
           _isLoading = false;
         });
+
+        if (mounted) {
+          await Provider.of<UserViewModel>(
+            context,
+            listen: false,
+          ).fetchUserData();
+        }
       } else {
         setState(() {
           _isLoading = false;
@@ -95,10 +127,24 @@ class _CoinHistoryPageState extends State<CoinHistoryPage>
     }
   }
 
-  List<CoinHistoryItem> get _filteredItems {
+  List<CoinHistoryItem> get _periodItems {
     List<CoinHistoryItem> filtered = List.from(_histories);
 
-    // Apply date filters if set
+    final months = switch (_selectedPeriodIndex) {
+      0 => 1,
+      1 => 3,
+      2 => 6,
+      _ => 0,
+    };
+    if (months > 0) {
+      final cutoff =
+          KstDateTimeService.nowKst().subtract(Duration(days: 30 * months));
+      filtered = filtered.where((item) {
+        return item.dateTime.isAfter(cutoff) ||
+            item.dateTime.isAtSameMomentAs(cutoff);
+      }).toList();
+    }
+
     if (_fromDate != null) {
       filtered =
           filtered.where((item) {
@@ -123,7 +169,26 @@ class _CoinHistoryPageState extends State<CoinHistoryPage>
           }).toList();
     }
 
-    // Apply sorting
+    return filtered;
+  }
+
+  int get _periodTotalCharging => _periodItems
+      .where((item) => item.action == 'charge')
+      .fold(0, (sum, item) => sum + item.coins.abs());
+
+  int get _periodTotalSpend {
+    final used = _periodItems
+        .where((item) => item.action == 'used')
+        .fold(0, (sum, item) => sum + item.coins.abs());
+    final refund = _periodItems
+        .where((item) => item.action == 'refund')
+        .fold(0, (sum, item) => sum + item.coins.abs());
+    return math.max(0, used - refund);
+  }
+
+  List<CoinHistoryItem> get _filteredItems {
+    final filtered = List<CoinHistoryItem>.from(_periodItems);
+
     if (_sortOrder == 'Latest') {
       filtered.sort((a, b) => b.dateTime.compareTo(a.dateTime));
     } else {
@@ -198,7 +263,7 @@ class _CoinHistoryPageState extends State<CoinHistoryPage>
                                     UIHelper.verticalSpaceSm5,
                                     CustomText(
                                       text:
-                                          '${_totalAvailable.toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (Match m) => '${m[1]},')} ${'Coins'.tr}',
+                                          '${_formatCoins(_totalAvailable)} ${'Coins'.tr}',
                                       fontSize: FontConstants.font_20,
                                       weight: FontWeightConstants.bold,
                                       color: primaryColor,
@@ -211,16 +276,31 @@ class _CoinHistoryPageState extends State<CoinHistoryPage>
                                   crossAxisAlignment: CrossAxisAlignment.end,
                                   children: [
                                     CustomText(
-                                      text: 'Used This Month'.tr,
-                                      fontSize: FontConstants.font_14,
+                                      text: 'Total Charging'.tr,
+                                      fontSize: FontConstants.font_12,
                                       color: lightGREY,
                                     ),
                                     UIHelper.verticalSpaceSm5,
                                     CustomText(
                                       text:
-                                          '${_totalUsed.toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (Match m) => '${m[1]},')} ${'Coins'.tr}',
-                                      fontSize: FontConstants.font_20,
-                                      weight: FontWeightConstants.bold,
+                                          '${_formatCoins(_periodTotalCharging)} ${'Coins'.tr}',
+                                      fontSize: FontConstants.font_14,
+                                      weight: FontWeightConstants.semiBold,
+                                      color: Colors.green.shade700,
+                                    ),
+                                    UIHelper.verticalSpaceSm5,
+                                    CustomText(
+                                      text: 'Total Spend'.tr,
+                                      fontSize: FontConstants.font_12,
+                                      color: lightGREY,
+                                    ),
+                                    UIHelper.verticalSpaceSm5,
+                                    CustomText(
+                                      text:
+                                          '${_formatCoins(_periodTotalSpend)} ${'Coins'.tr}',
+                                      fontSize: FontConstants.font_14,
+                                      weight: FontWeightConstants.semiBold,
+                                      color: Colors.red.shade700,
                                     ),
                                   ],
                                 ),
@@ -239,12 +319,25 @@ class _CoinHistoryPageState extends State<CoinHistoryPage>
                             children: [
                               CustomSelectionChip(
                                 chips: _periods,
-                                selectedChip: _periods[_selectedPeriodIndex],
+                                selectedChip:
+                                    _selectedPeriodIndex >= 0
+                                        ? _periods[_selectedPeriodIndex]
+                                        : '',
                                 onSelected: (value) {
                                   setState(() {
-                                    _selectedPeriodIndex = _periods.indexWhere(
+                                    if (value == 'All') {
+                                      _selectedPeriodIndex = -1;
+                                      _fromDate = null;
+                                      _toDate = null;
+                                      return;
+                                    }
+                                    final idx = _periods.indexWhere(
                                       (e) => e == value,
                                     );
+                                    if (idx >= 0) {
+                                      _selectedPeriodIndex = idx;
+                                      _applyPeriodToDateRange(idx);
+                                    }
                                   });
                                 },
                               ),
@@ -401,38 +494,25 @@ class _CoinHistoryPageState extends State<CoinHistoryPage>
                                                           item.action ==
                                                                   "charge"
                                                               ? item.title.tr
-                                                              : (item.category) +
-                                                                  " " +
-                                                                  "Consultation"
-                                                                      .tr,
+                                                              : (item.title
+                                                                      .trim()
+                                                                      .isNotEmpty
+                                                                  ? item.title
+                                                                      .tr
+                                                                  : (item.category) +
+                                                                      " " +
+                                                                      "Consultation"
+                                                                          .tr),
                                                       fontSize: 14,
                                                       weight: FontWeight.w500,
                                                       color: Colors.black,
                                                     ),
                                                     UIHelper.verticalSpaceSm5,
-                                                    FutureBuilder(
-                                                      future: translationService
-                                                          .translate(
-                                                            item.createdAt,
-                                                          ),
-                                                      builder: (
-                                                        context,
-                                                        snapshot,
-                                                      ) {
-                                                        return CustomText(
-                                                          text:
-                                                              snapshot.hasData
-                                                                  ? snapshot
-                                                                      .data!
-                                                                  : item
-                                                                      .createdAt,
-                                                          fontSize: 12,
-                                                          weight:
-                                                              FontWeight.w400,
-                                                          color:
-                                                              Colors.grey[600]!,
-                                                        );
-                                                      },
+                                                    CustomText(
+                                                      text: item.displayCreatedAt,
+                                                      fontSize: 12,
+                                                      weight: FontWeight.w400,
+                                                      color: Colors.grey[600]!,
                                                     ),
                                                   ],
                                                 ),
@@ -497,18 +577,16 @@ class CoinHistoryItem {
   });
 
   factory CoinHistoryItem.fromJson(Map<String, dynamic> json) {
-    // Parse the created_at string to DateTime
-    DateTime parsedDate;
-    try {
-      // Try to parse the date format: "18 Oct 2025, 09:50 PM"
-      parsedDate = DateFormat(
-        'dd MMM yyyy, hh:mm a',
-        Get.locale!.languageCode,
-      ).parse(json['created_at']);
-    } catch (e) {
-      // If parsing fails, use current date as fallback
-      debugPrint('Error parsing date: ${json['created_at']}');
-      parsedDate = DateTime.now();
+    final createdAt = (json['created_at'] ?? '').toString();
+
+    DateTime parsedDate = DateTime.fromMillisecondsSinceEpoch(0);
+    if (createdAt.isNotEmpty) {
+      try {
+        parsedDate = KstDateTimeService.parseApiDateTime(createdAt);
+      } catch (_) {
+        debugPrint('Error parsing date: $createdAt');
+        parsedDate = DateTime.fromMillisecondsSinceEpoch(0);
+      }
     }
 
     return CoinHistoryItem(
@@ -516,10 +594,22 @@ class CoinHistoryItem {
       title: json['title'] ?? '',
       action: json['action'] ?? '',
       coins: int.tryParse(json['coins'].toString()) ?? 0,
-      createdAt: json['created_at'] ?? '',
+      createdAt: createdAt,
       dateTime: parsedDate,
       category: json['category'] ?? '',
     );
+  }
+
+  /// Locale-aware label for list rows (never ML-translate raw API date strings).
+  String get displayCreatedAt {
+    if (dateTime.millisecondsSinceEpoch > 0) {
+      return CoinHistoryItem.formatDisplayDate(dateTime);
+    }
+    return createdAt;
+  }
+
+  static String formatDisplayDate(DateTime dateTime) {
+    return KstDateTimeService.formatDateTime(dateTime);
   }
 }
 
@@ -572,7 +662,7 @@ class CustomDatePicker extends StatelessWidget {
 
   // Method to show the date picker dialog
   Future<DateTime?> _pickDate(BuildContext context) async {
-    DateTime initialDate = this.initialDate ?? DateTime.now();
+    DateTime initialDate = this.initialDate ?? KstDateTimeService.nowKst();
     DateTime? pickedDate = await showDatePicker(
       context: context,
       initialDate: initialDate,

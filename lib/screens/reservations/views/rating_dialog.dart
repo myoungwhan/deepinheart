@@ -5,6 +5,7 @@ import 'package:deepinheart/Controller/Model/reservation_model.dart';
 import 'package:deepinheart/Controller/Viewmodel/booking_viewmodel.dart';
 import 'package:deepinheart/Controller/Viewmodel/userviewmodel.dart';
 import 'package:deepinheart/config/api_endpoints.dart';
+import 'package:deepinheart/screens/reservations/user_reservation_ui_helpers.dart';
 import 'package:deepinheart/views/colors.dart';
 import 'package:deepinheart/views/custom_text.dart';
 import 'package:deepinheart/views/font_constants.dart';
@@ -251,7 +252,9 @@ class _RatingDialogState extends State<RatingDialog>
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               CustomText(
-                                text: widget.appointment.counselor.name,
+                                text: UserReservationUiHelpers.counselorDisplayName(
+                                  widget.appointment,
+                                ),
                                 fontSize: FontConstants.font_16,
                                 weight: FontWeightConstants.bold,
                                 color: Colors.white,

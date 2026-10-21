@@ -238,10 +238,7 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
       final result = await userViewModel.updatePersonalInfo(
         gender: _selectedGender.toLowerCase(),
         nickName: _nicknameController.text.trim(),
-        phone: _phoneController.text.replaceAll(
-          RegExp(r'[^\d]'),
-          '',
-        ), // Remove dashes and non-digits
+        phone: UIHelper.normalizePhoneForApi(_phoneController.text),
         address1: userViewModel.userModel?.data.address1 ?? '',
         address2: userViewModel.userModel?.data.address2 ?? '',
         introduction: userViewModel.userModel?.data.introduction ?? '',
@@ -422,6 +419,7 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
                     label: 'Phone Number'.tr,
                     controller: _phoneController,
                     keyboardType: TextInputType.phone,
+                    hint: '82-010-0000-0000',
                   ),
 
                   UIHelper.verticalSpaceSm,
@@ -538,6 +536,7 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
     bool enabled = true,
     TextInputType? keyboardType,
     String? helperText,
+    String? hint,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -546,7 +545,7 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
           required: false,
           controller: controller,
           text: label,
-          hint: label,
+          hint: hint ?? label,
           readOnly: !enabled,
           keyboard: keyboardType ?? TextInputType.text,
           validator: (value) {

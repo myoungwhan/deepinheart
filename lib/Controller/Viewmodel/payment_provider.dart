@@ -6,6 +6,7 @@ import 'package:deepinheart/config/api_endpoints.dart';
 import 'package:deepinheart/config/paypal_config.dart' as paypal_cfg;
 import 'package:deepinheart/config/payment_config.dart' as payment_env;
 import 'package:deepinheart/screens/counselor/views/dialogs/message_alert_dialog.dart';
+import 'package:deepinheart/screens/mypage/coins/payapp_checkout_screen.dart';
 import 'package:deepinheart/views/colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_paypal_payment/flutter_paypal_payment.dart';
@@ -37,18 +38,29 @@ class PaymentProvider extends ChangeNotifier {
   bool get isLoadingPackages => _isLoadingPackages;
   bool get packagesLoaded => _packagesLoaded;
 
-  /// Initialize PayPal payment
-  void initiatePayPalPayment({
+  /// Initialize PayPal payment (USD). Credentials come from admin via `/payment-config`.
+  Future<void> initiatePayPalPayment({
     required BuildContext context,
     required double amount,
     required int coins,
     required String currency,
     required String coupon_banner_id,
-  }) {
-    // Convert amount to USD for PayPal (or keep it in KRW based on your requirements)
-    // For now, assuming the amount is in KRW and we need to show it
+    double? coinRechargeOriginalAmount,
+    String? coinSubtotalForRecharge,
+    String? advertiseBannerIdForRecharge,
+  }) async {
+    await ensurePayPalConfig();
+    if (!paypal_cfg.PaymentConfig.hasPayPalCredentials) {
+      _showErrorDialog(
+        context,
+        'PayPal is not configured yet. Please contact support.',
+      );
+      return;
+    }
+
     final String paypalAmount = amount.toStringAsFixed(2);
 
+    if (!context.mounted) return;
     Navigator.of(context).push(
       MaterialPageRoute(
         builder:
@@ -72,8 +84,8 @@ class PaymentProvider extends ChangeNotifier {
                     "items": [
                       {
                         "name": "Coins",
-                        "quantity": coins,
-                        "price": (amount / coins).toStringAsFixed(2),
+                        "quantity": 1,
+                        "price": paypalAmount,
                         "currency": paypal_cfg.PayPalConfig.paypalCurrency,
                       },
                     ],
@@ -91,8 +103,11 @@ class PaymentProvider extends ChangeNotifier {
                       params['payerID'] ??
                       DateTime.now().millisecondsSinceEpoch.toString(),
                   amount: amount,
+                  coinRechargeOriginalAmount: coinRechargeOriginalAmount,
+                  coinSubtotalForRecharge: coinSubtotalForRecharge,
+                  advertiseBannerIdForRecharge: advertiseBannerIdForRecharge,
                   coins: coins,
-                  currency: currency,
+                  currency: 'USD',
                   paymentParams: params,
                   coupon_banner_id: coupon_banner_id,
                 );
@@ -110,11 +125,42 @@ class PaymentProvider extends ChangeNotifier {
     );
   }
 
+  /// Load PayPal Client ID / Secret / sandbox from the authenticated API.
+  Future<void> ensurePayPalConfig({bool forceRefresh = false}) async {
+    if (paypal_cfg.PaymentConfig.paypalConfigLoaded && !forceRefresh) {
+      return;
+    }
+    try {
+      final token = await _apiClient.getToken();
+      final response = await http.get(
+        Uri.parse('${ApiEndPoints.BASE_URL}payment-config'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Accept': 'application/json',
+        },
+      );
+      if (response.statusCode != 200) return;
+      final body = jsonDecode(response.body);
+      if (body['success'] != true || body['data'] == null) return;
+      final data = body['data'] as Map<String, dynamic>;
+      paypal_cfg.PaymentConfig.applyFromApi(
+        clientId: data['paypal_client_id']?.toString() ?? '',
+        secret: data['paypal_secret']?.toString() ?? '',
+        sandbox: data['paypal_sandbox'] == true || data['paypal_sandbox'] == 1,
+      );
+    } catch (e) {
+      debugPrint('Failed to load payment config: $e');
+    }
+  }
+
   /// Handle successful payment
   Future<void> _handlePaymentSuccess({
     required BuildContext context,
     required String transactionId,
     required double amount,
+    double? coinRechargeOriginalAmount,
+    String? coinSubtotalForRecharge,
+    String? advertiseBannerIdForRecharge,
     required int coins,
     required String currency,
     required Map paymentParams,
@@ -125,16 +171,20 @@ class PaymentProvider extends ChangeNotifier {
       _isProcessing = true;
       notifyListeners();
 
+      final rechargeAmount = coinRechargeOriginalAmount ?? amount;
+
       // Call the coin recharge API
       final response = await _rechargeCoins(
         transactionId: transactionId,
-        amount: amount.toString(),
+        amount: rechargeAmount.toString(),
         currency: currency,
         paymentMethod: paymentMethod,
         status: 'success',
         meta: paymentParams,
         coins: coins.toString(),
         coupon_banner_id: coupon_banner_id ?? '',
+        coinSubtotal: coinSubtotalForRecharge,
+        advertiseBannerId: advertiseBannerIdForRecharge,
       );
 
       _isProcessing = false;
@@ -147,6 +197,11 @@ class PaymentProvider extends ChangeNotifier {
 
         // Automatically refresh user data to update coins
         await _refreshUserData(context);
+
+        // Refresh My Coupons tabs after a discounted recharge
+        if (coupon_banner_id != null && coupon_banner_id.isNotEmpty) {
+          await context.read<UserViewModel>().fetchRegisteredCoupons();
+        }
 
         // Show success dialog
         // Get.back(); // Close PayPal screen
@@ -202,6 +257,7 @@ class PaymentProvider extends ChangeNotifier {
     try {
       final userViewModel = Provider.of<UserViewModel>(context, listen: false);
       await userViewModel.fetchUserData();
+      await userViewModel.fetchBannersAndCoupons();
       print('User data refreshed successfully after payment');
     } catch (e) {
       print('Error refreshing user data: $e');
@@ -229,6 +285,8 @@ class PaymentProvider extends ChangeNotifier {
     required Map meta,
     required String coins,
     required String coupon_banner_id,
+    String? coinSubtotal,
+    String? advertiseBannerId,
   }) async {
     try {
       final url = '${ApiEndPoints.BASE_URL}coin-recharge';
@@ -249,6 +307,12 @@ class PaymentProvider extends ChangeNotifier {
       request.fields['meta'] = jsonEncode(meta);
       request.fields['coin'] = coins;
       request.fields['coupon_banner_id'] = coupon_banner_id;
+      if (coinSubtotal != null && coinSubtotal.isNotEmpty) {
+        request.fields['coin_subtotal'] = coinSubtotal;
+      }
+      if (advertiseBannerId != null && advertiseBannerId.isNotEmpty) {
+        request.fields['advertise_banner_id'] = advertiseBannerId;
+      }
 
       final streamedResponse = await request.send();
       final response = await http.Response.fromStream(streamedResponse);
@@ -430,6 +494,202 @@ class PaymentProvider extends ChangeNotifier {
     );
   }
 
+  /// Start a PayApp checkout. The server computes the price, talks to PayApp and
+  /// credits the coins after PayApp's callback; the app only opens the pay page
+  /// and waits for the confirmed status.
+  Future<void> initiatePayAppPayment({
+    required BuildContext context,
+    required int coins,
+    required String couponBannerId,
+    String? advertiseBannerId,
+  }) async {
+    if (_isProcessing) return;
+    try {
+      _isProcessing = true;
+      notifyListeners();
+
+      // Prefer the logged-in profile phone so PayApp never asks again.
+      final profilePhone = context.mounted
+          ? Provider.of<UserViewModel>(context, listen: false)
+              .userModel
+              ?.data
+              .phone
+          : null;
+      final trimmedPhone =
+          (profilePhone != null &&
+                  profilePhone.trim().isNotEmpty &&
+                  profilePhone.trim().toLowerCase() != 'null')
+              ? profilePhone.trim()
+              : null;
+
+      Map<String, dynamic> created = await _createPayAppPayment(
+        coins: coins,
+        couponBannerId: couponBannerId,
+        advertiseBannerId: advertiseBannerId,
+        phone: trimmedPhone,
+      );
+
+      // Only prompt when the profile truly has no usable phone number.
+      if (created['success'] != true &&
+          created['data'] is Map &&
+          created['data']['code'] == 'phone_required') {
+        final phone = await _promptForPhone();
+        if (phone == null) {
+          _isProcessing = false;
+          notifyListeners();
+          return;
+        }
+        created = await _createPayAppPayment(
+          coins: coins,
+          couponBannerId: couponBannerId,
+          advertiseBannerId: advertiseBannerId,
+          phone: phone,
+        );
+      }
+
+      if (created['success'] != true || created['data'] == null) {
+        _isProcessing = false;
+        notifyListeners();
+        _showErrorDialog(
+          context,
+          (created['message'] ?? 'Payment request failed').toString(),
+        );
+        return;
+      }
+
+      final data = created['data'] as Map<String, dynamic>;
+      final int paymentId = int.parse(data['payment_id'].toString());
+      final double paidAmount = double.tryParse(data['amount'].toString()) ?? 0;
+
+      final result = await Get.to<PayAppCheckoutResult>(
+        () => PayAppCheckoutScreen(
+          payUrl: data['payurl'].toString(),
+          fetchStatus: () => _fetchPayAppStatus(paymentId),
+          onAbandon: () => _cancelPayAppPayment(paymentId),
+        ),
+      );
+
+      _isProcessing = false;
+      _lastTransactionId = data['order_id']?.toString();
+      notifyListeners();
+
+      if (!context.mounted) return;
+
+      if (result == PayAppCheckoutResult.success) {
+        await _refreshUserData(context);
+        if (couponBannerId.isNotEmpty && context.mounted) {
+          await context.read<UserViewModel>().fetchRegisteredCoupons();
+        }
+        _showSuccessDialog(context, coins, paidAmount);
+      } else if (result == PayAppCheckoutResult.failed) {
+        // Also clear the PayApp request if it is still open.
+        await _cancelPayAppPayment(paymentId);
+        _showErrorDialog(context, 'Payment was cancelled or failed.'.tr);
+      } else if (result == PayAppCheckoutResult.pending) {
+        // Rare: left while still unknown after a return URL. Refresh quietly;
+        // coins may arrive once PayApp's callback lands.
+        await _refreshUserData(context);
+      } else {
+        // onAbandon already cancelled the PayApp request; keep UX quiet.
+        Get.snackbar(
+          'Payment'.tr,
+          'Payment cancelled'.tr,
+          snackPosition: SnackPosition.TOP,
+        );
+      }
+    } catch (e) {
+      _isProcessing = false;
+      notifyListeners();
+      _showErrorDialog(context, 'Failed to process payment: $e');
+    }
+  }
+
+  Future<Map<String, dynamic>> _createPayAppPayment({
+    required int coins,
+    required String couponBannerId,
+    String? advertiseBannerId,
+    String? phone,
+  }) async {
+    try {
+      final token = await _apiClient.getToken();
+      final response = await http.post(
+        Uri.parse('${ApiEndPoints.BASE_URL}payapp/create'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Accept': 'application/json',
+        },
+        body: {
+          'coins': coins.toString(),
+          if (couponBannerId.isNotEmpty) 'coupon_banner_id': couponBannerId,
+          if (advertiseBannerId != null && advertiseBannerId.isNotEmpty)
+            'advertise_banner_id': advertiseBannerId,
+          if (phone != null) 'phone': phone,
+        },
+      );
+      return jsonDecode(response.body) as Map<String, dynamic>;
+    } catch (e) {
+      debugPrint('PayApp create error: $e');
+      return {'success': false, 'message': 'Failed to connect to server: $e'};
+    }
+  }
+
+  /// Returns the payment status string (`pending`, `success`, `failed`, `refunded`).
+  Future<String> _fetchPayAppStatus(int paymentId) async {
+    final token = await _apiClient.getToken();
+    final response = await http.get(
+      Uri.parse('${ApiEndPoints.BASE_URL}payapp/status/$paymentId'),
+      headers: {
+        'Authorization': 'Bearer $token',
+        'Accept': 'application/json',
+      },
+    );
+    final body = jsonDecode(response.body) as Map<String, dynamic>;
+    return (body['data']?['status'] ?? 'pending').toString();
+  }
+
+  /// Best-effort: cancel the PayApp merchant request so abandoned checkouts
+  /// do not stack as open "Payment request" rows.
+  Future<void> _cancelPayAppPayment(int paymentId) async {
+    try {
+      final token = await _apiClient.getToken();
+      await http.post(
+        Uri.parse('${ApiEndPoints.BASE_URL}payapp/cancel/$paymentId'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Accept': 'application/json',
+        },
+      );
+    } catch (e) {
+      debugPrint('PayApp cancel error: $e');
+    }
+  }
+
+  Future<String?> _promptForPhone() async {
+    final controller = TextEditingController();
+    final result = await Get.dialog<String>(
+      AlertDialog(
+        title: Text('Phone number required'.tr),
+        content: TextField(
+          controller: controller,
+          keyboardType: TextInputType.phone,
+          decoration: InputDecoration(hintText: '01012345678'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Get.back(), child: Text('Cancel'.tr)),
+          TextButton(
+            onPressed: () {
+              final v = controller.text.trim();
+              if (v.length >= 9) Get.back(result: v);
+            },
+            child: Text('OK'.tr),
+          ),
+        ],
+      ),
+      barrierDismissible: false,
+    );
+    return result;
+  }
+
   /// Clear transaction data
   void clearTransaction() {
     _lastTransactionId = null;
@@ -440,6 +700,9 @@ class PaymentProvider extends ChangeNotifier {
   Future<void> initiateStripePayment({
     required BuildContext context,
     required double amount,
+    double? coinRechargeOriginalAmount,
+    String? coinSubtotalForRecharge,
+    String? advertiseBannerIdForRecharge,
     required int coins,
     required String currency,
     required String coupon_banner_id,
@@ -497,6 +760,9 @@ class PaymentProvider extends ChangeNotifier {
             paymentIntentData['id'] ??
             DateTime.now().millisecondsSinceEpoch.toString(),
         amount: amount,
+        coinRechargeOriginalAmount: coinRechargeOriginalAmount,
+        coinSubtotalForRecharge: coinSubtotalForRecharge,
+        advertiseBannerIdForRecharge: advertiseBannerIdForRecharge,
         coins: coins,
         currency: currency,
         paymentParams: paymentIntentData,
@@ -627,6 +893,8 @@ class PaymentProvider extends ChangeNotifier {
           _basicPackage = responseData['data']['basic_package'];
           _customPackage = responseData['data']['custom_package'];
           _packagesLoaded = true;
+          // Prefetch PayPal keys so English checkout is ready.
+          ensurePayPalConfig();
         }
 
         _isLoadingPackages = false;
@@ -669,6 +937,9 @@ class PaymentProvider extends ChangeNotifier {
   void initiateKakaoPayPayment({
     required BuildContext context,
     required double amount,
+    double? coinRechargeOriginalAmount,
+    String? coinSubtotalForRecharge,
+    String? advertiseBannerIdForRecharge,
     required int coins,
     required String currency,
     required String coupon_banner_id,
@@ -740,6 +1011,9 @@ class PaymentProvider extends ChangeNotifier {
                       paymentMethod: 'kakaopay',
                       transactionId: response.paymentId,
                       amount: amount,
+                      coinRechargeOriginalAmount: coinRechargeOriginalAmount,
+                      coinSubtotalForRecharge: coinSubtotalForRecharge,
+                      advertiseBannerIdForRecharge: advertiseBannerIdForRecharge,
                       coins: coins,
                       currency: currency,
                       paymentParams: response.toJson(),

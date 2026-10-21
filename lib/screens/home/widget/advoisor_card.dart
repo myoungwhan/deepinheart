@@ -226,7 +226,7 @@ class AdvisorCardView extends StatelessWidget {
                       // UIHelper.horizontalSpaceSm,
                       CustomText(
                         text:
-                            "${currentCounselor.rating} (${currentCounselor.ratingCount})",
+                            "${currentCounselor.rating.toStringAsFixed(1)} (${currentCounselor.ratingCount})",
                         fontSize: FontConstants.font_12,
                         weight: FontWeightConstants.regular,
                       ),
@@ -252,7 +252,7 @@ class AdvisorCardView extends StatelessWidget {
                   ),
                   //  UIHelper.verticalSpaceSm5,
                   SubCategoryChip(
-                    height: 30.0.h,
+                    height: 35.0.h,
                     text: getAvailabilityText(currentCounselor),
                     color: getAvailabilityColor(
                       currentCounselor,
@@ -270,26 +270,21 @@ class AdvisorCardView extends StatelessWidget {
 }
 
 String getAvailabilityText(CounselorData model) {
-  // If counselor is logged in and available
+  if (model.in_session) {
+    return "In Session".tr;
+  }
   if (model.isOnline && model.isAvailable) {
-    return "Available".tr; // "상담가능"
+    return "Available".tr;
   }
-  // If counselor is in a consultation session
-  else if (model.in_session) {
-    return "In Session".tr; // "상담중"
-  }
-  // If counselor is not logged in
-  else {
-    return "Reservable".tr; // "예약가능"
-  }
+  return "Reservable".tr;
 }
 
 Color getAvailabilityColor(CounselorData model) {
+  if (model.in_session) {
+    return Color(0xffEF4444);
+  }
   if (model.isOnline && model.isAvailable) {
     return Color(0xff22C55E);
-  } else if (model.in_session) {
-    return Color(0xffEF4444);
-  } else {
-    return Color(0xff1E40AF);
   }
+  return Color(0xff1E40AF);
 }

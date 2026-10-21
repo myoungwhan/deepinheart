@@ -52,6 +52,13 @@ class Data {
   bool? isOnline;
   String? lastSeen;
 
+  /// Nickname when set; otherwise legal name.
+  String get displayName {
+    final nick = nickName.trim();
+    if (nick.isNotEmpty) return nick;
+    return name.trim();
+  }
+
   Data({
     required this.id,
     required this.name,
@@ -96,10 +103,12 @@ class Data {
     introduction: json["introduction"],
     coins: json["coins"] ?? 0,
     rating: double.tryParse(json["rating"].toString()) ?? 0.0,
-    isAvailable: json["is_available"] ?? true,
-    isOnline: json["is_online"] ?? false,
+    isAvailable: json["is_available"] == null
+        ? true
+        : (json["is_available"] == true || json["is_available"] == 1),
+    isOnline: json["is_online"] == true || json["is_online"] == 1,
     lastSeen: json["last_seen"] ?? "Never",
-    in_session: json["in_session"] ?? false,
+    in_session: json["in_session"] == true || json["in_session"] == 1,
   );
 
   Map<String, dynamic> toJson() => {

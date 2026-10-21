@@ -6,6 +6,7 @@ import 'package:deepinheart/screens_consoler/account/tab_views/services/service_
 import 'package:deepinheart/screens_consoler/account/tab_views/upload_document_view.dart';
 import 'package:deepinheart/views/colors.dart';
 import 'package:deepinheart/views/consuler_custom_nav_bar.dart';
+import 'package:deepinheart/views/root_tab_exit_scope.dart';
 import 'package:deepinheart/views/custom_appbar.dart';
 import 'package:deepinheart/views/font_constants.dart';
 import 'package:deepinheart/views/text_styles.dart';
@@ -50,7 +51,8 @@ class _AccountScreenState extends State<AccountScreen>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return RootTabExitScope(
+      child: Scaffold(
       backgroundColor: Colors.white,
       appBar: customAppBar(
         title: 'Account Settings'.tr,
@@ -125,6 +127,7 @@ class _AccountScreenState extends State<AccountScreen>
           ],
         ),
       ).paddingAll(15),
+    ),
     );
   }
 }

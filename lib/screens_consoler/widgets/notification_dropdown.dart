@@ -68,6 +68,32 @@ class NotificationDropdown extends StatelessWidget {
                           color: Colors.black87,
                         ),
                       ),
+                      if (notifications.isNotEmpty)
+                        GestureDetector(
+                          onTap: notificationProvider.isDeletingAll
+                              ? null
+                              : () => notificationProvider
+                                  .deleteAllNotifications(context),
+                          child: Padding(
+                            padding: EdgeInsets.only(right: 12.w),
+                            child: notificationProvider.isDeletingAll
+                                ? SizedBox(
+                                    width: 20.w,
+                                    height: 20.w,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      valueColor: AlwaysStoppedAnimation<Color>(
+                                        primaryColor,
+                                      ),
+                                    ),
+                                  )
+                                : Icon(
+                                    Icons.delete_outline,
+                                    size: 20.w,
+                                    color: Colors.grey[600],
+                                  ),
+                          ),
+                        ),
                       GestureDetector(
                         onTap: () => Get.back(),
                         child: Icon(
@@ -132,6 +158,7 @@ class NotificationDropdown extends StatelessWidget {
                               return _buildNotificationItem(
                                 context,
                                 notification,
+                                notificationProvider,
                               );
                             },
                           ),
@@ -184,27 +211,30 @@ class NotificationDropdown extends StatelessWidget {
   Widget _buildNotificationItem(
     BuildContext context,
     NotificationItem notification,
+    NotificationProvider notificationProvider,
   ) {
     final notificationData = notification.notificationData;
     final isRead = notification.isRead;
+    final isDeleting =
+        notificationProvider.isDeletingNotification(notification.id);
+    final message = notificationData.localizedMessage;
+    final displayText =
+        message.length > 60 ? '${message.substring(0, 60)}...' : message;
 
     return GestureDetector(
-      onTap: () async {
-        if (!isRead) {
-          final provider = Provider.of<NotificationProvider>(
-            context,
-            listen: false,
-          );
-          await provider.markAsRead(context, notification.id);
-        }
-      },
+      onTap: isDeleting
+          ? null
+          : () async {
+              if (!isRead) {
+                await notificationProvider.markAsRead(context, notification.id);
+              }
+            },
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
         color: isRead ? Colors.white : primaryColorConsulor.withAlpha(20),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Icon
             Container(
               width: 40.w,
               height: 40.w,
@@ -219,16 +249,12 @@ class NotificationDropdown extends StatelessWidget {
               ),
             ),
             SizedBox(width: 12.w),
-            // Content
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   CustomText(
-                    text:
-                        notificationData.displayMessage.length > 60
-                            ? '${notificationData.displayMessage.substring(0, 60)}...'
-                            : notificationData.displayMessage,
+                    text: displayText,
                     fontSize: FontConstants.font_13,
                     weight:
                         isRead
@@ -245,6 +271,31 @@ class NotificationDropdown extends StatelessWidget {
                   ),
                 ],
               ),
+            ),
+            SizedBox(
+              width: 24.w,
+              height: 24.w,
+              child: isDeleting
+                  ? Padding(
+                      padding: EdgeInsets.all(3.w),
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          primaryColor,
+                        ),
+                      ),
+                    )
+                  : GestureDetector(
+                      onTap: () => notificationProvider.deleteNotification(
+                        context,
+                        notification.id,
+                      ),
+                      child: Icon(
+                        Icons.close,
+                        size: 18.w,
+                        color: Colors.grey[500],
+                      ),
+                    ),
             ),
           ],
         ),

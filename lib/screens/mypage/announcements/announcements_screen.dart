@@ -296,6 +296,11 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
   }
 
   void _showAnnouncementDetail(EmergencyAnnouncement announcement) {
+    context.read<SettingProvider>().trackAnnouncementView(
+      context,
+      announcement.id,
+    );
+
     Get.dialog(
       Dialog(
         shape: RoundedRectangleBorder(

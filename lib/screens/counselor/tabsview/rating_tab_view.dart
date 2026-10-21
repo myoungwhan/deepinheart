@@ -225,6 +225,12 @@ class _RatingTabViewState extends State<RatingTabView> {
 
   // Convert CounselorReview to ReviewItem format for RatingTileview
   faq_model.ReviewItem _convertToReviewItem(CounselorReview review) {
+    // API returns replies in review_replies; reply_content is often null.
+    final latestReply =
+        review.reviewReplies.isNotEmpty
+            ? review.reviewReplies.last.reply
+            : review.replyContent;
+
     return faq_model.ReviewItem(
       id: review.id,
       counselorId: review.counselorId,
@@ -233,7 +239,7 @@ class _RatingTabViewState extends State<RatingTabView> {
       rating: review.rating,
       content: review.content,
       replyStatus: review.replyStatus,
-      replyContent: review.replyContent,
+      replyContent: latestReply,
       repliedAt: review.repliedAt,
       isReported: review.isReported,
       reportReason: review.reportReason,
@@ -241,6 +247,7 @@ class _RatingTabViewState extends State<RatingTabView> {
       users: faq_model.ReviewUser(
         id: review.users.id,
         name: review.users.name,
+        nickName: review.users.nickName,
         email: review.users.email,
         profileImage: review.users.profileImage,
       ),

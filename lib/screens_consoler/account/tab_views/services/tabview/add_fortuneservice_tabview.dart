@@ -2,6 +2,7 @@ import 'package:auto_size_text/auto_size_text.dart';
 import 'package:deepinheart/Controller/Model/hashtag_model.dart';
 import 'package:deepinheart/Controller/Model/services_model.dart';
 import 'package:deepinheart/views/app_icons.dart';
+import 'package:deepinheart/services/reservation_booking_rules.dart';
 import 'package:deepinheart/views/colors.dart';
 import 'package:deepinheart/views/custom_button.dart';
 import 'package:deepinheart/views/custom_text.dart';
@@ -19,11 +20,13 @@ import 'package:provider/provider.dart';
 import 'package:deepinheart/Controller/Viewmodel/userviewmodel.dart';
 import 'package:deepinheart/Controller/Viewmodel/setting_provider.dart';
 import 'package:deepinheart/Controller/Model/time_slots_model.dart';
+import 'package:deepinheart/services/time_slot_display_helper.dart';
 import 'package:deepinheart/Controller/sharedpref.dart';
 import 'package:quill_html_editor_v3/quill_html_editor_v3.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:deepinheart/config/api_endpoints.dart';
+import 'package:deepinheart/Controller/locale_controller.dart';
 
 class AddFortuneserviceTabview extends StatefulWidget {
   final bool isFrotune;
@@ -36,12 +39,16 @@ class AddFortuneserviceTabview extends StatefulWidget {
 }
 
 class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
+  static const int _maxSelectedHashtags = 15;
+
   final _formKey = GlobalKey<FormState>();
+  final _hashtagFormKey = GlobalKey<FormState>();
   final _specialtiesController = TextEditingController();
   final _experienceController = TextEditingController();
   final _certificateController = TextEditingController();
   final _educationController = TextEditingController();
   final _trainingController = TextEditingController();
+  final _counselingApproachController = TextEditingController();
   final _hashtagController = TextEditingController();
   final _packageNameController = TextEditingController();
   final _packageDurationController = TextEditingController();
@@ -60,6 +67,7 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
   List<int> selectedHashtagIds = [];
   List<HashTagData> selectedHashtags = [];
   List<int> removedPreloadedHashtagIds = [];
+  Set<int> userCreatedHashtagIds = {};
   List<HashTagData> fetchedHashtags =
       []; // Hashtags fetched from API based on selected categories
   Set<int> selectedHashtagIdsSet = {}; // Track which hashtags are selected
@@ -74,29 +82,62 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
   bool taxInvoiceAvailable = false;
   int minBookingTime = 30;
   int maxBookingPeriod = 7;
-  String bookingConfirmation = 'auto';
+  String bookingConfirmation = 'manual';
   List<String> selectedDays = [];
   Map<String, List<int>> selectedTimeSlotsByDay = {};
   String? activeDay;
   List<String> regularHolidays = [];
   List<String> temporaryHolidays = [];
   List<Map<String, dynamic>> packages = [];
+  Locale? _trackedLocale;
+  Worker? _localeWorker;
 
   @override
   void initState() {
     super.initState();
+    _trackedLocale = Get.locale;
+    _localeWorker = ever<int>(LocalizationService.localeVersion, (_) {
+      if (!mounted) return;
+      _trackedLocale = Get.locale;
+      _refreshHashtagsForLocale();
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadData();
     });
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final currentLocale = Get.locale;
+    if (_trackedLocale != null &&
+        currentLocale != null &&
+        _trackedLocale != currentLocale) {
+      _trackedLocale = currentLocale;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _refreshHashtagsForLocale();
+      });
+    } else if (_trackedLocale == null) {
+      _trackedLocale = currentLocale;
+    }
+  }
+
+  Future<void> _refreshHashtagsForLocale() async {
+    if (!mounted || selectedCategoryIds.isEmpty) return;
+
+    final userViewModel = Provider.of<UserViewModel>(context, listen: false);
+    await _fetchHashtagsFromApi(userViewModel);
+  }
+
+  @override
   void dispose() {
+    _localeWorker?.dispose();
     _specialtiesController.dispose();
     _experienceController.dispose();
     _certificateController.dispose();
     _educationController.dispose();
     _trainingController.dispose();
+    _counselingApproachController.dispose();
     _hashtagController.dispose();
     _packageNameController.dispose();
     _packageDurationController.dispose();
@@ -121,6 +162,7 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
         'certificate': _certificateController.text,
         'education': _educationController.text,
         'training': _trainingController.text,
+        'counseling_approach': _counselingApproachController.text,
         'hashtag': _hashtagController.text,
         'packageName': _packageNameController.text,
         'packageDuration': _packageDurationController.text,
@@ -138,6 +180,7 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
         'selectedTaxonomieItemIds': selectedTaxonomieItemIds,
         'selectedHashtagIds': selectedHashtagIdsSet.toList(),
         'removedPreloadedHashtagIds': removedPreloadedHashtagIds,
+        'userCreatedHashtagIds': userCreatedHashtagIds.toList(),
         'selectedTopics': selectedTopics,
         'timeInputEnabled': timeInputEnabled,
         'voiceCallAvailable': voiceCallAvailable,
@@ -204,6 +247,8 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
         _certificateController.text = draftData['certificate'] ?? '';
         _educationController.text = draftData['education'] ?? '';
         _trainingController.text = draftData['training'] ?? '';
+        _counselingApproachController.text =
+            draftData['counseling_approach'] ?? '';
         _hashtagController.text = draftData['hashtag'] ?? '';
         _packageNameController.text = draftData['packageName'] ?? '';
         _packageDurationController.text = draftData['packageDuration'] ?? '';
@@ -232,6 +277,10 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
         removedPreloadedHashtagIds = List<int>.from(
           draftData['removedPreloadedHashtagIds'] ?? [],
         );
+        userCreatedHashtagIds = Set<int>.from(
+          draftData['userCreatedHashtagIds'] ?? [],
+        );
+        _ensureUserCreatedHashtagsSelected();
         selectedTopics = List<String>.from(draftData['selectedTopics'] ?? []);
         timeInputEnabled = draftData['timeInputEnabled'] ?? false;
         voiceCallAvailable = draftData['voiceCallAvailable'] ?? false;
@@ -243,7 +292,7 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
         taxInvoiceAvailable = draftData['taxInvoiceAvailable'] ?? false;
         minBookingTime = draftData['minBookingTime'] ?? 30;
         maxBookingPeriod = draftData['maxBookingPeriod'] ?? 7;
-        bookingConfirmation = draftData['bookingConfirmation'] ?? 'auto';
+        bookingConfirmation = draftData['bookingConfirmation'] ?? 'manual';
         selectedDays = List<String>.from(draftData['selectedDays'] ?? []);
         activeDay = draftData['activeDay'];
         regularHolidays = List<String>.from(draftData['regularHolidays'] ?? []);
@@ -329,14 +378,18 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
         "selectedTaxonomieItemIds" + selectedTaxonomieItemIds.length.toString(),
       );
 
-      // Mark hashtags from counselor service as selected
+      // Mark hashtags from counselor service as selected (all show with X).
       selectedHashtagIdsSet.clear();
+      selectedHashtags.clear();
+      userCreatedHashtagIds.clear();
       for (var hashtag in servicesData.hashTags) {
         selectedHashtagIdsSet.add(hashtag.id);
-        if (hashtag.explanation == "User added hashtag") {
+        userCreatedHashtagIds.add(hashtag.id);
+        if (!selectedHashtags.any((h) => h.id == hashtag.id)) {
           selectedHashtags.add(hashtag);
         }
       }
+      _ensureUserCreatedHashtagsSelected();
       print('****selectedHashtagIdsSet: $selectedHashtagIdsSet');
 
       // Fetch hashtags from API based on selected categories
@@ -359,6 +412,8 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
       _educationController.text =
           servicesData.profileInformation.education ?? '';
       _trainingController.text = servicesData.profileInformation.training ?? '';
+      _counselingApproachController.text =
+          servicesData.profileInformation.counselingApproach?.toString() ?? '';
 
       // Populate time input
       timeInputEnabled = servicesData.timeInput == 1;
@@ -421,8 +476,12 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
 
       // Populate reservation settings
       final reservation = servicesData.reservation;
-      minBookingTime = reservation.minBookingTime;
-      maxBookingPeriod = reservation.maxBookingPeriod;
+      minBookingTime = ReservationBookingRules.normalizeMinBookingTime(
+        reservation.minBookingTime,
+      );
+      maxBookingPeriod = ReservationBookingRules.normalizeMaxBookingPeriod(
+        reservation.maxBookingPeriod,
+      );
       bookingConfirmation = reservation.bookingConfirmation;
 
       // Populate packages
@@ -508,9 +567,9 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
                   const SizedBox(height: 20),
 
                   _buildHolidaySettingsSection(),
-                  const SizedBox(height: 20),
+                  // const SizedBox(height: 20),
 
-                  _buildConsultationPackagesSection(),
+                  // _buildConsultationPackagesSection(),
                   const SizedBox(height: 40),
 
                   _buildActionButtons(),
@@ -797,7 +856,10 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
         return;
       }
 
-      var headers = {'Authorization': 'Bearer $token'};
+      var headers = {
+        'Authorization': 'Bearer $token',
+        'Accept-Language': LocalizationService.getApiLanguageCode(),
+      };
 
       var request = http.MultipartRequest(
         'POST',
@@ -823,6 +885,12 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
                 (jsonData['data'] as List)
                     .map((item) => HashTagData.fromJson(item))
                     .toList();
+            _syncSelectedHashtagNames();
+            for (final hashtag in fetchedHashtags) {
+              if (_isCounselorOwnedHashtag(hashtag)) {
+                userCreatedHashtagIds.add(hashtag.id);
+              }
+            }
           });
           print('Fetched ${fetchedHashtags.length} hashtags from API');
         } else {
@@ -876,13 +944,194 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
     }
   }
 
+  void _syncSelectedHashtagNames() {
+    if (fetchedHashtags.isEmpty) return;
+
+    final fetchedById = {for (final tag in fetchedHashtags) tag.id: tag};
+    selectedHashtags =
+        selectedHashtags.map((tag) => fetchedById[tag.id] ?? tag).toList();
+  }
+
+  List<HashTagData> _visibleHashtags() {
+    final seen = <int>{};
+    // Only counselor-created chips (with X). Hide preloaded API suggestions.
+    return selectedHashtags.where((h) {
+      if (h.id <= 0) return false;
+      if (removedPreloadedHashtagIds.contains(h.id)) return false;
+      if (!userCreatedHashtagIds.contains(h.id)) return false;
+      final name = h.name.trim();
+      if (name.isEmpty || name == '#') return false;
+      if (!seen.add(h.id)) return false;
+      return true;
+    }).toList();
+  }
+
+  String _normalizeHashtagName(String name) {
+    return name.trim().replaceFirst(RegExp(r'^#+'), '').toLowerCase();
+  }
+
+  HashTagData? _findExistingHashtagByName(String formattedName) {
+    final needle = _normalizeHashtagName(formattedName);
+    if (needle.isEmpty) return null;
+
+    // Search fetched + selected (not only visible chips) for add-time dedupe.
+    final candidates = <HashTagData>[
+      ...fetchedHashtags,
+      ...selectedHashtags,
+    ];
+    final seen = <int>{};
+    for (final tag in candidates) {
+      if (tag.id <= 0 || !seen.add(tag.id)) continue;
+      if (_normalizeHashtagName(tag.name) == needle) {
+        return tag;
+      }
+    }
+
+    return null;
+  }
+
+  void _selectExistingHashtag(HashTagData hashtag) {
+    setState(() {
+      if (!selectedHashtags.any((h) => h.id == hashtag.id)) {
+        selectedHashtags.add(hashtag);
+      }
+      selectedHashtagIdsSet.add(hashtag.id);
+      // Explicit Add must show chip with X (even if it matched an API suggestion).
+      userCreatedHashtagIds.add(hashtag.id);
+      removedPreloadedHashtagIds.remove(hashtag.id);
+      _ensureUserCreatedHashtagsSelected();
+    });
+    _hashtagController.clear();
+  }
+
+  bool _isCounselorOwnedHashtag(HashTagData hashtag) {
+    final userViewModel = Provider.of<UserViewModel>(context, listen: false);
+    final currentUserId = userViewModel.userModel?.data.id;
+    return hashtag.counselorId != null &&
+        currentUserId != null &&
+        hashtag.counselorId == currentUserId;
+  }
+
+  bool _isUserCreatedHashtag(HashTagData hashtag) {
+    return userCreatedHashtagIds.contains(hashtag.id);
+  }
+
+  void _ensureUserCreatedHashtagsSelected() {
+    selectedHashtagIdsSet.addAll(userCreatedHashtagIds);
+  }
+
+  bool get _hasReachedHashtagLimit =>
+      userCreatedHashtagIds.length >= _maxSelectedHashtags;
+
+  void _showHashtagLimitMessage() {
+    UIHelper.showMySnak(
+      context: context,
+      message: 'Maximum 15 hashtags allowed'.tr,
+      isError: true,
+    );
+  }
+
+  void _removeUserCreatedHashtag(HashTagData hashtag) {
+    if (!_isUserCreatedHashtag(hashtag)) return;
+
+    setState(() {
+      selectedHashtags.removeWhere((h) => h.id == hashtag.id);
+      fetchedHashtags.removeWhere((h) => h.id == hashtag.id);
+      selectedHashtagIdsSet.remove(hashtag.id);
+      userCreatedHashtagIds.remove(hashtag.id);
+      if (!removedPreloadedHashtagIds.contains(hashtag.id)) {
+        removedPreloadedHashtagIds.add(hashtag.id);
+      }
+    });
+
+    UIHelper.showMySnak(
+      context: context,
+      message: 'Hashtag removed'.tr,
+      isError: false,
+    );
+  }
+
+  Widget _buildHashtagChip({
+    required HashTagData hashtag,
+    required Color accentColor,
+  }) {
+    final isUserCreated = _isUserCreatedHashtag(hashtag);
+    final isPreloadedSelected = selectedHashtagIdsSet.contains(hashtag.id);
+
+    final chipBackground =
+        isUserCreated
+            ? whiteColor
+            : (isPreloadedSelected ? accentColor : whiteColor);
+    final chipBorderColor =
+        isUserCreated
+            ? Colors.grey[400]!
+            : (isPreloadedSelected ? accentColor : Colors.grey[400]!);
+    final chipTextColor =
+        isUserCreated
+            ? Colors.black
+            : (isPreloadedSelected ? Colors.white : Colors.black);
+
+    final chipContent = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: chipBackground,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: chipBorderColor, width: 1),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          CustomText(
+            text: hashtag.name,
+            color: chipTextColor,
+            fontSize: FontConstants.font_12,
+            weight: FontWeightConstants.medium,
+          ),
+          if (isUserCreated) ...[
+            const SizedBox(width: 4),
+            GestureDetector(
+              onTap: () => _removeUserCreatedHashtag(hashtag),
+              behavior: HitTestBehavior.opaque,
+              child: Icon(Icons.close, size: 16, color: Colors.grey[600]),
+            ),
+          ],
+        ],
+      ),
+    );
+
+    if (isUserCreated) {
+      return chipContent;
+    }
+
+    return GestureDetector(
+      onTap: () {
+        if (isPreloadedSelected) {
+          setState(() {
+            selectedHashtagIdsSet.remove(hashtag.id);
+          });
+          return;
+        }
+        if (_hasReachedHashtagLimit) {
+          _showHashtagLimitMessage();
+          return;
+        }
+        setState(() {
+          selectedHashtagIdsSet.add(hashtag.id);
+        });
+      },
+      child: chipContent,
+    );
+  }
+
   Widget _buildHashtagsSection(UserViewModel userViewModel) {
     if (userViewModel.texnomyData == null) {
       return const Center(child: CircularProgressIndicator());
     }
 
-    // Use fetched hashtags from API based on selected categories, plus user-added hashtags
-    final allHashtags = [...fetchedHashtags, ...selectedHashtags];
+    _ensureUserCreatedHashtagsSelected();
+    final visibleHashtags = _visibleHashtags();
+    final accentColor =
+        widget.isFrotune ? primaryColorConsulor : const Color(0xff7E22CE);
 
     return Container(
       padding: EdgeInsets.all(16),
@@ -898,153 +1147,159 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _buildSectionHeader('Popular Keywords (Hashtags)'.tr),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                CustomText(
+                  text: 'Max 15 inputs'.tr,
+                  fontSize: FontConstants.font_12,
+                  weight: FontWeightConstants.regular,
+                  color: Colors.grey[600],
+                ),
+                CustomText(
+                  text:
+                      '${userCreatedHashtagIds.length}/$_maxSelectedHashtags',
+                  fontSize: FontConstants.font_12,
+                  weight: FontWeightConstants.medium,
+                  color: Colors.grey[600],
+                ),
+              ],
+            ),
+          ),
 
-          // Display hashtags as selectable/deselectable chips
-          if (allHashtags.isNotEmpty) ...[
+          if (visibleHashtags.isNotEmpty) ...[
             Wrap(
               spacing: 8,
               runSpacing: 8,
               children:
-                  allHashtags.map((hashtag) {
-                    final isSelected = selectedHashtagIdsSet.contains(
-                      hashtag.id,
-                    );
-
-                    return GestureDetector(
-                      onTap: () {
-                        setState(() {
-                          if (isSelected) {
-                            selectedHashtagIdsSet.remove(hashtag.id);
-                          } else {
-                            selectedHashtagIdsSet.add(hashtag.id);
-                          }
-                        });
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 6,
+                  visibleHashtags
+                      .map(
+                        (hashtag) => _buildHashtagChip(
+                          hashtag: hashtag,
+                          accentColor: accentColor,
                         ),
-                        decoration: BoxDecoration(
-                          color:
-                              isSelected
-                                  ? (widget.isFrotune
-                                      ? primaryColorConsulor
-                                      : Color(0xff7E22CE))
-                                  : whiteColor,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color:
-                                isSelected
-                                    ? (widget.isFrotune
-                                        ? primaryColorConsulor
-                                        : Color(0xff7E22CE))
-                                    : Colors.grey[400]!,
-                            width: 1,
-                          ),
-                        ),
-                        child: CustomText(
-                          text: hashtag.name,
-                          color: isSelected ? Colors.white : Colors.black,
-                          fontSize: FontConstants.font_12,
-                          weight: FontWeightConstants.medium,
-                        ),
-                      ),
-                    );
-                  }).toList(),
+                      )
+                      .toList(),
             ),
-
             const SizedBox(height: 16),
           ],
 
           // Add custom hashtag section
-          Builder(
-            builder: (context) {
-              // form key
-              final formKey = GlobalKey<FormState>();
-              return Form(
-                key: formKey,
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Customtextfield(
-                        required: true,
-                        controller: _hashtagController,
-                        hint: 'Enter hashtag'.tr,
-                        validator: (value) {
-                          if (value == null || value.isEmpty) {
-                            return "Hashtag is required".tr;
-                          }
-                          if (selectedCategoryIds.isEmpty) {
-                            // show message
-
-                            return "Select at least 1 category".tr;
-                          }
-                          //
-                          return null;
-                        },
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    ElevatedButton(
-                      onPressed: () async {
-                        print('add hashtag button pressed');
-                        if (!formKey.currentState!.validate()) {
-                          // show message
-
-                          return;
-                        }
-                        if (_hashtagController.text.isNotEmpty) {
-                          final hashtagName = _hashtagController.text.trim();
-
-                          // Call API to add hashtag
-                          try {
-                            final response = await userViewModel.addHashTag({
-                              "name":
+          Form(
+            key: _hashtagFormKey,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Customtextfield(
+                    required: true,
+                    controller: _hashtagController,
+                    hint: 'Enter hashtag'.tr,
+                    validator: (value) {
+                      if (value == null || value.isEmpty) {
+                        return "Hashtag is required".tr;
+                      }
+                      if (selectedCategoryIds.isEmpty) {
+                        return "Select at least 1 category".tr;
+                      }
+                      return null;
+                    },
+                  ),
+                ),
+                const SizedBox(width: 8),
+                ElevatedButton(
+                  onPressed:
+                      _hasReachedHashtagLimit
+                          ? null
+                          : () async {
+                            if (!_hashtagFormKey.currentState!.validate()) {
+                              return;
+                            }
+                            if (_hasReachedHashtagLimit) {
+                              _showHashtagLimitMessage();
+                              return;
+                            }
+                            if (_hashtagController.text.isNotEmpty) {
+                              final hashtagName =
+                                  _hashtagController.text.trim();
+                              final formattedName =
                                   hashtagName.contains('#')
                                       ? hashtagName
-                                      : "#$hashtagName",
-                              "category_id":
-                                  selectedCategoryIds.isNotEmpty
-                                      ? selectedCategoryIds.first
-                                      : null,
-                              "explanation": "User added hashtag",
-                              "priority":
-                                  userViewModel.hashTags.isNotEmpty
-                                      ? userViewModel.hashTags.last.priority + 1
-                                      : 1,
-                            });
+                                      : '#$hashtagName';
 
-                            if (response != null &&
-                                response['success'] == true) {
-                              // Add to selected hashtags
-                              setState(() {
-                                final newHashtag = HashTagData(
-                                  id: response['data']['id'] ?? 0,
-                                  name: hashtagName,
-                                  explanation: "User added hashtag",
-                                  priority: 1,
-                                  isUse: 1,
-                                );
-                                selectedHashtags.add(newHashtag);
-                                // Automatically select the newly added hashtag
-                                selectedHashtagIdsSet.add(newHashtag.id);
-                              // Keep UserViewModel hashtag list in sync so it shows up everywhere
-                              userViewModel.hashTags.add(newHashtag);
-                              });
-                              _hashtagController.clear();
-                            }
-                          } catch (e) {
-                            // Handle error
-                            print('Error adding hashtag: $e');
-                          }
-                        }
-                      },
+                              final existingHashtag =
+                                  _findExistingHashtagByName(formattedName);
+                              if (existingHashtag != null) {
+                                if (_hasReachedHashtagLimit &&
+                                    !userCreatedHashtagIds.contains(
+                                      existingHashtag.id,
+                                    )) {
+                                  _showHashtagLimitMessage();
+                                  return;
+                                }
+                                _selectExistingHashtag(existingHashtag);
+                                return;
+                              }
+
+                                  try {
+                                    final response = await userViewModel
+                                        .addHashTag({
+                                          "name": formattedName,
+                                          "category_id":
+                                              selectedCategoryIds.isNotEmpty
+                                                  ? selectedCategoryIds.first
+                                                  : null,
+                                          "explanation": "User added hashtag",
+                                          "priority":
+                                              userViewModel
+                                                      .hashTags
+                                                      .isNotEmpty
+                                                  ? userViewModel
+                                                          .hashTags
+                                                          .last
+                                                          .priority +
+                                                      1
+                                                  : 1,
+                                        });
+
+                                    if (response != null &&
+                                        response['success'] == true) {
+                                      final data = response['data'];
+                                      setState(() {
+                                        final newHashtag = HashTagData(
+                                          id: data['id'] ?? 0,
+                                          name:
+                                              data['name']?.toString() ??
+                                              formattedName,
+                                          explanation: "User added hashtag",
+                                          priority: data['priority'] ?? 1,
+                                          isUse: data['is_use'] ?? 1,
+                                          counselorId:
+                                              data['counselor_id'] ??
+                                              userViewModel
+                                                  .userModel
+                                                  ?.data
+                                                  .id,
+                                        );
+                                        selectedHashtags.add(newHashtag);
+                                        selectedHashtagIdsSet.add(
+                                          newHashtag.id,
+                                        );
+                                        userCreatedHashtagIds.add(newHashtag.id);
+                                        userViewModel.hashTags.add(newHashtag);
+                                        _ensureUserCreatedHashtagsSelected();
+                                      });
+                                      _hashtagController.clear();
+                                    }
+                                  } catch (e) {
+                                    print('Error adding hashtag: $e');
+                                  }
+                                }
+                              },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor:
-                            widget.isFrotune
-                                ? primaryColorConsulor
-                                : Color(0xff7E22CE),
+                        backgroundColor: accentColor,
+                        disabledBackgroundColor: Colors.grey[400],
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(8),
                         ),
@@ -1057,8 +1312,6 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
                     ),
                   ],
                 ),
-              );
-            },
           ),
         ],
       ),
@@ -1133,6 +1386,11 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
 
               _buildProfileItem('Education'.tr, _educationController),
               _buildProfileItem('Training'.tr, _trainingController),
+              _buildProfileItem(
+                'Counseling Approach'.tr,
+                _counselingApproachController,
+              ),
+
             ],
           ),
         );
@@ -1321,7 +1579,7 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
                     });
                   },
                 ),
-                CustomText(text: 'Available'.tr),
+                CustomText(text: 'Tax Invoice Issuable'.tr),
                 const SizedBox(width: 20),
                 Radio<bool>(
                   value: false,
@@ -1510,28 +1768,29 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
           if (activeDay != null &&
               selectedDays.contains(activeDay) &&
               userViewModel.timeSlots.isNotEmpty) ...[
-            CustomText(
-              text:
-                  '${'Morning Hours (06:00 - 12:30)'.tr} (${_getLocalizedDayName(activeDay!)})',
-              fontSize: 14,
-              weight: FontWeightConstants.medium,
-            ),
-            const SizedBox(height: 12),
-            _buildTimeSlotsGrid(
-              userViewModel.timeSlots.first.slots,
-              activeDay!,
-            ),
-
-            const SizedBox(height: 16),
-            CustomText(
-              text:
-                  '${'Afternoon Hours (13:00 - 24:00)'.tr} (${_getLocalizedDayName(activeDay!)})',
-              fontSize: 14,
-              weight: FontWeight.w500,
-            ),
-            const SizedBox(height: 8),
-            if (userViewModel.timeSlots.length > 1)
-              _buildTimeSlotsGrid(userViewModel.timeSlots[1].slots, activeDay!),
+            ...sortCounselorPeriodGroups(userViewModel.timeSlots)
+                .asMap()
+                .entries
+                .map((entry) {
+              final index = entry.key;
+              final group = entry.value;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (index > 0) const SizedBox(height: 16),
+                  CustomText(
+                    text:
+                        '${_periodLabel(group.period)} (${_getLocalizedDayName(activeDay!)})',
+                    fontSize: 14,
+                    weight: index == 0
+                        ? FontWeightConstants.medium
+                        : FontWeight.w500,
+                  ),
+                  SizedBox(height: index == 0 ? 12 : 8),
+                  _buildTimeSlotsGrid(sortCounselorSlots(group.slots), activeDay!),
+                ],
+              );
+            }),
           ] else if (selectedDays.isEmpty) ...[
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 20),
@@ -1674,6 +1933,8 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
             }
           }
 
+          slotLabels = sortDisplayTimeLabels(slotLabels);
+
           return Container(
             margin: EdgeInsets.only(bottom: 8.h),
             padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.0.h),
@@ -1759,151 +2020,188 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
           _buildSectionHeader('Reservation Settings'.tr),
           UIHelper.verticalSpaceSm,
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: _buildDropdownSetting(
+                child: _buildIntDropdownSetting(
                   'Minimum Booking Time'.tr,
-                  _getMinBookingTimeDisplay(),
-                  ['30 minutes before', '1 hour before', '2 hours before'],
-                  (value) {
-                    setState(() {
-                      if (value == '30 minutes before') {
-                        minBookingTime = 30;
-                      } else if (value == '1 hour before') {
-                        minBookingTime = 60;
-                      } else if (value == '2 hours before') {
-                        minBookingTime = 120;
-                      } else {
-                        minBookingTime = 30;
-                      }
-                    });
-                  },
+                  minBookingTime,
+                  ReservationBookingRules.allowedMinBookingMinutes,
+                  (value) => setState(() => minBookingTime = value),
+                  _minBookingTimeLabel,
+                  inRow: true,
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 8),
               Expanded(
-                child: _buildDropdownSetting(
+                child: _buildIntDropdownSetting(
                   'Maximum Booking Period'.tr,
-                  _getMaxBookingPeriodDisplay(),
-                  ['7 days', '14 days', '30 days', '90 days'],
-                  (value) {
-                    setState(() {
-                      if (value == '7 days') {
-                        maxBookingPeriod = 7;
-                      } else if (value == '14 days') {
-                        maxBookingPeriod = 14;
-                      } else if (value == '30 days') {
-                        maxBookingPeriod = 30;
-                      } else if (value == '90 days') {
-                        maxBookingPeriod = 90;
-                      } else {
-                        maxBookingPeriod = 7;
-                      }
-                    });
-                  },
+                  maxBookingPeriod,
+                  ReservationBookingRules.allowedMaxBookingDays,
+                  (value) => setState(() => maxBookingPeriod = value),
+                  _maxBookingPeriodLabel,
+                  inRow: true,
                 ),
               ),
             ],
           ),
-
           UIHelper.verticalSpaceMd,
           CustomText(
             text: 'Booking Confirmation'.tr,
-            fontSize: 14,
+            fontSize: FontConstants.font_13,
             weight: FontWeightConstants.medium,
           ),
-          //  const SizedBox(height: 8),
-          Container(
-            transform: Matrix4.translationValues(-15, 0, 0),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.start,
-              children: [
-                Radio<String>(
-                  value: 'auto',
-                  groupValue: bookingConfirmation,
-                  activeColor: primaryColorConsulor,
-                  onChanged: (value) {
-                    setState(() {
-                      bookingConfirmation = value ?? 'auto';
-                    });
-                  },
-                ),
-                CustomText(text: 'Auto Accept'.tr),
-                // const SizedBox(width: 20),
-                Radio<String>(
-                  value: 'manual',
-                  groupValue: bookingConfirmation,
-                  activeColor: primaryColorConsulor,
-
-                  onChanged: (value) {
-                    setState(() {
-                      bookingConfirmation = value ?? 'manual';
-                    });
-                  },
-                ),
-                CustomText(text: 'Manual Review'.tr),
-              ],
-            ),
+          UIHelper.verticalSpaceSm5,
+          Wrap(
+            spacing: 16,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              _buildBookingConfirmationRadio('auto', 'Auto Accept'.tr),
+              _buildBookingConfirmationRadio('manual', 'Manual Review'.tr),
+            ],
           ),
         ],
       ),
     );
   }
 
-  String _getMinBookingTimeDisplay() {
-    switch (minBookingTime) {
-      case 30:
-        return '30 minutes before';
+  String _minBookingTimeLabel(int minutes) {
+    switch (minutes) {
       case 60:
-        return '1 hour before';
+        return '1 hour before'.tr;
       case 120:
-        return '2 hours before';
+        return '2 hours before'.tr;
       default:
-        return '30 minutes before';
+        return '30 minutes before'.tr;
     }
   }
 
-  String _getMaxBookingPeriodDisplay() {
-    switch (maxBookingPeriod) {
-      case 7:
-        return '7 days';
+  String _maxBookingPeriodLabel(int days) {
+    switch (days) {
       case 14:
-        return '14 days';
+        return '14 days'.tr;
       case 30:
-        return '30 days';
+        return '30 days'.tr;
       case 90:
-        return '90 days';
+        return '90 days'.tr;
       default:
-        return '7 days';
+        return '7 days'.tr;
     }
   }
 
-  Future<void> _selectDate() async {
-    final DateTime? picked = await showDatePicker(
-      context: context,
-      initialDate: DateTime.now(),
-      firstDate: DateTime.now(),
-      lastDate: DateTime.now().add(const Duration(days: 365)),
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: ColorScheme.light(
-              primary: primaryColorConsulor,
-              onPrimary: Colors.white,
-              surface: Colors.white,
-              onSurface: Colors.black,
+  Widget _buildBookingConfirmationRadio(String value, String label) {
+    return InkWell(
+      onTap: () => setState(() => bookingConfirmation = value),
+      borderRadius: BorderRadius.circular(6),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Radio<String>(
+              value: value,
+              groupValue: bookingConfirmation,
+              activeColor: primaryColorConsulor,
+              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              visualDensity: VisualDensity.compact,
+              onChanged: (selected) {
+                setState(() {
+                  bookingConfirmation = selected ?? value;
+                });
+              },
+            ),
+            CustomText(
+              text: label,
+              fontSize: FontConstants.font_13,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildIntDropdownSetting(
+    String title,
+    int value,
+    List<int> options,
+    ValueChanged<int> onChanged,
+    String Function(int) labelBuilder, {
+    bool inRow = false,
+  }) {
+    final normalizedValue = options.contains(value) ? value : options.first;
+    final fieldFontSize = inRow ? 12.0 : 13.0;
+    final horizontalPadding = inRow ? 6.0 : 12.0;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          height: inRow ? 34 : null,
+          child: Align(
+            alignment: Alignment.bottomLeft,
+            child: CustomText(
+              text: title,
+              fontSize: FontConstants.font_13,
+              weight: FontWeightConstants.medium,
+              maxlines: 2,
             ),
           ),
-          child: child!,
-        );
-      },
+        ),
+        UIHelper.verticalSpaceSm5,
+        DropdownButtonFormField<int>(
+          isExpanded: true,
+          iconSize: inRow ? 20 : 24,
+          value: normalizedValue,
+          decoration: InputDecoration(
+            border: const OutlineInputBorder(),
+            contentPadding: EdgeInsets.symmetric(
+              horizontal: horizontalPadding,
+              vertical: inRow ? 8 : 10,
+            ),
+            isDense: true,
+          ),
+          style: TextStyle(
+            fontSize: fieldFontSize,
+            color: Colors.black,
+          ),
+          items: options
+              .map(
+                (option) => DropdownMenuItem(
+                  value: option,
+                  child: Text(
+                    labelBuilder(option),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: fieldFontSize),
+                  ),
+                ),
+              )
+              .toList(),
+          selectedItemBuilder: (context) => options
+              .map(
+                (option) => Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    labelBuilder(option),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: fieldFontSize,
+                      color: Colors.black,
+                    ),
+                  ),
+                ),
+              )
+              .toList(),
+          onChanged: (selected) {
+            if (selected != null) {
+              onChanged(selected);
+            }
+          },
+        ),
+      ],
     );
-
-    if (picked != null) {
-      final formattedDate =
-          '${picked.day.toString().padLeft(2, '0')}-${picked.month.toString().padLeft(2, '0')}-${picked.year}';
-      _temporaryHolidayController.text = formattedDate;
-    }
   }
 
   Widget _buildDropdownSetting(
@@ -1945,6 +2243,34 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
         ),
       ],
     );
+  }
+
+  Future<void> _selectDate() async {
+    final DateTime? picked = await showDatePicker(
+      context: context,
+      initialDate: DateTime.now(),
+      firstDate: DateTime.now(),
+      lastDate: DateTime.now().add(const Duration(days: 365)),
+      builder: (context, child) {
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: ColorScheme.light(
+              primary: primaryColorConsulor,
+              onPrimary: Colors.white,
+              surface: Colors.white,
+              onSurface: Colors.black,
+            ),
+          ),
+          child: child!,
+        );
+      },
+    );
+
+    if (picked != null) {
+      final formattedDate =
+          '${picked.day.toString().padLeft(2, '0')}-${picked.month.toString().padLeft(2, '0')}-${picked.year}';
+      _temporaryHolidayController.text = formattedDate;
+    }
   }
 
   Widget _buildHolidaySettingsSection() {
@@ -2917,8 +3243,8 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
   }
 
   List<int> _getSelectedHashtagIds() {
-    // Return only the IDs of hashtags that are selected
-    return selectedHashtagIdsSet.toList();
+    // Persist only chips the counselor sees (with X).
+    return userCreatedHashtagIds.toList();
   }
 
   // Call package/add API in background
@@ -2965,23 +3291,11 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
     }
   }
 
-  void _createService() {
+  void _createService() async {
     if (!_formKey.currentState!.validate()) {
       return;
     }
-    // if (_getSelectedHashtagIds().isEmpty) {
-    //   // show message
-    //   UIHelper.showBottomFlash(
-    //     context,
-    //     title: '',
-    //     message: 'Select at least 1 hashtag'.tr,
-    //     isError: true,
-    //   );
 
-    //   return;
-    // }
-
-    // Prepare the service data
     final serviceData = {
       "section_id": selectedSectionId,
       "category_id": selectedCategoryIds,
@@ -2993,6 +3307,7 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
       "certificate": _certificateController.text,
       "education": _educationController.text,
       "training": _trainingController.text,
+      "counseling_approach": _counselingApproachController.text,
       "time_input": timeInputEnabled,
       "voice_call_available": voiceCallAvailable,
       "voice_call_coin": voiceCallCoin,
@@ -3012,9 +3327,23 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
       print(e.toString());
     }).toList();
 
-    // Call the API to create the service
-    context.read<UserViewModel>().createServiceAPI(context, serviceData);
-    _clearDraft();
+    final success = await context.read<UserViewModel>().createServiceAPI(
+      context,
+      serviceData,
+    );
+    if (success && mounted && selectedSectionId != null) {
+      final userViewModel = context.read<UserViewModel>();
+      final servicesData = await userViewModel.fetchServicesData(
+        sectionId: selectedSectionId!,
+      );
+      await initializeData(servicesData);
+      if (mounted) {
+        setState(() {});
+      }
+    }
+    if (success) {
+      _clearDraft();
+    }
   }
 
   List<Map<String, dynamic>> _buildCounselorAvailability() {
@@ -3078,6 +3407,18 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
         return 'Sun';
       default:
         return dayName; // Return as-is if not recognized
+    }
+  }
+
+  /// Localized period heading for available time slot groups.
+  String _periodLabel(String period) {
+    switch (period) {
+      case 'morning':
+        return 'Morning Hours (00:00 - 11:30)'.tr;
+      case 'afternoon':
+        return 'Afternoon Hours (12:00 - 23:30)'.tr;
+      default:
+        return period;
     }
   }
 

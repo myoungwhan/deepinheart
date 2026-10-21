@@ -130,7 +130,7 @@ class _LanguageDialogState extends State<LanguageDialog> {
 
                       Get.updateLocale(selectedLocale);
                       LocalizationService().changeLocale(
-                        selectedLocale.languageCode,
+                        LocalizationService.langs[_selectedIndex],
                       );
                       context.read<UserViewModel>().fetchtaxonomie();
                       Get.back();
