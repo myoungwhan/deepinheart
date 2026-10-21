@@ -68,6 +68,10 @@ class SettingsData {
   /// Admin USD price for the basic coin package (English app / PayPal).
   final double bCoinPriceUsd;
 
+  /// Bootpay (KCP) identity verification for Korean registrations.
+  final bool ageVerificationEnabled;
+  final String bootpayAppId;
+
   // Counselor withdrawal / settlement
   final int withdrawalFeePercent;
   final int minWithdrawalCoins;
@@ -179,6 +183,8 @@ class SettingsData {
     required this.bNumberOfCoins,
     required this.bCoinPrice,
     this.bCoinPriceUsd = 0,
+    this.ageVerificationEnabled = false,
+    this.bootpayAppId = '',
     required this.withdrawalFeePercent,
     required this.minWithdrawalCoins,
     required this.settlementGuideEn,
@@ -267,6 +273,8 @@ class SettingsData {
       bNumberOfCoins: _parseInt(json['b_number_of_coins']),
       bCoinPrice: _parseInt(json['b_coin_price']),
       bCoinPriceUsd: _parseDouble(json['b_coin_price_usd']),
+      ageVerificationEnabled: _parseBool(json['age_verification_enabled']),
+      bootpayAppId: (json['bootpay_app_id'] ?? '').toString(),
       withdrawalFeePercent: _parseInt(json['withdrawal_fee_percent'], fallback: 10),
       minWithdrawalCoins: _parseInt(json['min_withdrawal_coins'], fallback: 1000),
       settlementGuideEn: json['settlement_guide_en']?.toString() ?? '',

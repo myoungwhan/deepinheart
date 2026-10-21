@@ -192,6 +192,7 @@ class ApiEndPoints {
   /// Resolves to [productionBaseUrl] when [isProduction] is true, else local [baseUrl].
   static String get BASE_URL => baseUrl;
 
+  static String get IDENTITY_VERIFY => BASE_URL + "identity/verify";
   static String get USERLOGIN => BASE_URL + "user/login";
   static String get SOCIALLOGIN => BASE_URL + "sociallogin";
   static String get COUNSELOR_DASHBOARD => BASE_URL + "counselor-dashboard";

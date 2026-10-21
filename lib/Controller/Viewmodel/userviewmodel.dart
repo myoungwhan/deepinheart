@@ -1249,6 +1249,8 @@ class UserViewModel extends ChangeNotifier {
     String? documentPath,
     List<int>? category_id,
     List<int>? taxonomie_id,
+    String? countryCode,
+    String? verificationToken, // Bootpay identity token (Korea, admin ON)
   }) async {
     try {
       var request = http.MultipartRequest(
@@ -1267,6 +1269,12 @@ class UserViewModel extends ChangeNotifier {
         'password': password,
         'password_confirmation': passwordConfirmation,
       });
+      if (countryCode != null && countryCode.isNotEmpty) {
+        request.fields['country_code'] = countryCode;
+      }
+      if (verificationToken != null && verificationToken.isNotEmpty) {
+        request.fields['verification_token'] = verificationToken;
+      }
 
       // Add specialties if provided (for counselors)
       if (category_id != null && category_id.isNotEmpty) {

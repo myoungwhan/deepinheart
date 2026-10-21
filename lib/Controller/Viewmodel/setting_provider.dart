@@ -401,6 +401,11 @@ class SettingProvider extends ChangeNotifier {
   ];
 
   /// Check if app is in maintenance mode
+  /// Admin toggle: Korean sign-ups must pass Bootpay identity verification.
+  bool get ageVerificationEnabled => settings?.ageVerificationEnabled ?? false;
+
+  String get bootpayAppId => settings?.bootpayAppId ?? '';
+
   bool get isInMaintenanceMode => settings?.showMaintenanceMode ?? false;
 
   /// Check if service is completely shut down

@@ -31,6 +31,8 @@ class _DocumentRegistrationScreenState
   String? phone;
   String? password;
   String? passwordConfirmation;
+  String? countryCode;
+  String? verificationToken;
   List<int>? category_id;
   List<int>? taxonomie_id;
 
@@ -49,6 +51,8 @@ class _DocumentRegistrationScreenState
       phone = arguments['phone'];
       password = arguments['password'];
       passwordConfirmation = arguments['passwordConfirmation'];
+      countryCode = arguments['country_code'];
+      verificationToken = arguments['verification_token'];
       category_id = List<int>.from(arguments['category_id'] ?? []);
       taxonomie_id = List<int>.from(arguments['taxonomie_id'] ?? []);
 
@@ -191,6 +195,8 @@ class _DocumentRegistrationScreenState
         documentPath: null,
         category_id: category_id ?? [],
         taxonomie_id: taxonomie_id ?? [],
+        countryCode: countryCode,
+        verificationToken: verificationToken,
       );
 
       // userDataHandling handles loading state and navigation

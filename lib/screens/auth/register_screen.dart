@@ -9,6 +9,8 @@ import 'package:deepinheart/screens/auth/login_View.dart';
 import 'package:deepinheart/screens/auth/widget/category_gridview.dart';
 import 'package:deepinheart/screens/auth/widget/custom_socialbuttons.dart';
 import 'package:deepinheart/screens/auth/widget/custom_tabbar.dart';
+import 'package:deepinheart/screens/auth/widget/identity_verification_card.dart';
+import 'package:deepinheart/Controller/Viewmodel/identity_verification_provider.dart';
 import 'package:deepinheart/screens/mypage/views/language_settings_dialog.dart';
 import 'package:deepinheart/views/custom_appbar.dart';
 import 'package:deepinheart/views/logo_view.dart';
@@ -103,6 +105,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
   void initState() {
     super.initState();
     email.addListener(_onEmailChanged);
+    // Drop any stale verification from a previous visit to this screen.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.read<IdentityVerificationProvider>().reset();
+    });
   }
 
   // Handle email text changes with debouncing
@@ -242,6 +248,47 @@ class _RegisterScreenState extends State<RegisterScreen> {
   // Get OTP from individual controllers
   String _getOTP() {
     return otpController.text;
+  }
+
+  /// Korea is the default in the phone picker; `selectedCountry` stays null
+  /// until the user changes it.
+  bool get _isKoreaSelected {
+    final digits = (selectedCountry ?? '82').replaceAll(RegExp(r'\D'), '');
+    return digits == '82';
+  }
+
+  /// Bootpay identity replaces Firebase phone OTP (admin ON + Korea only).
+  bool _useIdentity(SettingProvider settings) =>
+      settings.ageVerificationEnabled && _isKoreaSelected;
+
+  Future<void> _verifyIdentity() async {
+    UIHelper.hideKeyboard(context);
+    final settings = context.read<SettingProvider>();
+    final provider = context.read<IdentityVerificationProvider>();
+
+    final result = await provider.verify(
+      context: context,
+      bootpayAppId: settings.bootpayAppId,
+    );
+    if (!mounted) return;
+
+    if (result == null) {
+      if (provider.failure != IdentityVerifyFailure.cancelled) {
+        UIHelper.showBottomFlash(
+          context,
+          title: "",
+          message: IdentityVerificationCard.failureMessage(provider),
+          isError: true,
+        );
+      }
+      return;
+    }
+
+    setState(() {
+      nameController.text = result.name;
+      selectedCountry = '+82';
+      phone.text = result.phone;
+    });
   }
 
   // Send OTP to phone number
@@ -471,7 +518,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
       // Format phone number (only if phone registration is enabled)
       String? phoneNumber;
       final settingProvider = context.read<SettingProvider>();
-      if (settingProvider.isPhoneRegistrationEnabled) {
+      final identity = context.read<IdentityVerificationProvider>().identity;
+      final useIdentity = _useIdentity(settingProvider) && identity != null;
+      if (useIdentity) {
+        phoneNumber = '+${identity.phone.replaceAll(RegExp(r'\D'), '')}';
+      } else if (settingProvider.isPhoneRegistrationEnabled) {
         phoneNumber = '${selectedCountry ?? ''}${phone.text}';
         if (phoneNumber.startsWith('++')) {
           phoneNumber = phoneNumber.substring(1);
@@ -496,6 +547,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
         passwordConfirmation: cpassword.text,
         documentPath: null, // No document for regular users
         category_id: null, // No specialties for regular users
+        countryCode: useIdentity ? '82' : null,
+        verificationToken: useIdentity ? identity.token : null,
       );
 
       // userDataHandling handles loading state, so we don't need to hide it here
@@ -574,8 +627,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       final allowSpecialChars =
                           settingProvider.allowSpecialCharactersInNickname;
 
+                      final nameLocked =
+                          context
+                              .watch<IdentityVerificationProvider>()
+                              .isVerified &&
+                          _useIdentity(settingProvider);
                       return Customtextfield(
                         controller: nameController,
+                        readOnly: nameLocked,
                         required: true,
                         hint: "Enter your name".tr,
                         text: "Name".tr,
@@ -592,6 +651,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           if (value == null || value.trim().isEmpty) {
                             return "Please insert name".tr;
                           }
+                          // Verified names come from the identity provider.
+                          if (nameLocked) return null;
 
                           final trimmedValue = value.trim();
 
@@ -754,12 +815,35 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   ),
 
                   SizedBox(height: 5),
+                  // Identity verification (Korea, admin ON) replaces phone OTP.
+                  Consumer2<SettingProvider, IdentityVerificationProvider>(
+                    builder: (context, settingProvider, idProvider, child) {
+                      final identityOn = settingProvider.ageVerificationEnabled;
+                      // Phone registration off: Korea identity is the only path.
+                      final showCard =
+                          identityOn &&
+                          (idProvider.isVerified ||
+                              !settingProvider.isPhoneRegistrationEnabled);
+                      if (!showCard) return SizedBox.shrink();
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: IdentityVerificationCard(
+                          provider: idProvider,
+                          onVerify: _verifyIdentity,
+                        ),
+                      );
+                    },
+                  ),
+
                   // Phone field - only show if phone registration is enabled
-                  Consumer<SettingProvider>(
-                    builder: (context, settingProvider, child) {
-                      if (!settingProvider.isPhoneRegistrationEnabled) {
+                  Consumer2<SettingProvider, IdentityVerificationProvider>(
+                    builder: (context, settingProvider, idProvider, child) {
+                      if (!settingProvider.isPhoneRegistrationEnabled ||
+                          (settingProvider.ageVerificationEnabled &&
+                              idProvider.isVerified)) {
                         return SizedBox.shrink();
                       }
+                      final identityMode = _useIdentity(settingProvider);
                       return Column(
                         children: [
                           Row(
@@ -796,10 +880,20 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 margin: EdgeInsets.only(top: 15),
                                 child: CustomButton(
                                   () async {
-                                    await _sendOTP();
+                                    if (identityMode) {
+                                      if (!idProvider.isLoading) {
+                                        await _verifyIdentity();
+                                      }
+                                    } else {
+                                      await _sendOTP();
+                                    }
                                   },
                                   text:
-                                      isOtpSent ? "Resend".tr : "Send Code".tr,
+                                      identityMode
+                                          ? "Verify identity".tr
+                                          : isOtpSent
+                                          ? "Resend".tr
+                                          : "Send Code".tr,
                                   fsize: FontConstants.font_12,
                                 ),
                               ),
@@ -812,7 +906,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   ),
 
                   // OTP Field
-                  if (isOtpSent) ...[
+                  if (isOtpSent &&
+                      !_useIdentity(context.watch<SettingProvider>())) ...[
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.center,
 
@@ -1024,7 +1119,20 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     UIHelper.hideKeyboard(context);
                     // Check phone verification if phone registration is enabled
                     final settingProvider = context.read<SettingProvider>();
-                    if (settingProvider.isPhoneRegistrationEnabled) {
+                    final identityProvider =
+                        context.read<IdentityVerificationProvider>();
+                    final identityRequired = _useIdentity(settingProvider);
+                    if (identityRequired) {
+                      if (!identityProvider.isVerified) {
+                        UIHelper.showBottomFlash(
+                          context,
+                          title: "",
+                          message: "Please verify your identity first".tr,
+                          isError: true,
+                        );
+                        return;
+                      }
+                    } else if (settingProvider.isPhoneRegistrationEnabled) {
                       if (isRegularUser && !isOtpVerified) {
                         UIHelper.showBottomFlash(
                           context,
@@ -1109,7 +1217,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           'name': nameController.text.trim(),
                           'nickName': nameController.text.trim(),
                           'email': email.text.trim(),
-                          'phone': '${selectedCountry ?? ''}${phone.text}',
+                          'phone':
+                              identityRequired
+                                  ? identityProvider.identity!.phone
+                                  : '${selectedCountry ?? ''}${phone.text}',
+                          'country_code': identityRequired ? '82' : null,
+                          'verification_token':
+                              identityRequired
+                                  ? identityProvider.identity!.token
+                                  : null,
                           'password': password.text,
                           'passwordConfirmation': cpassword.text,
                           'category_id': [...selectedFortunes.map((f) => f.id)],
