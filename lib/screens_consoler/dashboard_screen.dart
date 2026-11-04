@@ -12,6 +12,8 @@ import 'package:deepinheart/screens_consoler/widgets/notification_icon_widget.da
 import 'package:deepinheart/screens_consoler/widgets/feedback/custom_feednack.dart';
 import 'package:deepinheart/screens_consoler/widgets/notification_settings/notification_settings.dart';
 import 'package:deepinheart/services/counselor_waiting_alert_service.dart';
+import 'package:deepinheart/services/locale_currency.dart';
+import 'package:deepinheart/screens_consoler/revenues/revenue_formatters.dart';
 import 'package:deepinheart/views/consuler_custom_nav_bar.dart';
 import 'package:deepinheart/views/root_tab_exit_scope.dart';
 import 'package:deepinheart/views/custom_text.dart';
@@ -110,7 +112,11 @@ class _DashboardScreenState extends State<DashboardScreen>
   }
 
   /// Get formatted revenue value based on selected time period
-  String _getRevenueValue(CounselorDashboardData? apiData, TimePeriod period) {
+  String _getRevenueValue(
+    CounselorDashboardData? apiData,
+    TimePeriod period,
+    SettingProvider settingProvider,
+  ) {
     if (apiData == null) {
       return dashboardData.revenue.getFormattedRevenue(period);
     }
@@ -126,6 +132,11 @@ class _DashboardScreenState extends State<DashboardScreen>
       case TimePeriod.month:
         revenueAmount = apiData.revenue.monthly;
         break;
+    }
+
+    if (LocaleCurrency.isUsdLocale) {
+      final usdAmount = settingProvider.krwToUsd(revenueAmount);
+      if (usdAmount != null) return RevenueFormatters.formatMoney(usdAmount);
     }
 
     return '$appCurrency ${revenueAmount.toStringAsFixed(0)}';
@@ -165,7 +176,7 @@ class _DashboardScreenState extends State<DashboardScreen>
   Widget build(BuildContext context) {
     return RootTabExitScope(
       child: Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: context.themed(Colors.white, darkScaffoldColor),
       appBar: appbar(),
       bottomNavigationBar: ConsulerCustomBottomNav(0),
       body: RefreshIndicator(
@@ -180,8 +191,8 @@ class _DashboardScreenState extends State<DashboardScreen>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Dashboard Grid
-                Consumer<UserViewModel>(
-                  builder: (context, userViewModel, child) {
+                Consumer2<UserViewModel, SettingProvider>(
+                  builder: (context, userViewModel, settingProvider, child) {
                     final apiData = userViewModel.counselorDashboard;
 
                     return GridView.count(
@@ -212,6 +223,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                           revenue: _getRevenueValue(
                             apiData,
                             selectedTimePeriod,
+                            settingProvider,
                           ),
                           changePercentage: _getChangePercentage(
                             apiData,
@@ -312,7 +324,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       child: Container(
         height: 120.h,
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.surfaceColor,
           boxShadow: [
             BoxShadow(
               color: Color(0x0C000000),
@@ -352,7 +364,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                     children: [
                       CustomText(
                         text: 'Consultation\nRoom'.tr,
-                        color: Color(0xFF4A5462),
+                        color: context.textSecondaryColor(Color(0xFF4A5462)),
                       ),
                       SizedBox(width: 12.w),
 
@@ -373,7 +385,10 @@ class _DashboardScreenState extends State<DashboardScreen>
                             color:
                                 isConsultationRoomActive
                                     ? primaryColorConsulor
-                                    : Color(0xFFE5E7EB),
+                                    : context.themed(
+                                      Color(0xFFE5E7EB),
+                                      darkBorderColor,
+                                    ),
                             borderRadius: BorderRadius.circular(9999),
                           ),
                           child: Stack(

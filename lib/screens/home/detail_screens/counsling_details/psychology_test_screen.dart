@@ -16,12 +16,14 @@ import 'package:deepinheart/screens/home/widget/freq_question_tile.dart';
 import 'package:deepinheart/screens/home/widget/sub_category_chip.dart';
 import 'package:deepinheart/screens/retings/widget/rating_tileview.dart';
 import 'package:deepinheart/views/app_icons.dart';
+import 'package:deepinheart/views/colors.dart';
 import 'package:deepinheart/views/custom_appbar.dart';
 import 'package:deepinheart/views/custom_text.dart';
 import 'package:deepinheart/views/font_constants.dart';
 import 'package:deepinheart/views/ui_helpers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:deepinheart/screens/mypage/coins/coin_charging_screen.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:get/get.dart';
 import 'package:provider/provider.dart';
@@ -138,10 +140,8 @@ class _PsychologyTestScreenState extends State<PsychologyTestScreen> {
         action: [
           // coin icon
           IconButton(
-            onPressed: () {
-              // Get.to(CoinChargingScreen());
-            },
-            icon: SvgPicture.asset(AppIcons.coinsvg, color: Color(0xffE6B325)),
+            onPressed: () => Get.to(() => CoinChargingScreen()),
+            icon: Image.asset(AppIcons.topupPng, width: 28, height: 28),
           ),
         ],
         isLogo: false,
@@ -255,7 +255,9 @@ class _PsychologyTestScreenState extends State<PsychologyTestScreen> {
                                               ? "view less counselors".tr
                                               : "view more counselors".tr,
                                       fontSize: FontConstants.font_14,
-                                      color: Colors.grey[600],
+                                      color: context.textSecondaryColor(
+                                        Colors.grey[600]!,
+                                      ),
                                       weight: FontWeightConstants.medium,
                                     ),
                                     SizedBox(width: 4.w),
@@ -263,7 +265,9 @@ class _PsychologyTestScreenState extends State<PsychologyTestScreen> {
                                       showAll
                                           ? Icons.keyboard_arrow_up
                                           : Icons.keyboard_arrow_down,
-                                      color: Colors.grey[600],
+                                      color: context.textSecondaryColor(
+                                        Colors.grey[600]!,
+                                      ),
                                       size: 20.w,
                                     ),
                                   ],
@@ -371,7 +375,7 @@ class _PsychologyTestScreenState extends State<PsychologyTestScreen> {
         child: CustomText(
           text: "No reviews available yet".tr,
           fontSize: FontConstants.font_14,
-          color: Colors.grey.shade500,
+          color: context.textSecondaryColor(Colors.grey.shade500),
         ),
       ),
     );
@@ -384,7 +388,7 @@ class _PsychologyTestScreenState extends State<PsychologyTestScreen> {
         child: CustomText(
           text: "No FAQs available yet".tr,
           fontSize: FontConstants.font_14,
-          color: Colors.grey.shade500,
+          color: context.textSecondaryColor(Colors.grey.shade500),
         ),
       ),
     );
@@ -425,11 +429,13 @@ class _PsychologyTestScreenState extends State<PsychologyTestScreen> {
           width: double.infinity,
           clipBehavior: Clip.antiAlias,
           decoration: ShapeDecoration(
-            color: Colors.white,
+            color: context.surfaceColor,
 
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16.r),
-              side: BorderSide(color: Colors.grey.shade200),
+              side: BorderSide(
+                color: context.borderThemeColor(Colors.grey.shade200),
+              ),
             ),
             shadows: [
               BoxShadow(
@@ -454,12 +460,12 @@ class _PsychologyTestScreenState extends State<PsychologyTestScreen> {
                   fit: BoxFit.cover,
                   placeholder:
                       (context, url) => Container(
-                        color: Colors.grey.shade200,
+                        color: context.surfaceAltColor(Colors.grey.shade200),
                         child: Center(child: CircularProgressIndicator()),
                       ),
                   errorWidget:
                       (context, url, error) => Container(
-                        color: Colors.grey.shade200,
+                        color: context.surfaceAltColor(Colors.grey.shade200),
                         child: Center(
                           child: Icon(
                             Icons.person,
@@ -582,7 +588,7 @@ class _PsychologyTestScreenState extends State<PsychologyTestScreen> {
                               Text(
                                 '${counselor.rating}',
                                 style: TextStyle(
-                                  color: Colors.black,
+                                  color: context.textPrimaryColor,
                                   fontSize: 14.sp,
                                   fontFamily: 'Roboto',
                                   fontWeight: FontWeight.w400,
@@ -613,7 +619,9 @@ class _PsychologyTestScreenState extends State<PsychologyTestScreen> {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          color: Color(0xFF4A5462),
+                          color: context.textSecondaryColor(
+                            const Color(0xFF4A5462),
+                          ),
                           fontSize: 14.sp,
                           fontFamily: 'Roboto',
                           fontWeight: FontWeight.w400,
@@ -641,7 +649,7 @@ class _PsychologyTestScreenState extends State<PsychologyTestScreen> {
                             Text(
                               '${getPrimaryConsultationPrice(counselor.consultationMethod)}',
                               style: TextStyle(
-                                color: Colors.black,
+                                color: context.textPrimaryColor,
                                 fontSize: 16.sp,
                                 fontFamily: 'Roboto',
                                 fontWeight: FontWeight.w500,
@@ -652,7 +660,9 @@ class _PsychologyTestScreenState extends State<PsychologyTestScreen> {
                             Text(
                               'coins/min'.tr,
                               style: TextStyle(
-                                color: Color(0xFF6A7280),
+                                color: context.textSecondaryColor(
+                                  const Color(0xFF6A7280),
+                                ),
                                 fontSize: 14.sp,
                                 fontFamily: 'Roboto',
                                 fontWeight: FontWeight.w400,
@@ -712,13 +722,13 @@ class _PsychologyTestScreenState extends State<PsychologyTestScreen> {
             text: "No Counselors Available".tr,
             fontSize: FontConstants.font_16,
             weight: FontWeightConstants.semiBold,
-            color: Colors.grey.shade600,
+            color: context.textSecondaryColor(Colors.grey.shade600),
           ),
           SizedBox(height: 8.h),
           CustomText(
             text: "Please check back later".tr,
             fontSize: FontConstants.font_14,
-            color: Colors.grey.shade500,
+            color: context.textSecondaryColor(Colors.grey.shade500),
           ),
         ],
       ),

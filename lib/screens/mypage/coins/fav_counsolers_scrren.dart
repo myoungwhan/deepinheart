@@ -2,7 +2,7 @@ import 'package:deepinheart/Controller/Model/counselor_model.dart';
 import 'package:deepinheart/Controller/Model/texnomy_model.dart';
 import 'package:deepinheart/Controller/Viewmodel/favorite_provider.dart';
 import 'package:deepinheart/Controller/Viewmodel/userviewmodel.dart';
-import 'package:deepinheart/Views/colors.dart';
+import 'package:deepinheart/views/colors.dart';
 import 'package:deepinheart/config/string_constants.dart';
 import 'package:deepinheart/screens/counselor/counselor_detail_screen.dart';
 import 'package:deepinheart/screens/home/widget/sub_category_chip.dart';
@@ -301,7 +301,10 @@ class _FavoriteCounselorsScreenState extends State<FavoriteCounselorsScreen> {
                             color:
                                 selectedCategoryIds.isEmpty
                                     ? Colors.white
-                                    : Colors.black87,
+                                    : context.themed(
+                                      Colors.black87,
+                                      Colors.white,
+                                    ),
                           ),
                           selected: selectedCategoryIds.isEmpty,
                           onSelected: (selected) {
@@ -311,7 +314,9 @@ class _FavoriteCounselorsScreenState extends State<FavoriteCounselorsScreen> {
                               });
                             }
                           },
-                          backgroundColor: Colors.grey[200],
+                          backgroundColor: context.surfaceAltColor(
+                            Colors.grey[200]!,
+                          ),
                           selectedColor: primaryColor,
                           checkmarkColor: Colors.white,
                           padding: EdgeInsets.symmetric(
@@ -324,7 +329,9 @@ class _FavoriteCounselorsScreenState extends State<FavoriteCounselorsScreen> {
                               color:
                                   selectedCategoryIds.isEmpty
                                       ? primaryColor
-                                      : Colors.grey[300]!,
+                                      : context.borderThemeColor(
+                                        Colors.grey[300]!,
+                                      ),
                               width: 1,
                             ),
                           ),
@@ -353,7 +360,10 @@ class _FavoriteCounselorsScreenState extends State<FavoriteCounselorsScreen> {
                                   color:
                                       isSelected
                                           ? Colors.white
-                                          : Colors.black87,
+                                          : context.themed(
+                                            Colors.black87,
+                                            Colors.white,
+                                          ),
                                 );
                               },
                             ),
@@ -367,7 +377,9 @@ class _FavoriteCounselorsScreenState extends State<FavoriteCounselorsScreen> {
                                 }
                               });
                             },
-                            backgroundColor: Colors.grey[200],
+                            backgroundColor: context.surfaceAltColor(
+                              Colors.grey[200]!,
+                            ),
                             selectedColor: primaryColor,
                             checkmarkColor: Colors.white,
                             padding: EdgeInsets.symmetric(
@@ -380,7 +392,9 @@ class _FavoriteCounselorsScreenState extends State<FavoriteCounselorsScreen> {
                                 color:
                                     isSelected
                                         ? primaryColor
-                                        : Colors.grey[300]!,
+                                        : context.borderThemeColor(
+                                          Colors.grey[300]!,
+                                        ),
                                 width: 1,
                               ),
                             ),
@@ -569,7 +583,7 @@ class CounselorCard extends StatelessWidget {
                         text: counselor.introduction,
                         fontSize: 12,
                         weight: FontWeight.w300,
-                        color: Colors.grey[600]!,
+                        color: context.textSecondaryColor(Colors.grey[600]!),
                       ),
                       UIHelper.verticalSpaceSm,
                     ],
@@ -607,7 +621,7 @@ class CounselorCard extends StatelessWidget {
               child: CustomButton(text: 'Book Consultation'.tr, () {
                 Get.to(
                   CounselorDetailScreen(
-                    sectionId: counselor.specialties.first.id ?? 1,
+                    sectionId: counselor.specialties.first.id,
                     model: counselor,
                   ),
                 );

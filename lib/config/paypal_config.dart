@@ -8,6 +8,7 @@ class PaymentConfig {
   static String _paypalClientId = '';
   static String _paypalSecretKey = '';
   static bool _paypalSandboxMode = true;
+  static bool _paypalCredentialsValid = true;
   static bool _paypalConfigLoaded = false;
 
   static String get paypalClientId => _paypalClientId;
@@ -17,15 +18,21 @@ class PaymentConfig {
   static bool get hasPayPalCredentials =>
       _paypalClientId.isNotEmpty && _paypalSecretKey.isNotEmpty;
 
+  /// False when the server confirmed PayPal rejects the saved keys.
+  static bool get paypalCredentialsValid => _paypalCredentialsValid;
+
   /// Apply credentials returned by authenticated `/payment-config`.
+  /// [sandbox] is the environment the server verified the keys against.
   static void applyFromApi({
     required String clientId,
     required String secret,
     required bool sandbox,
+    bool credentialsValid = true,
   }) {
     _paypalClientId = clientId.trim();
     _paypalSecretKey = secret.trim();
     _paypalSandboxMode = sandbox;
+    _paypalCredentialsValid = credentialsValid;
     _paypalConfigLoaded = true;
   }
 

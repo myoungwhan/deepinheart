@@ -1,11 +1,9 @@
 import 'package:blurrycontainer/blurrycontainer.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:deepinheart/Controller/Model/custom_banner_model.dart';
-import 'package:deepinheart/Controller/Model/service_category_model.dart';
 import 'package:deepinheart/Controller/Model/texnomy_model.dart';
 import 'package:deepinheart/Controller/Viewmodel/service_provider.dart';
-import 'package:deepinheart/Views/colors.dart';
-import 'package:deepinheart/screens/home/widget/advoisor_card.dart';
+import 'package:deepinheart/views/colors.dart';
 import 'package:deepinheart/screens/home/widget/custom_banner_view.dart';
 import 'package:deepinheart/screens/home/widget/custom_titlewithbutton.dart';
 import 'package:deepinheart/screens/home/widget/freq_question_tile.dart';
@@ -21,7 +19,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
 class CategoryDetailScreen extends StatefulWidget {
-  Category model;
+  final Category model;
   CategoryDetailScreen({Key? key, required this.model}) : super(key: key);
 
   @override
@@ -69,9 +67,12 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
               ),
               floating: false,
               leadingWidth: 75,
-              backgroundColor: Colors.white,
+              backgroundColor: context.themed(Colors.white, darkScaffoldColor),
               automaticallyImplyLeading: false,
-              surfaceTintColor: Colors.white,
+              surfaceTintColor: context.themed(
+                Colors.white,
+                darkScaffoldColor,
+              ),
               pinned: true,
 
               flexibleSpace: FlexibleSpaceBar(
@@ -253,7 +254,7 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
           borderRadius: BorderRadius.circular(15),
           image: DecorationImage(
             fit: BoxFit.cover,
-            image: CachedNetworkImageProvider(widget.model!.image),
+            image: CachedNetworkImageProvider(widget.model.image),
           ),
         ),
         child: BlurryContainer(
@@ -266,7 +267,7 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               CustomText(
-                text: widget.model!.name,
+                text: widget.model.name,
                 fontSize: 20.0,
                 color: Colors.white,
                 weight: FontWeightConstants.bold,

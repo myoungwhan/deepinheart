@@ -542,6 +542,8 @@ const Map<String, String> enUS = {
       "No account found with this email address.",
   "Unable to send password reset email. Please try again later.":
       "Unable to send password reset email. Please try again later.",
+  "Please enter your email address.": "Please enter your email address.",
+  "Please enter a valid email address.": "Please enter a valid email address.",
   "Something went wrong. Please try again.":
       "Something went wrong. Please try again.",
   "82-010-0000-0000": "82-010-0000-0000",
@@ -955,7 +957,11 @@ const Map<String, String> enUS = {
   "Payment not confirmed yet. If you completed the payment, your coins will be added shortly.": "Payment not confirmed yet. If you completed the payment, your coins will be added shortly.",
   "Phone number required": "Phone number required",
   "Verify identity": "Verify identity",
-  "Identity verification": "Identity verification",
+  "Identity verification": "Identity Verification",
+  "paypal_recharge_pending":
+      "Your PayPal payment was received. Your coins are being added and will appear shortly. Please open the Coin screen again in a moment, or contact support if they do not arrive.",
+  "paypal_unavailable_message":
+      "PayPal payment is temporarily unavailable. Please try again later or contact support.",
   "Identity verified": "Identity verified",
   "Birth date": "Birth date",
   "Identity verification is required to sign up in Korea. Your name, phone number, birth date and gender are filled in automatically.": "Identity verification is required to sign up in Korea. Your name, phone number, birth date and gender are filled in automatically.",
@@ -966,5 +972,9 @@ const Map<String, String> enUS = {
   "Identity verification was cancelled.": "Identity verification was cancelled.",
   "Identity verification failed. Please try again.": "Identity verification failed. Please try again.",
   "Identity verification is not available right now. Please try again later.": "Identity verification is not available right now. Please try again later.",
+  "This counselor is not available right now.": "This counselor is not available right now.",
   "Network error during identity verification. Please check your connection.": "Network error during identity verification. Please check your connection.",
+  "identity_card_hint":
+      "\"Identity verification\" is only required within South Korea\nPlease disregard this if you are outside of South Korea",
+  "Verify": "Verify",
 };

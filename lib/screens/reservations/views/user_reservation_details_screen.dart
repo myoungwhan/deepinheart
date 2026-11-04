@@ -832,7 +832,10 @@ class _StatusNoticeBanner extends StatelessWidget {
       width: double.infinity,
       padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
       decoration: BoxDecoration(
-        color: CounselorBookingDesignTokens.rejectIconBackground,
+        color: context.themed(
+          CounselorBookingDesignTokens.rejectIconBackground,
+          CounselorBookingDesignTokens.rejectRed.withValues(alpha: 0.15),
+        ),
         border: Border.all(color: CounselorBookingDesignTokens.rejectRed),
         borderRadius: BorderRadius.circular(
           CounselorBookingDesignTokens.radiusButton.r,
@@ -867,9 +870,15 @@ class _PendingBanner extends StatelessWidget {
       width: double.infinity,
       padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
       decoration: BoxDecoration(
-        color: CounselorBookingDesignTokens.pendingBannerBackground,
+        color: context.themed(
+          CounselorBookingDesignTokens.pendingBannerBackground,
+          CounselorBookingDesignTokens.pendingOrange.withValues(alpha: 0.15),
+        ),
         border: Border.all(
-          color: CounselorBookingDesignTokens.pendingBannerBorder,
+          color: context.themed(
+            CounselorBookingDesignTokens.pendingBannerBorder,
+            CounselorBookingDesignTokens.pendingOrange.withValues(alpha: 0.4),
+          ),
         ),
         borderRadius: BorderRadius.circular(
           CounselorBookingDesignTokens.radiusButton.r,
@@ -897,9 +906,15 @@ class _AcceptedStatusBanner extends StatelessWidget {
       width: double.infinity,
       padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
       decoration: BoxDecoration(
-        color: CounselorBookingDesignTokens.pendingBannerBackground,
+        color: context.themed(
+          CounselorBookingDesignTokens.pendingBannerBackground,
+          CounselorBookingDesignTokens.pendingOrange.withValues(alpha: 0.15),
+        ),
         border: Border.all(
-          color: CounselorBookingDesignTokens.pendingBannerBorder,
+          color: context.themed(
+            CounselorBookingDesignTokens.pendingBannerBorder,
+            CounselorBookingDesignTokens.pendingOrange.withValues(alpha: 0.4),
+          ),
         ),
         borderRadius: BorderRadius.circular(
           CounselorBookingDesignTokens.radiusButton.r,
@@ -935,9 +950,19 @@ class _ConfirmedStatusBanner extends StatelessWidget {
       height: 38.h,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: CounselorBookingDesignTokens.confirmedButtonBackground,
+        color: context.themed(
+          CounselorBookingDesignTokens.confirmedButtonBackground,
+          CounselorBookingDesignTokens.confirmedStatusGreen.withValues(
+            alpha: 0.15,
+          ),
+        ),
         border: Border.all(
-          color: CounselorBookingDesignTokens.confirmedButtonBorder,
+          color: context.themed(
+            CounselorBookingDesignTokens.confirmedButtonBorder,
+            CounselorBookingDesignTokens.confirmedStatusGreen.withValues(
+              alpha: 0.4,
+            ),
+          ),
         ),
         borderRadius: BorderRadius.circular(
           CounselorBookingDesignTokens.radiusButton.r,
@@ -947,7 +972,10 @@ class _ConfirmedStatusBanner extends StatelessWidget {
         text: 'Reservation Confirmed'.tr,
         fontSize: FontConstants.font_14,
         weight: FontWeightConstants.medium,
-        color: CounselorBookingDesignTokens.confirmedButtonGreen,
+        color: context.themed(
+          CounselorBookingDesignTokens.confirmedButtonGreen,
+          CounselorBookingDesignTokens.confirmedBadgeGreen,
+        ),
       ),
     );
   }

@@ -1,4 +1,5 @@
 import 'package:deepinheart/screens_consoler/revenues/revenue_formatters.dart';
+import 'package:deepinheart/views/colors.dart';
 import 'package:deepinheart/views/custom_text.dart';
 import 'package:deepinheart/views/font_constants.dart';
 import 'package:flutter/material.dart';
@@ -79,9 +80,11 @@ class _StatCard extends StatelessWidget {
       width: 160.w,
       padding: EdgeInsets.all(12.w),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.surfaceColor,
         borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
+        border: Border.all(
+          color: context.borderThemeColor(const Color(0xFFE5E7EB)),
+        ),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.05),
@@ -100,19 +103,19 @@ class _StatCard extends StatelessWidget {
                 CustomText(
                   text: label,
                   fontSize: FontConstants.font_12,
-                  color: const Color(0xFF4B5563),
+                  color: context.textSecondaryColor(const Color(0xFF4B5563)),
                 ),
                 SizedBox(height: 2.h),
                 CustomText(
                   text: value,
                   fontSize: FontConstants.font_14,
                   weight: FontWeightConstants.bold,
-                  color: const Color(0xFF111827),
+                  color: context.themed(const Color(0xFF111827), Colors.white),
                 ),
                 CustomText(
                   text: subtitle,
                   fontSize: FontConstants.font_12,
-                  color: const Color(0xFF6B7280),
+                  color: context.textSecondaryColor(const Color(0xFF6B7280)),
                 ),
               ],
             ),

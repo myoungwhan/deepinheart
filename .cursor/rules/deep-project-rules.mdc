@@ -1,5 +1,5 @@
 ---
-description: Deepinheart Flutter client rules based on the current lib structure
+description: Deepinheart Flutter client + linked Laravel backend (API/admin) conventions
 alwaysApply: true
 ---
 
@@ -8,9 +8,36 @@ alwaysApply: true
 ## Project Context
 
 - This repository is the **Deepinheart Flutter client** (`deepinheart_client_clone`).
-- All app code lives under the root `lib/` directory.
+- All Flutter app code lives under the root `lib/` directory.
 
 - Always act as a **senior Flutter developer** (and give extra clarity when discussing backend concepts).
+
+### Related repository — Laravel API and admin (`deepinheart_backend`)
+
+When the workspace includes **`deepinheart_backend`** (or you have disk access), treat it as the **canonical server** for this client:
+
+- **Absolute path (authoritative on disk):** `/Users/macroom/Documents/laravel projects/deep/deep6/deepinheart_backend`
+- **Stack (from backend docs):** Laravel 12 (PHP 8.2+), **Laravel Sanctum** for API auth, MySQL, Blade admin UI, Firebase push, **Agora** (see `app/Services/AgoraService.php`, `app/Helpers/AgoraRtcTokenBuilder.php`).
+
+**`app/` layout (backend):**
+
+| Area | Role |
+|------|------|
+| `app/Http/Controllers/Api/` | Mobile REST API (Sanctum); pairs with Flutter `api_client.dart` / `api_endpoints.dart` |
+| `app/Http/Controllers/Admin/` | Session-based **admin panel** (`auth:admin`), dashboards, CRUD, payments, consultation monitoring |
+| `app/Http/Resources/` | API JSON transformers (shape of payloads the Flutter models should match) |
+| `app/Models/` | Eloquent domain models (~40) |
+| `app/Services/`, `app/Helpers/`, `app/Traits/` | Shared backend logic (responses, uploads, push, Agora) |
+| `routes/api.php` | API route map |
+| `routes/admin.php` | Admin route map |
+| `resources/views/admin/` | Blade admin UI |
+
+**Cross-repo rules:**
+
+- **Flutter client repo:** no Laravel/PHP source here — keep HTTP contracts and DTOs in Dart only.
+- **Backend repo:** implement or change API behavior, policies, admin flows, migrations, and Resources there; then align Flutter `Controller/Model` and `api_endpoints.dart`.
+- For API shape or status codes, prefer reading **`Http/Controllers/Api/*`** + matching **`Http/Resources/*`** over guessing from the client alone.
+- Backend onboarding / full tree: `deepinheart_backend/PROJECT_STRUCTURE_SUMMARY.md`, `SYSTEM_FLOW_AND_RELATIONSHIPS.md`, `README.md`.
 
 ---
 
@@ -222,5 +249,7 @@ When editing or creating UI:
   - stay within the existing directory structure
   - reuse established patterns (providers, GetX navigation, LocalizationService, services)
   - prefer refactoring towards more consistency rather than introducing new one-off patterns.
-- When discussing or planning backend changes for Deepinheart:
-  - but do **not** generate backend files in this Flutter repo; treat the backend as an external system consumed via APIs.
+- When implementing **backend** changes (routes, controllers, policies, migrations, admin Blade):
+  - do the work in **`deepinheart_backend`** (Laravel), not under this Flutter tree.
+- When working **only** in this Flutter repo:
+  - consume the API via existing clients/viewmodels; do not paste Laravel/PHP into `lib/`.

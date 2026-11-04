@@ -1,16 +1,14 @@
 import 'package:deepinheart/screens/home/widget/sub_category_chip.dart';
-import 'package:deepinheart/screens/mypage/my_page_screen.dart';
-import 'package:deepinheart/views/app_icons.dart';
 import 'package:deepinheart/views/colors.dart';
 import 'package:deepinheart/views/font_constants.dart';
 import 'package:deepinheart/views/ui_helpers.dart';
 import 'package:dotted_line/dotted_line.dart';
 import 'package:flutter/material.dart';
 import 'package:deepinheart/views/custom_text.dart';
-import 'package:deepinheart/views/custom_button.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:get/get.dart';
 
+// ignore: must_be_immutable
 class CouponCard extends StatelessWidget {
   final String typeLabel; // e.g. "Coin discount" or "Event coupon"
   final String? couponName; // admin coupon_name (labeled row above title)
@@ -44,10 +42,8 @@ class CouponCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // card background / disabled color
-    final bgColor = isExpired ? Colors.grey.shade200 : Colors.white;
-    final textColor = isExpired ? Colors.grey : Colors.black87;
-    final borderColor = isExpired ? Colors.grey.shade300 : Colors.blue.shade700;
+    final textColor =
+        isExpired ? Colors.grey : context.themed(Colors.black87, Colors.white);
     color = isExpired ? Colors.grey : color;
     return Stack(
       children: [

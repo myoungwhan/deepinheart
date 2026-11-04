@@ -1,6 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:deepinheart/Controller/Model/counselor_model.dart';
-import 'package:deepinheart/Controller/Model/texnomy_model.dart';
 import 'package:deepinheart/Controller/Viewmodel/service_provider.dart';
 import 'package:deepinheart/Controller/Viewmodel/userviewmodel.dart';
 import 'package:deepinheart/config/string_constants.dart';
@@ -12,7 +11,6 @@ import 'package:deepinheart/views/app_icons.dart';
 import 'package:deepinheart/views/colors.dart';
 import 'package:deepinheart/views/custom_text.dart';
 import 'package:deepinheart/views/font_constants.dart';
-import 'package:deepinheart/views/rating_view.dart';
 import 'package:deepinheart/views/ui_helpers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -22,8 +20,8 @@ import 'package:provider/provider.dart';
 import 'package:shape_of_view_null_safe/shape_of_view_null_safe.dart';
 
 class AdvisorCardView extends StatelessWidget {
-  CounselorData model;
-  int sectionId;
+  final CounselorData model;
+  final int sectionId;
   AdvisorCardView({Key? key, required this.model, this.sectionId = 0})
     : super(key: key);
   @override
@@ -95,12 +93,16 @@ class AdvisorCardView extends StatelessWidget {
                                 : testuserprofile,
                         placeholder:
                             (context, url) => Container(
-                              color: Colors.grey.shade200,
+                              color: context.surfaceAltColor(
+                                Colors.grey.shade200,
+                              ),
                               child: Icon(Icons.person, color: Colors.grey),
                             ),
                         errorWidget:
                             (context, url, error) => Container(
-                              color: Colors.grey.shade200,
+                              color: context.surfaceAltColor(
+                                Colors.grey.shade200,
+                              ),
                               child: Icon(Icons.person, color: Colors.grey),
                             ),
                       ),
@@ -216,7 +218,9 @@ class AdvisorCardView extends StatelessWidget {
                         fontSize: FontConstants.font_13,
                         weight: FontWeightConstants.regular,
                         maxlines: 2,
-                        color: Color(0xff4B5563),
+                        color: context.textSecondaryColor(
+                          const Color(0xff4B5563),
+                        ),
                       ),
 
                   UIHelper.verticalSpaceSm5,

@@ -2,7 +2,7 @@ import 'package:deepinheart/Controller/Model/counselor_reviews_model.dart';
 import 'package:deepinheart/Controller/Model/faq_and_reviews_model.dart'
     as faq_model;
 import 'package:deepinheart/Controller/Viewmodel/service_provider.dart';
-import 'package:deepinheart/Views/text_styles.dart';
+import 'package:deepinheart/views/text_styles.dart';
 import 'package:deepinheart/main.dart';
 import 'package:deepinheart/screens/counselor/starreviews/starreviews.dart';
 import 'package:deepinheart/screens/home/widget/custom_titlewithbutton.dart';

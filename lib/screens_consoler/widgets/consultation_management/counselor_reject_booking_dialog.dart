@@ -1,6 +1,7 @@
 import 'package:deepinheart/Controller/Viewmodel/counselor_appointment_provider.dart';
 import 'package:deepinheart/screens_consoler/models/appointment_model.dart';
 import 'package:deepinheart/screens_consoler/widgets/consultation_management/counselor_booking_design_tokens.dart';
+import 'package:deepinheart/views/colors.dart';
 import 'package:deepinheart/views/custom_text.dart';
 import 'package:deepinheart/views/font_constants.dart';
 import 'package:flutter/material.dart';
@@ -99,7 +100,7 @@ class _CounselorRejectBookingDialogState
         width: 343.w,
         padding: EdgeInsets.all(24.w),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.surfaceColor,
           borderRadius: BorderRadius.circular(
             CounselorBookingDesignTokens.radiusCard.r,
           ),
@@ -155,7 +156,7 @@ class _CounselorRejectBookingDialogState
                   borderRadius: BorderRadius.circular(
                     CounselorBookingDesignTokens.radiusButton.r,
                   ),
-                  borderSide: const BorderSide(
+                  borderSide: BorderSide(
                     color: CounselorBookingDesignTokens.inputBorder,
                   ),
                 ),
@@ -163,7 +164,7 @@ class _CounselorRejectBookingDialogState
                   borderRadius: BorderRadius.circular(
                     CounselorBookingDesignTokens.radiusButton.r,
                   ),
-                  borderSide: const BorderSide(
+                  borderSide: BorderSide(
                     color: CounselorBookingDesignTokens.inputBorder,
                   ),
                 ),
@@ -179,7 +180,7 @@ class _CounselorRejectBookingDialogState
                     child: OutlinedButton(
                       onPressed: _isLoading ? null : () => Navigator.pop(context),
                       style: OutlinedButton.styleFrom(
-                        side: const BorderSide(
+                        side: BorderSide(
                           color: CounselorBookingDesignTokens.inputBorder,
                         ),
                         shape: RoundedRectangleBorder(

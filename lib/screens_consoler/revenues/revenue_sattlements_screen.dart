@@ -529,7 +529,7 @@ class _RevenueSattlementsScreenState extends State<RevenueSattlementsScreen> {
                         : 'Change Account'.tr,
                 fontSize: FontConstants.font_18,
                 weight: FontWeightConstants.bold,
-                color: Color(0xFF111726),
+                color: context.themed(Color(0xFF111726), Colors.white),
               ),
               SizedBox(height: 24.h),
 
@@ -538,7 +538,7 @@ class _RevenueSattlementsScreenState extends State<RevenueSattlementsScreen> {
                 text: 'Select Bank'.tr,
                 fontSize: FontConstants.font_14,
                 weight: FontWeightConstants.medium,
-                color: Color(0xFF111726),
+                color: context.themed(Color(0xFF111726), Colors.white),
               ),
               SizedBox(height: 8.h),
               _buildSimpleTextField(
@@ -552,7 +552,7 @@ class _RevenueSattlementsScreenState extends State<RevenueSattlementsScreen> {
                 text: 'Account Number'.tr,
                 fontSize: FontConstants.font_14,
                 weight: FontWeightConstants.medium,
-                color: Color(0xFF111726),
+                color: context.themed(Color(0xFF111726), Colors.white),
               ),
               SizedBox(height: 8.h),
               _buildSimpleTextField(
@@ -567,7 +567,7 @@ class _RevenueSattlementsScreenState extends State<RevenueSattlementsScreen> {
                 text: 'Account Holder Name'.tr,
                 fontSize: FontConstants.font_14,
                 weight: FontWeightConstants.medium,
-                color: Color(0xFF111726),
+                color: context.themed(Color(0xFF111726), Colors.white),
               ),
               SizedBox(height: 8.h),
               _buildSimpleTextField(
@@ -585,7 +585,9 @@ class _RevenueSattlementsScreenState extends State<RevenueSattlementsScreen> {
                       onPressed: () => Get.back(),
                       style: OutlinedButton.styleFrom(
                         padding: EdgeInsets.symmetric(vertical: 12.h),
-                        side: BorderSide(color: Color(0xFFE5E7EB)),
+                        side: BorderSide(
+                          color: context.borderThemeColor(Color(0xFFE5E7EB)),
+                        ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(8.r),
                         ),
@@ -594,7 +596,10 @@ class _RevenueSattlementsScreenState extends State<RevenueSattlementsScreen> {
                         text: 'Cancel'.tr,
                         fontSize: FontConstants.font_14,
                         weight: FontWeightConstants.medium,
-                        color: Color(0xFF374151),
+                        color: context.themed(
+                          Color(0xFF374151),
+                          Colors.white,
+                        ),
                       ),
                     ),
                   ),
@@ -678,13 +683,16 @@ class _RevenueSattlementsScreenState extends State<RevenueSattlementsScreen> {
   }) {
     return Container(
       decoration: BoxDecoration(
-        border: Border.all(color: Color(0xFFE5E7EB)),
+        border: Border.all(color: context.borderThemeColor(Color(0xFFE5E7EB))),
         borderRadius: BorderRadius.circular(8.r),
       ),
       child: TextField(
         controller: controller,
         keyboardType: keyboardType,
-        style: TextStyle(fontSize: 14.sp, color: Color(0xFF111726)),
+        style: TextStyle(
+          fontSize: 14.sp,
+          color: context.themed(Color(0xFF111726), Colors.white),
+        ),
         decoration: InputDecoration(
           hintText: hint,
           hintStyle: TextStyle(fontSize: 14.sp, color: Color(0xFF9CA3AF)),
@@ -912,7 +920,10 @@ class _RevenueSattlementsScreenState extends State<RevenueSattlementsScreen> {
                 onRefresh: _fetchRevenueData,
                 child: Container(
                   width: Get.width,
-                  color: const Color(0xFFF9FAFB),
+                  color: context.themed(
+                    const Color(0xFFF9FAFB),
+                    darkScaffoldColor,
+                  ),
                   padding: EdgeInsets.all(16.w),
                   child: SingleChildScrollView(
                     child: Column(

@@ -1,10 +1,14 @@
+import 'package:deepinheart/Controller/Model/counselor_model.dart';
 import 'package:deepinheart/Controller/Model/coupon_banner_model.dart';
+import 'package:deepinheart/Controller/Viewmodel/service_provider.dart';
 import 'package:deepinheart/Controller/Viewmodel/userviewmodel.dart';
+import 'package:deepinheart/screens/counselor/counselor_detail_screen.dart';
 import 'package:deepinheart/screens/mypage/coins/coin_charging_screen.dart';
 import 'package:deepinheart/services/coupon_register_api_message.dart';
 import 'package:deepinheart/views/ui_helpers.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Shared CTA routing for [Advertisement] strip and popup banners.
@@ -80,6 +84,45 @@ class AdvertisementCtaHandler {
 
   static void _trackClick(UserViewModel vm, Advertisement advertisement) {
     vm.trackBannerClick(advertisement.id);
+  }
+
+  /// `open_counselor` CTA: opens [CounselorDetailScreen] for the linked counselor.
+  /// Prefers the counselor embedded in the banners payload (fresh), then the
+  /// in-memory counselor lists.
+  static Future<void> _openLinkedCounselorProfile(
+    BuildContext context,
+    Advertisement advertisement,
+    UserViewModel vm, {
+    VoidCallback? onBeforeNavigate,
+  }) async {
+    final counselorId = advertisement.linkedCounselorId;
+    CounselorData? counselor = advertisement.linkedCounselor;
+    if (counselor == null && counselorId != null) {
+      counselor = await context.read<ServiceProvider>().resolveCounselorById(
+        counselorId,
+      );
+    }
+
+    if (counselor == null) {
+      if (!context.mounted) return;
+      _showPromotionMessage(
+        context,
+        message: 'This counselor is not available right now.'.tr,
+        isError: true,
+      );
+      return;
+    }
+
+    final sectionId =
+        counselor.specialties.isNotEmpty
+            ? counselor.specialties.first.id
+            : (vm.texnomyData?.fortune.id ?? 1);
+
+    onBeforeNavigate?.call();
+    await Future<void>.delayed(Duration.zero);
+    await Get.to(
+      () => CounselorDetailScreen(model: counselor!, sectionId: sectionId),
+    );
   }
 
   /// Ensures the linked coupon exists in the user's wallet (My Coupons).
@@ -160,7 +203,7 @@ class AdvertisementCtaHandler {
     return false;
   }
 
-  /// Body tap: save linked coupon to My Coupons.
+  /// Body tap: save linked coupon to My Coupons (or open the linked counselor).
   static Future<void> handlePromoBodyTap(
     BuildContext context,
     Advertisement advertisement,
@@ -168,6 +211,15 @@ class AdvertisementCtaHandler {
     VoidCallback? onBeforeNavigate,
   }) async {
     _trackClick(vm, advertisement);
+    if (advertisement.opensCounselorProfile) {
+      await _openLinkedCounselorProfile(
+        context,
+        advertisement,
+        vm,
+        onBeforeNavigate: onBeforeNavigate,
+      );
+      return;
+    }
     final linked = advertisement.resolveLinkedCoupon(vm.couponBanners);
 
     if (!_hasLinkableCoupon(advertisement, linked)) {
@@ -200,6 +252,15 @@ class AdvertisementCtaHandler {
     VoidCallback? onBeforeNavigate,
   }) async {
     _trackClick(vm, advertisement);
+    if (advertisement.opensCounselorProfile) {
+      await _openLinkedCounselorProfile(
+        context,
+        advertisement,
+        vm,
+        onBeforeNavigate: onBeforeNavigate,
+      );
+      return;
+    }
     final action = advertisement.ctaAction;
     final linked = advertisement.resolveLinkedCoupon(vm.couponBanners);
 
@@ -252,6 +313,15 @@ class AdvertisementCtaHandler {
     UserViewModel vm, {
     VoidCallback? onBeforeNavigate,
   }) async {
+    if (advertisement.opensCounselorProfile) {
+      await handlePromoButtonTap(
+        context,
+        advertisement,
+        vm,
+        onBeforeNavigate: onBeforeNavigate,
+      );
+      return;
+    }
     _trackClick(vm, advertisement);
     final action = advertisement.ctaAction;
 

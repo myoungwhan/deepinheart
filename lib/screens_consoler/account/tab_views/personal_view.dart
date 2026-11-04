@@ -176,7 +176,7 @@ class _PersonalViewState extends State<PersonalView> {
     return Consumer2<UserViewModel, LoadingProvider>(
       builder: (context, userViewModel, loadingProvider, child) {
         return Scaffold(
-          backgroundColor: Color(0xFFF5F5F5),
+          backgroundColor: context.themed(Color(0xFFF5F5F5), darkScaffoldColor),
           body:
               loadingProvider.isLoading
                   ? Center(
@@ -185,7 +185,7 @@ class _PersonalViewState extends State<PersonalView> {
                     ),
                   )
                   : Container(
-                    color: Colors.white,
+                    color: context.surfaceColor,
                     child: SingleChildScrollView(
                       padding: EdgeInsets.all(15.w),
                       child: Column(
@@ -212,9 +212,9 @@ class _PersonalViewState extends State<PersonalView> {
       width: Get.width,
       padding: EdgeInsets.all(15.w),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.surfaceColor,
         borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: borderColor),
+        border: Border.all(color: context.borderThemeColor(borderColor)),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.05),
@@ -247,7 +247,7 @@ class _PersonalViewState extends State<PersonalView> {
                               color: _profileImage != null ||
                                       (profileImageUrl != null &&
                                           profileImageUrl!.isNotEmpty)
-                                  ? Colors.grey[200]
+                                  ? context.surfaceAltColor(Colors.grey[200]!)
                                   : Color(0xff4A90E2),
                               image:
                                   _profileImage != null
@@ -292,7 +292,7 @@ class _PersonalViewState extends State<PersonalView> {
                                   color: primaryColorConsulor,
                                   shape: BoxShape.circle,
                                   border: Border.all(
-                                    color: Colors.white,
+                                    color: context.surfaceColor,
                                     width: 2,
                                   ),
                                 ),
@@ -416,7 +416,7 @@ class _PersonalViewState extends State<PersonalView> {
               text: "Address Information *".tr,
               fontSize: FontConstants.font_16,
               weight: FontWeightConstants.medium,
-              color: Colors.black,
+              color: context.textPrimaryColor,
             ),
             UIHelper.verticalSpaceSm,
 
@@ -488,19 +488,26 @@ class _PersonalViewState extends State<PersonalView> {
           text: "Gender".tr,
           fontSize: FontConstants.font_16,
           weight: FontWeightConstants.medium,
-          color: Colors.black,
+          color: context.textPrimaryColor,
         ),
         UIHelper.verticalSpaceSm,
         Container(
           width: double.infinity,
           padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 0.h),
           decoration: BoxDecoration(
-            color: Colors.grey.withOpacity(0.05),
+            color: context.themed(
+              Colors.grey.withOpacity(0.05),
+              darkSurfaceAltColor,
+            ),
             borderRadius: BorderRadius.circular(7.0),
-            border: Border.all(width: 0.5),
+            border: Border.all(
+              width: 0.5,
+              color: context.themed(const Color(0xFF000000), darkBorderColor),
+            ),
           ),
           child: DropdownButtonHideUnderline(
             child: DropdownButton<String>(
+              dropdownColor: context.isDark ? darkSurfaceAltColor : null,
               value:
                   ['Male', 'Female', 'Other'].contains(_selectedGender)
                       ? _selectedGender
@@ -519,7 +526,7 @@ class _PersonalViewState extends State<PersonalView> {
                         text: gender.tr,
                         fontSize: FontConstants.font_14,
                         weight: FontWeightConstants.regular,
-                        color: Colors.black,
+                        color: context.textPrimaryColor,
                       ),
                     );
                   }).toList(),
@@ -542,8 +549,8 @@ class _PersonalViewState extends State<PersonalView> {
       width: double.infinity,
       padding: EdgeInsets.all(24.w),
       decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border.all(color: borderColor),
+        color: context.surfaceColor,
+        border: Border.all(color: context.borderThemeColor(borderColor)),
         borderRadius: BorderRadius.circular(16.r),
         boxShadow: [
           BoxShadow(
@@ -556,7 +563,7 @@ class _PersonalViewState extends State<PersonalView> {
       child: CustomButton(
         _logout,
         text: "Logout".tr,
-        color: Colors.white,
+        color: context.surfaceColor,
         textcolor: Colors.red,
         fsize: FontConstants.font_16,
         weight: FontWeightConstants.medium,

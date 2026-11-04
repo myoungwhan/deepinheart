@@ -23,7 +23,7 @@ class InfoTable extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.surfaceColor,
         borderRadius: BorderRadius.circular(12),
         boxShadow: const [
           BoxShadow(color: Colors.black12, blurRadius: 4, offset: Offset(0, 2)),
@@ -45,7 +45,7 @@ class InfoTable extends StatelessWidget {
                       child: CustomText(
                         text: item.label,
                         fontSize: 13,
-                        color: Colors.black54,
+                        color: context.themed(Colors.black54, Colors.white70),
                       ),
                     ),
 
@@ -59,7 +59,10 @@ class InfoTable extends StatelessWidget {
                             child: CustomText(
                               text: item.value,
                               fontSize: 13,
-                              color: Colors.black87,
+                              color: context.themed(
+                                Colors.black87,
+                                Colors.white,
+                              ),
                             ),
                           ),
                           UIHelper.horizontalSpaceSm5,

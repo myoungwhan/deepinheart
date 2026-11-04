@@ -5,6 +5,7 @@ import 'package:deepinheart/screens/mypage/views/custom_chip_selection.dart';
 import 'package:deepinheart/screens/mypage/views/custom_filter_sheet.dart';
 import 'package:deepinheart/screens/mypage/views/session_tile.dart';
 import 'package:deepinheart/screens/reservations/views/user_reservation_details_screen.dart';
+import 'package:deepinheart/views/colors.dart';
 import 'package:deepinheart/views/custom_appbar.dart';
 import 'package:deepinheart/views/custom_textfiled.dart';
 import 'package:deepinheart/views/font_constants.dart';
@@ -405,7 +406,7 @@ class _ConsultationHistoryPageState extends State<ConsultationHistoryPage> {
                         text: entry.key,
                         fontSize: 14,
                         weight: FontWeight.w500,
-                        color: Colors.black87,
+                        color: context.themed(Colors.black87, Colors.white),
                       ),
                       UIHelper.horizontalSpaceSm,
                       CustomText(

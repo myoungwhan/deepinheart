@@ -48,7 +48,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         UIHelper.hideKeyboard(context);
       },
       child: Scaffold(
-        backgroundColor: whiteColor,
+        backgroundColor: context.themed(whiteColor, darkScaffoldColor),
         appBar: customAppBar(
           title: "Forgot password".tr,
           isLogo: false,
@@ -160,10 +160,28 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                         } catch (e) {
                           provider.hideLoading();
 
+                          // ApiClient throws Exception(apiMessage) on 500 — surface it.
+                          String errorMessage =
+                              "Something went wrong. Please try again.".tr;
+                          final raw = e.toString();
+                          const mailFail =
+                              'Unable to send password reset email. Please try again later.';
+                          if (raw.contains(mailFail)) {
+                            errorMessage = mailFail.tr;
+                          } else if (e is Exception) {
+                            final cleaned = raw
+                                .replaceFirst(RegExp(r'^Exception:\s*'), '')
+                                .trim();
+                            if (cleaned.isNotEmpty &&
+                                cleaned != 'Unknown error') {
+                              errorMessage = _mapApiErrorMessage(cleaned);
+                            }
+                          }
+
                           UIHelper.showBottomFlash(
                             context,
                             title: "Error".tr,
-                            message: "Something went wrong. Please try again.".tr,
+                            message: errorMessage,
                             isError: true,
                           );
                         }

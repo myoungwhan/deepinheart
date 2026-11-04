@@ -8,6 +8,8 @@ import 'package:deepinheart/main.dart';
 import 'package:deepinheart/widgets/maintenance_dialog.dart';
 import 'package:deepinheart/widgets/emergency_notice_dialog.dart';
 import 'package:deepinheart/views/ui_helpers.dart';
+import 'package:flutter/foundation.dart'
+    show defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/widgets.dart';
 import 'package:http/http.dart' as http;
@@ -337,6 +339,15 @@ class SettingProvider extends ChangeNotifier {
     );
   }
 
+  /// Converts a KRW amount (e.g. counselor revenue from the API) to USD using
+  /// the admin basic-package prices (`b_coin_price_usd` / `b_coin_price`).
+  /// Returns null when either price is not configured.
+  double? krwToUsd(num krw) {
+    final s = settings;
+    if (s == null || s.bCoinPrice <= 0 || s.bCoinPriceUsd <= 0) return null;
+    return krw * s.bCoinPriceUsd / s.bCoinPrice;
+  }
+
   /// Get formatted coin value string
   String getFormattedCoinValue(int coins, {String currencySymbol = '\$'}) {
     final value = calculateCoinValue(coins);
@@ -406,6 +417,15 @@ class SettingProvider extends ChangeNotifier {
 
   String get bootpayAppId => settings?.bootpayAppId ?? '';
 
+  String get bootpayAndroidAppId =>
+      (settings?.bootpayAndroidAppId.isNotEmpty ?? false)
+          ? settings!.bootpayAndroidAppId
+          : bootpayAppId;
+
+  String get bootpayIosAppId => settings?.bootpayIosAppId ?? '';
+
+  String get bootpayJsAppId => settings?.bootpayJsAppId ?? '';
+
   bool get isInMaintenanceMode => settings?.showMaintenanceMode ?? false;
 
   /// Check if service is completely shut down
@@ -431,6 +451,20 @@ class SettingProvider extends ChangeNotifier {
   bool get isPhoneRegistrationEnabled => settings?.phoneRegistration ?? true;
   bool get isKakaoIntegrationEnabled => settings?.kakaoIntegration ?? true;
   bool get isAppleIntegrationEnabled => settings?.appleIntegration ?? true;
+  bool get isGoogleIntegrationEnabled => settings?.googleIntegration ?? false;
+  bool get isFacebookIntegrationEnabled =>
+      settings?.facebookIntegration ?? false;
+  bool get isNaverIntegrationEnabled => settings?.naverIntegration ?? false;
+
+  /// True when at least one social button would render on this platform
+  /// (Apple is iOS-only). Drives the "Or Login with" / "Quick Sign Up" section.
+  bool get hasAnySocialLogin =>
+      isGoogleIntegrationEnabled ||
+      isFacebookIntegrationEnabled ||
+      isNaverIntegrationEnabled ||
+      isKakaoIntegrationEnabled ||
+      (defaultTargetPlatform == TargetPlatform.iOS &&
+          isAppleIntegrationEnabled);
 
   // Nickname Validation Settings
   int get minNicknameLength => settings?.minNicknameLength ?? 0;

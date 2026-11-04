@@ -20,6 +20,7 @@ import 'package:deepinheart/screens/mypage/views/session_tile.dart';
 import 'package:deepinheart/screens/reservations/views/user_reservation_details_screen.dart';
 import 'package:deepinheart/screens_consoler/widgets/notification_icon_widget.dart';
 import 'package:deepinheart/views/app_icons.dart';
+import 'package:deepinheart/views/colors.dart';
 import 'package:deepinheart/views/custom_appbar.dart';
 import 'package:deepinheart/views/custom_button.dart';
 import 'package:deepinheart/views/custom_nav_bar.dart';
@@ -269,9 +270,11 @@ class _MyPageScreenState extends State<MyPageScreen> {
                         );
                       },
                       text: "Logout".tr,
-                      color: Colors.white,
-                      textcolor: Colors.black,
-                      buttonBorderColor: Color(0xffD1D5DB),
+                      color: context.surfaceColor,
+                      textcolor: context.textPrimaryColor,
+                      buttonBorderColor: context.borderThemeColor(
+                        Color(0xffD1D5DB),
+                      ),
                     ),
                     UIHelper.verticalSpaceL,
                     Consumer<SettingProvider>(

@@ -53,12 +53,12 @@ class _AccountScreenState extends State<AccountScreen>
   Widget build(BuildContext context) {
     return RootTabExitScope(
       child: Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: context.surfaceColor,
       appBar: customAppBar(
         title: 'Account Settings'.tr,
         action: [
           IconButton(
-            icon: Icon(Icons.language, color: Colors.black),
+            icon: Icon(Icons.language, color: context.textPrimaryColor),
             onPressed: () async {
               await showDialog(
                 context: context,
@@ -88,7 +88,7 @@ class _AccountScreenState extends State<AccountScreen>
               tabAlignment: TabAlignment.fill,
               unselectedLabelColor: Colors.grey,
               indicatorColor: primaryColorConsulor,
-              dividerColor: borderColor,
+              dividerColor: context.borderThemeColor(borderColor),
               indicatorWeight: 2,
               labelStyle: textStyleRobotoRegular(
                 weight: FontWeightConstants.medium,

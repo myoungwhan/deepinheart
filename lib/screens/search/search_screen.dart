@@ -41,7 +41,6 @@ class _SearchScreenState extends State<SearchScreen> {
   List<CounselorData> _allCounselors = [];
 
   String _selectedTab = 'Recommended'; // Recommended, Popular, Rating
-  bool _isSearching = false;
   bool _isLoading = true;
   ServiceProvider? _serviceProvider;
 
@@ -261,7 +260,6 @@ class _SearchScreenState extends State<SearchScreen> {
     if (query.trim().isEmpty) {
       setState(() {
         _filteredCounselors = List.from(_allCounselors);
-        _isSearching = false;
       });
       _sortCounselors();
       return;
@@ -272,7 +270,6 @@ class _SearchScreenState extends State<SearchScreen> {
     }
 
     setState(() {
-      _isSearching = true;
       _isLoading = true;
     });
 
@@ -344,7 +341,6 @@ class _SearchScreenState extends State<SearchScreen> {
     final lowerQuery = query.toLowerCase();
     final normalizedQuery = _normalizeHashtagTerm(query);
     setState(() {
-      _isSearching = true;
       _filteredCounselors =
           _allCounselors.where((counselor) {
             // Search by name
@@ -417,8 +413,7 @@ class _SearchScreenState extends State<SearchScreen> {
           child: searchField(),
         ),
       ),
-      backgroundColor:
-          themeController.isDarkMode.value ? Colors.grey[900] : Colors.white,
+      backgroundColor: context.themed(Colors.white, darkScaffoldColor),
       body: Container(
         height: Get.height,
         child: Column(
@@ -433,32 +428,6 @@ class _SearchScreenState extends State<SearchScreen> {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildSearchBar() {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 6.h),
-      decoration: BoxDecoration(
-        color: primaryColor,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.1),
-            blurRadius: 4,
-            offset: Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          IconButton(
-            icon: Icon(Icons.arrow_back, color: Colors.white),
-            onPressed: () => Get.back(),
-          ),
-          UIHelper.horizontalSpaceSm,
-          Expanded(child: searchField()),
-        ],
       ),
     );
   }
@@ -518,10 +487,7 @@ class _SearchScreenState extends State<SearchScreen> {
                 text: 'Popular Searches'.tr,
                 fontSize: FontConstants.font_16,
                 weight: FontWeightConstants.bold,
-                color:
-                    themeController.isDarkMode.value
-                        ? Colors.white
-                        : Colors.black,
+                color: context.textPrimaryColor,
               ),
             ),
             UIHelper.verticalSpaceSm,
@@ -577,17 +543,14 @@ class _SearchScreenState extends State<SearchScreen> {
                     text: 'Recent Searches'.tr,
                     fontSize: FontConstants.font_16,
                     weight: FontWeightConstants.bold,
-                    color:
-                        themeController.isDarkMode.value
-                            ? Colors.white
-                            : Colors.black,
+                    color: context.textPrimaryColor,
                   ),
                   TextButton(
                     onPressed: _clearRecentSearches,
                     child: CustomText(
                       text: 'Clear All'.tr,
                       fontSize: FontConstants.font_14,
-                      color: Colors.grey,
+                      color: context.textSecondaryColor(Colors.grey),
                     ),
                   ),
                 ],
@@ -612,18 +575,17 @@ class _SearchScreenState extends State<SearchScreen> {
     return ListTile(
       leading: Icon(
         Icons.history,
-        color: themeController.isDarkMode.value ? Colors.white54 : Colors.grey,
+        color: context.themed(Colors.grey, Colors.white54),
       ),
       title: CustomText(
         text: search.tr,
         fontSize: FontConstants.font_14,
-        color: themeController.isDarkMode.value ? Colors.white : Colors.black,
+        color: context.textPrimaryColor,
       ),
       trailing: IconButton(
         icon: Icon(
           Icons.close,
-          color:
-              themeController.isDarkMode.value ? Colors.white54 : Colors.grey,
+          color: context.themed(Colors.grey, Colors.white54),
         ),
         onPressed: () => _removeRecentSearch(search),
       ),
@@ -650,14 +612,10 @@ class _SearchScreenState extends State<SearchScreen> {
   Widget _buildFilterTabs() {
     return Container(
       decoration: BoxDecoration(
-        color:
-            themeController.isDarkMode.value ? Colors.grey[850] : Colors.white,
+        color: context.surfaceColor,
         border: Border(
           bottom: BorderSide(
-            color:
-                themeController.isDarkMode.value
-                    ? Colors.grey[700]!
-                    : Color(0xFFE0E0E0),
+            color: context.borderThemeColor(const Color(0xFFE0E0E0)),
           ),
         ),
       ),
@@ -721,9 +679,7 @@ class _SearchScreenState extends State<SearchScreen> {
               color:
                   isSelected
                       ? primaryColor
-                      : (themeController.isDarkMode.value
-                          ? Colors.white70
-                          : Colors.black54),
+                      : context.themed(Colors.black54, Colors.white70),
             ),
           ),
         ),
@@ -741,13 +697,13 @@ class _SearchScreenState extends State<SearchScreen> {
           CustomText(
             text: 'No counselors found'.tr,
             fontSize: FontConstants.font_16,
-            color: Colors.grey,
+            color: context.textSecondaryColor(Colors.grey),
           ),
           UIHelper.verticalSpaceSm,
           CustomText(
             text: 'Try a different search term'.tr,
             fontSize: FontConstants.font_14,
-            color: Colors.grey,
+            color: context.textSecondaryColor(Colors.grey),
           ),
         ],
       ),
@@ -791,16 +747,10 @@ class _SearchScreenState extends State<SearchScreen> {
             margin: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
             padding: EdgeInsets.all(16.w),
             decoration: BoxDecoration(
-              color:
-                  themeController.isDarkMode.value
-                      ? Colors.grey[850]
-                      : Colors.white,
+              color: context.surfaceColor,
               borderRadius: BorderRadius.circular(12.r),
               border: Border.all(
-                color:
-                    themeController.isDarkMode.value
-                        ? Colors.grey[700]!
-                        : Color(0xFFE0E0E0),
+                color: context.borderThemeColor(const Color(0xFFE0E0E0)),
               ),
               boxShadow: [
                 BoxShadow(
@@ -836,10 +786,7 @@ class _SearchScreenState extends State<SearchScreen> {
                           color: getAvailabilityColor(currentCounselor),
                           shape: BoxShape.circle,
                           border: Border.all(
-                            color:
-                                themeController.isDarkMode.value
-                                    ? Colors.grey[850]!
-                                    : Colors.white,
+                            color: context.surfaceColor,
                             width: 2,
                           ),
                         ),
@@ -860,10 +807,7 @@ class _SearchScreenState extends State<SearchScreen> {
                           text: currentCounselor.displayName,
                           fontSize: FontConstants.font_16,
                           weight: FontWeightConstants.semiBold,
-                          color:
-                              themeController.isDarkMode.value
-                                  ? Colors.white
-                                  : Colors.black,
+                          color: context.textPrimaryColor,
                         ),
                       ),
                       SvgPicture.asset(
@@ -937,7 +881,7 @@ class _SearchScreenState extends State<SearchScreen> {
                         text:
                             '${currentCounselor.rating.toStringAsFixed(1)} (${currentCounselor.ratingCount})',
                         fontSize: FontConstants.font_12,
-                        color: Colors.grey,
+                        color: context.textSecondaryColor(Colors.grey),
                       ),
                     ],
                   ),
@@ -953,7 +897,7 @@ class _SearchScreenState extends State<SearchScreen> {
                     CustomText(
                       text: currentCounselor.introduction,
                       fontSize: FontConstants.font_12,
-                      color: Colors.grey,
+                      color: context.textSecondaryColor(Colors.grey),
                       maxlines: 2,
                     ),
                   ],

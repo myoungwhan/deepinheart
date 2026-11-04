@@ -15,13 +15,14 @@ import 'package:deepinheart/screens/home/widget/freq_question_tile.dart';
 import 'package:deepinheart/screens/home/widget/sub_category_chip.dart';
 import 'package:deepinheart/screens/retings/widget/rating_tileview.dart';
 import 'package:deepinheart/views/app_icons.dart';
+import 'package:deepinheart/views/colors.dart';
 import 'package:deepinheart/views/custom_appbar.dart';
 import 'package:deepinheart/views/custom_text.dart';
 import 'package:deepinheart/views/font_constants.dart';
 import 'package:deepinheart/views/ui_helpers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:flutter_svg/svg.dart';
+import 'package:deepinheart/screens/mypage/coins/coin_charging_screen.dart';
 import 'package:get/get.dart';
 import 'package:provider/provider.dart';
 
@@ -139,10 +140,8 @@ class _PsychologyConsulingScreenState extends State<PsychologyConsulingScreen> {
         action: [
           // coin icon
           IconButton(
-            onPressed: () {
-              // Get.to(CoinChargingScreen());
-            },
-            icon: SvgPicture.asset(AppIcons.coinsvg, color: Color(0xffE6B325)),
+            onPressed: () => Get.to(() => CoinChargingScreen()),
+            icon: Image.asset(AppIcons.topupPng, width: 28, height: 28),
           ),
         ],
         isLogo: false,
@@ -270,7 +269,9 @@ class _PsychologyConsulingScreenState extends State<PsychologyConsulingScreen> {
                                               ? "view less counselors".tr
                                               : "view more counselors".tr,
                                       fontSize: FontConstants.font_14,
-                                      color: Colors.grey[600],
+                                      color: context.textSecondaryColor(
+                                        Colors.grey[600]!,
+                                      ),
                                       weight: FontWeightConstants.medium,
                                     ),
                                     SizedBox(width: 4.w),
@@ -278,7 +279,9 @@ class _PsychologyConsulingScreenState extends State<PsychologyConsulingScreen> {
                                       showAll
                                           ? Icons.keyboard_arrow_up
                                           : Icons.keyboard_arrow_down,
-                                      color: Colors.grey[600],
+                                      color: context.textSecondaryColor(
+                                        Colors.grey[600]!,
+                                      ),
                                       size: 20.w,
                                     ),
                                   ],
@@ -387,7 +390,7 @@ class _PsychologyConsulingScreenState extends State<PsychologyConsulingScreen> {
         child: CustomText(
           text: "No reviews available yet".tr,
           fontSize: FontConstants.font_14,
-          color: Colors.grey.shade500,
+          color: context.textSecondaryColor(Colors.grey.shade500),
         ),
       ),
     );
@@ -400,7 +403,7 @@ class _PsychologyConsulingScreenState extends State<PsychologyConsulingScreen> {
         child: CustomText(
           text: "No FAQs available yet".tr,
           fontSize: FontConstants.font_14,
-          color: Colors.grey.shade500,
+          color: context.textSecondaryColor(Colors.grey.shade500),
         ),
       ),
     );
@@ -435,13 +438,13 @@ class _PsychologyConsulingScreenState extends State<PsychologyConsulingScreen> {
             text: "No Counselors Available".tr,
             fontSize: FontConstants.font_16,
             weight: FontWeightConstants.semiBold,
-            color: Colors.grey.shade600,
+            color: context.textSecondaryColor(Colors.grey.shade600),
           ),
           SizedBox(height: 8.h),
           CustomText(
             text: "Please check back later".tr,
             fontSize: FontConstants.font_14,
-            color: Colors.grey.shade500,
+            color: context.textSecondaryColor(Colors.grey.shade500),
           ),
         ],
       ),

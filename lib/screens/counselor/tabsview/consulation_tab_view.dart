@@ -6,10 +6,8 @@ import 'package:deepinheart/Controller/Viewmodel/booking_viewmodel.dart';
 import 'package:deepinheart/Controller/Viewmodel/setting_provider.dart';
 
 import 'package:deepinheart/main.dart';
-import 'package:deepinheart/screens/counselor/views/consulation_package_view.dart';
 import 'package:deepinheart/screens/counselor/views/product_information_notice.dart';
 import 'package:deepinheart/screens/home/widget/custom_titlewithbutton.dart';
-import 'package:deepinheart/views/app_icons.dart';
 import 'package:deepinheart/views/colors.dart';
 import 'package:deepinheart/views/custom_text.dart';
 import 'package:deepinheart/views/custom_textfiled.dart';
@@ -21,7 +19,6 @@ import 'package:deepinheart/views/ui_helpers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_html/flutter_html.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:flutter_svg/svg.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -328,29 +325,6 @@ class ConsulationTabViewState extends State<ConsulationTabView> {
     );
   }
 
-  String _getSelectedCoins() {
-    String coinValue;
-    if (selectedMethodIndex >= 0 && selectedMethodIndex < options.length) {
-      coinValue = options[selectedMethodIndex]['coins'] ?? "0";
-    } else if (options.isNotEmpty) {
-      // Return default coin value from first available method
-      coinValue = options[0]['coins'] ?? "0";
-    } else {
-      coinValue = "0";
-    }
-
-    // Remove .0 or .00 from the end if it's a whole number
-    try {
-      double parsedValue = double.parse(coinValue);
-      if (parsedValue == parsedValue.toInt()) {
-        return parsedValue.toInt().toString();
-      }
-      return parsedValue.toString();
-    } catch (e) {
-      return coinValue;
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
@@ -396,7 +370,7 @@ class ConsulationTabViewState extends State<ConsulationTabView> {
                       CustomText(
                         text: "Tax invoice available".tr,
                         fontSize: 13.0,
-                        color: Colors.black45,
+                        color: context.themed(Colors.black45, Colors.white60),
                       ),
                   ],
                 ),
@@ -468,7 +442,7 @@ class ConsulationTabViewState extends State<ConsulationTabView> {
                   required: true,
                   hint: "brief".tr,
                   keyboard: TextInputType.multiline,
-                  borderColor:  Colors.grey.shade300,
+                  borderColor: context.borderThemeColor(Colors.grey.shade300),
                   border: 0.8.r,
                 ),
                 UIHelper.verticalSpaceMd,
@@ -495,7 +469,10 @@ class ConsulationTabViewState extends State<ConsulationTabView> {
                 Container(
                   padding: EdgeInsets.all(12.r),
                   decoration: BoxDecoration(
-                    border: Border.all(color: Colors.grey.shade300,width: 0.8.r),
+                    border: Border.all(
+                      color: context.borderThemeColor(Colors.grey.shade300),
+                      width: 0.8.r,
+                    ),
                     borderRadius: BorderRadius.circular(8.r),
                   ),
                   child: Html(
@@ -524,7 +501,7 @@ class ConsulationTabViewState extends State<ConsulationTabView> {
                   margin: EdgeInsets.only(top: 12.r),
                   padding: EdgeInsets.all(12.r),
                   decoration: BoxDecoration(
-                    color: Colors.grey.shade100,
+                    color: context.surfaceAltColor(Colors.grey.shade100),
                     borderRadius: BorderRadius.circular(8.r),
                   ),
                   child: CustomText(
@@ -695,18 +672,14 @@ class ConsulationTabViewState extends State<ConsulationTabView> {
             decoration: BoxDecoration(
               color:
                   !slot.available
-                      ? Color(0xffF3F4F6)
+                      ? context.surfaceAltColor(Color(0xffF3F4F6))
                       : isSelected
                       ? primaryColor
-                      : Colors.white,
+                      : context.surfaceColor,
               borderRadius: BorderRadius.circular(8),
               border: Border.all(
                 color:
-                    !slot.available
-                        ? borderColor
-                        : isSelected
-                        ? primaryColor
-                        : borderColor,
+                    isSelected ? primaryColor : context.borderThemeColor(),
                 width: isSelected ? 1.2 : 1,
               ),
             ),
@@ -715,10 +688,13 @@ class ConsulationTabViewState extends State<ConsulationTabView> {
                 text: slot.label,
                 color:
                     !slot.available
-                        ? Color(0xffD1D5DB)
+                        ? context.themed(
+                          Color(0xffD1D5DB),
+                          Color(0xff6B7280),
+                        )
                         : isSelected
                         ? Colors.white
-                        : Colors.black87,
+                        : context.themed(Colors.black87, Colors.white),
                 fontSize: 12,
                 weight: isSelected ? FontWeight.bold : FontWeight.normal,
                 maxlines: 1,
@@ -730,6 +706,7 @@ class ConsulationTabViewState extends State<ConsulationTabView> {
     );
   }
 
+  // ignore: unused_element
   void _showTimeSlotConfirmation(TimeSlot slot) {
     showDialog(
       context: context,
@@ -957,24 +934,6 @@ class ConsulationTabViewState extends State<ConsulationTabView> {
     );
   }
 
-  void _showRefundPolicy(BuildContext context) {
-    final settingProvider = Provider.of<SettingProvider>(
-      context,
-      listen: false,
-    );
-    final link =
-        settingProvider.settingsModel?.data?.refundPolicySection?.toString();
-
-    if (link == null || link.isEmpty || link == 'null') {
-      Get.snackbar(
-        'Error'.tr,
-        'Policy link not available'.tr,
-        snackPosition: SnackPosition.TOP,
-      );
-      return;
-    }
-  }
-
   void _showCounselorDetails(BuildContext context) {
     final counselor = widget.counsler;
     final settingProvider = Provider.of<SettingProvider>(
@@ -982,7 +941,7 @@ class ConsulationTabViewState extends State<ConsulationTabView> {
       listen: false,
     );
     final customerServicePhone =
-        settingProvider.settingsModel?.data?.customerPhoneService ??
+        settingProvider.settingsModel?.data.customerPhoneService ??
         '1544-0000';
 
     // Format phone number
@@ -1015,7 +974,7 @@ class ConsulationTabViewState extends State<ConsulationTabView> {
                       text: 'Counselor Details'.tr,
                       fontSize: FontConstants.font_18,
                       weight: FontWeightConstants.bold,
-                      color: Colors.black87,
+                      color: context.themed(Colors.black87, Colors.white),
                     ),
                     GestureDetector(
                       onTap: () => Navigator.of(context).pop(),
@@ -1023,7 +982,7 @@ class ConsulationTabViewState extends State<ConsulationTabView> {
                         padding: EdgeInsets.all(4.w),
                         child: Icon(
                           Icons.close,
-                          color: Colors.black54,
+                          color: context.themed(Colors.black54, Colors.white70),
                           size: 24.w,
                         ),
                       ),
@@ -1055,7 +1014,7 @@ class ConsulationTabViewState extends State<ConsulationTabView> {
                 Container(
                   padding: EdgeInsets.all(12.r),
                   decoration: BoxDecoration(
-                    color: Colors.grey.shade100,
+                    color: context.surfaceAltColor(Colors.grey.shade100),
                     borderRadius: BorderRadius.circular(8.r),
                   ),
                   child: CustomText(
@@ -1083,7 +1042,7 @@ class ConsulationTabViewState extends State<ConsulationTabView> {
             text: label,
             fontSize: FontConstants.font_14,
             weight: FontWeightConstants.medium,
-            color: Colors.black54,
+            color: context.themed(Colors.black54, Colors.white70),
           ),
         ),
         SizedBox(width: 12.w),
@@ -1092,7 +1051,7 @@ class ConsulationTabViewState extends State<ConsulationTabView> {
             text: value,
             fontSize: FontConstants.font_14,
             weight: FontWeightConstants.regular,
-            color: Colors.black87,
+            color: context.themed(Colors.black87, Colors.white),
           ),
         ),
       ],
@@ -1256,7 +1215,10 @@ class ConsulationTabViewState extends State<ConsulationTabView> {
                   ? primaryColor.withOpacity(0.1)
                   : Colors.transparent,
           borderRadius: BorderRadius.circular(5.r),
-          border: Border.all(color:  Colors.grey.shade300,width: 0.8.r),
+          border: Border.all(
+            color: context.borderThemeColor(Colors.grey.shade300),
+            width: 0.8.r,
+          ),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -1271,7 +1233,7 @@ class ConsulationTabViewState extends State<ConsulationTabView> {
                   isHint
                       ? FontWeightConstants.regular
                       : FontWeightConstants.regular,
-              color: isHint ? Colors.grey : Colors.black,
+              color: isHint ? Colors.grey : context.textPrimaryColor,
             ),
           ],
         ),
@@ -1833,7 +1795,7 @@ class SelectableCard extends StatelessWidget {
   final VoidCallback onTap;
   final Color color;
   final Color selectedColor;
-  String coins;
+  final String coins;
 
   SelectableCard({
     Key? key,

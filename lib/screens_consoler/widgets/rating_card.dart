@@ -1,3 +1,4 @@
+import 'package:deepinheart/views/colors.dart';
 import 'package:deepinheart/views/ui_helpers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -53,7 +54,7 @@ class RatingCard extends StatelessWidget {
               text: '$totalReviews ${"Reviews".tr}',
               fontSize: FontConstants.font_12,
               weight: FontWeightConstants.regular,
-              color: Color(0xFF6A7280),
+              color: context.textSecondaryColor(Color(0xFF6A7280)),
             ),
           ],
         ),

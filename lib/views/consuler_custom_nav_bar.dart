@@ -1,14 +1,10 @@
-import 'package:deepinheart/Controller/Viewmodel/userviewmodel.dart';
 import 'package:deepinheart/screens_consoler/account/account_screen.dart';
 import 'package:deepinheart/screens_consoler/chat/conversation_screen.dart';
 import 'package:deepinheart/screens_consoler/dashboard_screen.dart';
 import 'package:deepinheart/screens_consoler/revenues/revenue_sattlements_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:flutter_svg/flutter_svg.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:get/get.dart';
-import 'package:provider/provider.dart';
 
 import 'package:deepinheart/views/app_icons.dart';
 import 'package:deepinheart/views/colors.dart';
@@ -95,10 +91,10 @@ class _ConsulerCustomBottomNavState extends State<ConsulerCustomBottomNav> {
             },
             type: BottomNavigationBarType.fixed,
             selectedItemColor: primaryColorConsulor,
-            unselectedItemColor: Colors.grey[600],
+            unselectedItemColor: context.textSecondaryColor(Colors.grey[600]!),
             showUnselectedLabels: true,
             elevation: 0,
-            backgroundColor: Colors.white,
+            backgroundColor: context.surfaceColor,
             unselectedLabelStyle: textStyleRobotoRegular(fontSize: 12),
             selectedLabelStyle: textStyleRobotoRegular(
               fontSize: 12,
@@ -117,12 +113,12 @@ class _ConsulerCustomBottomNavState extends State<ConsulerCustomBottomNav> {
                             : Colors.transparent,
                   ),
                   child: Image.asset(
-                    'images/nav/home.png',
+                    AppIcons.navHome,
                     width: 24.w,
                     color:
                         _currentIndex == 0
                             ? primaryColorConsulor
-                            : Color(0xff6B7280),
+                            : context.textSecondaryColor(),
                   ),
                 ),
                 label: 'Home'.tr,
@@ -137,17 +133,13 @@ class _ConsulerCustomBottomNavState extends State<ConsulerCustomBottomNav> {
                             ? primaryColorConsulor.withOpacity(0.2)
                             : Colors.transparent,
                   ),
-                  child: Consumer<UserViewModel>(
-                    builder: (context, provider, child) {
-                      return SvgPicture.asset(
-                        AppIcons.chatsvg,
-                        width: 26.w,
-                        color:
-                            _currentIndex == 1
-                                ? primaryColorConsulor
-                                : Color(0xff6B7280),
-                      );
-                    },
+                  child: Image.asset(
+                    AppIcons.navChat,
+                    width: 24.w,
+                    color:
+                        _currentIndex == 1
+                            ? primaryColorConsulor
+                            : context.textSecondaryColor(),
                   ),
                 ),
                 label: 'Chat'.tr,
@@ -162,7 +154,14 @@ class _ConsulerCustomBottomNavState extends State<ConsulerCustomBottomNav> {
                             ? primaryColorConsulor.withOpacity(0.2)
                             : Colors.transparent,
                   ),
-                  child: Icon(FontAwesomeIcons.wallet, size: 24.w),
+                  child: Image.asset(
+                    AppIcons.navSettlement,
+                    width: 24.w,
+                    color:
+                        _currentIndex == 2
+                            ? primaryColorConsulor
+                            : context.textSecondaryColor(),
+                  ),
                 ),
                 label: 'Settlement'.tr,
               ),
@@ -177,12 +176,12 @@ class _ConsulerCustomBottomNavState extends State<ConsulerCustomBottomNav> {
                             : Colors.transparent,
                   ),
                   child: Image.asset(
-                    'images/nav/my.png',
+                    AppIcons.navProfile,
                     width: 24.w,
                     color:
                         _currentIndex == 3
                             ? primaryColorConsulor
-                            : Color(0xff6B7280),
+                            : context.textSecondaryColor(),
                   ),
                 ),
                 label: 'My Profile'.tr,

@@ -4,7 +4,6 @@ import 'package:deepinheart/views/font_constants.dart';
 import 'package:flutter/material.dart';
 import 'package:deepinheart/views/colors.dart';
 import 'package:deepinheart/views/text_styles.dart';
-import 'package:deepinheart/views/ui_helpers.dart';
 
 class CustomTabBar extends StatefulWidget {
   /// Labels for each tab
@@ -63,7 +62,7 @@ class _CustomTabBarState extends State<CustomTabBar>
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xffEFF0F6),
+        color: context.surfaceAltColor(const Color(0xffEFF0F6)),
         borderRadius: BorderRadius.circular(25),
       ),
       child: TabBar(
@@ -81,7 +80,10 @@ class _CustomTabBarState extends State<CustomTabBar>
         ),
         indicatorSize: TabBarIndicatorSize.tab,
         labelColor: Colors.white,
-        unselectedLabelColor: primaryColor,
+        unselectedLabelColor: context.themed(
+          primaryColor,
+          darkTextSecondaryColor,
+        ),
         labelStyle: textStyleRobotoRegular(
           fontSize: FontConstants.font_14,
           weight: FontWeightConstants.medium,

@@ -54,7 +54,7 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
             text: 'Membership withdrawal'.tr,
             fontSize: 18,
             weight: FontWeight.w600,
-            color: Colors.black,
+            color: context.textPrimaryColor,
           ),
           UIHelper.verticalSpaceSm,
           CustomText(
@@ -63,7 +63,7 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
                     .tr,
             fontSize: 14,
             weight: FontWeight.w400,
-            color: Colors.grey[700]!,
+            color: context.textSecondaryColor(Colors.grey[700]!),
             align: TextAlign.center,
           ),
         ],
@@ -80,7 +80,10 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
                 width: double.infinity,
                 padding: EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: Color(0xFFFFEBEB),
+                  color: context.themed(
+                    Color(0xFFFFEBEB),
+                    Colors.red.withOpacity(0.15),
+                  ),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Column(
@@ -126,7 +129,7 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
                       text: 'verify password'.tr,
                       fontSize: 14,
                       weight: FontWeight.w500,
-                      color: Colors.black87,
+                      color: context.themed(Colors.black87, Colors.white),
                     ),
                     UIHelper.verticalSpaceSm5,
                     Customtextfield(
@@ -162,7 +165,7 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
                               .tr,
                       fontSize: 14,
                       weight: FontWeight.w400,
-                      color: Colors.black87,
+                      color: context.themed(Colors.black87, Colors.white),
                     ),
                   ),
                 ],

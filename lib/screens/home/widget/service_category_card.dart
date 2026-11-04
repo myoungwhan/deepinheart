@@ -1,22 +1,18 @@
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:deepinheart/Controller/Model/service_category_model.dart';
 import 'package:deepinheart/Controller/Model/texnomy_model.dart';
-import 'package:deepinheart/Views/colors.dart';
+import 'package:deepinheart/views/colors.dart';
 import 'package:deepinheart/main.dart';
-import 'package:deepinheart/services/translation_helper.dart';
 import 'package:deepinheart/services/translation_service.dart';
 import 'package:deepinheart/views/font_constants.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 class ServiceCategoryCard extends StatefulWidget {
-  Category model;
-  bool isActive;
-  var callBack;
-  double? fSize;
+  final Category model;
+  final bool isActive;
+  final callBack;
+  final double? fSize;
   ServiceCategoryCard({
     required this.model,
     required this.isActive,

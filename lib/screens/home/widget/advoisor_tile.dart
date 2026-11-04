@@ -190,7 +190,10 @@ class AdvoisorTile extends StatelessWidget {
                               color: getAvailabilityColor(currentCounselor),
                               shape: BoxShape.circle,
                               border: Border.all(
-                                color: Colors.white,
+                                color: context.themed(
+                                  Colors.white,
+                                  const Color(0xff2C2C2E),
+                                ),
                                 width: 2,
                               ),
                             ),

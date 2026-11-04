@@ -11,35 +11,48 @@ import 'package:provider/provider.dart';
 /// [section] matches API exposure slugs (`fortune`, `counseling`, `home`, `all`).
 /// When [categoryId] is set, shows banners for that admin category detail screen.
 /// Slide-type ads render in a horizontal carousel; image/text ads stack vertically.
+/// [position] (`top` / `bottom`) keeps only banners placed there by admin;
+/// null shows every banner (detail screens have a single banner slot).
 class SectionPromoBanners extends StatelessWidget {
   final String section;
   final int? categoryId;
+  final String? position;
 
   const SectionPromoBanners({
     Key? key,
     required this.section,
     this.categoryId,
+    this.position,
   }) : super(key: key);
+
+  bool _matchesPosition(Advertisement advertisement) {
+    if (position == null) return true;
+    return advertisement.displayPosition == position;
+  }
 
   @override
   Widget build(BuildContext context) {
     return Consumer<UserViewModel>(
       builder: (context, vm, _) {
         final slideAds =
-            categoryId != null
-                ? vm.advertisementsSlideForCategory(
-                  categoryId: categoryId!,
-                  sectionSlug: section,
-                )
-                : vm.advertisementsSlideForSection(section);
+            (categoryId != null
+                    ? vm.advertisementsSlideForCategory(
+                      categoryId: categoryId!,
+                      sectionSlug: section,
+                    )
+                    : vm.advertisementsSlideForSection(section))
+                .where(_matchesPosition)
+                .toList();
 
         final stripAds =
-            categoryId != null
-                ? vm.advertisementsStripForCategory(
-                  categoryId: categoryId!,
-                  sectionSlug: section,
-                )
-                : vm.advertisementsStripForSection(section);
+            (categoryId != null
+                    ? vm.advertisementsStripForCategory(
+                      categoryId: categoryId!,
+                      sectionSlug: section,
+                    )
+                    : vm.advertisementsStripForSection(section))
+                .where(_matchesPosition)
+                .toList();
 
         if (slideAds.isEmpty && stripAds.isEmpty) {
           return const SizedBox.shrink();

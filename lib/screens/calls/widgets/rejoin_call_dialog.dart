@@ -61,7 +61,7 @@ class RejoinCallDialog extends StatelessWidget {
               text: "Rejoin Call?".tr,
               fontSize: FontConstants.font_20,
               weight: FontWeightConstants.bold,
-              color: Colors.black87,
+              color: context.themed(Colors.black87, Colors.white),
             ),
             UIHelper.verticalSpaceSm,
 
@@ -70,7 +70,7 @@ class RejoinCallDialog extends StatelessWidget {
               text: "${'You have an active call with'.tr} $counselorName.",
               fontSize: FontConstants.font_14,
               weight: FontWeightConstants.regular,
-              color: Colors.black54,
+              color: context.textSecondaryColor(Colors.black54),
               align: TextAlign.center,
             ),
             UIHelper.verticalSpaceSm5,
@@ -79,7 +79,7 @@ class RejoinCallDialog extends StatelessWidget {
             Container(
               padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
               decoration: BoxDecoration(
-                color: Colors.grey[100],
+                color: context.surfaceAltColor(Colors.grey[100]!),
                 borderRadius: BorderRadius.circular(10.r),
               ),
               child: Row(
@@ -91,7 +91,7 @@ class RejoinCallDialog extends StatelessWidget {
                     text: "${'Duration:'.tr} ${formatDuration(callDuration)}",
                     fontSize: FontConstants.font_13,
                     weight: FontWeightConstants.medium,
-                    color: Colors.black87,
+                    color: context.themed(Colors.black87, Colors.white),
                   ),
                 ],
               ),
@@ -113,14 +113,16 @@ class RejoinCallDialog extends StatelessWidget {
                       padding: EdgeInsets.symmetric(vertical: 12.h),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10.r),
-                        side: BorderSide(color: Colors.grey[300]!),
+                        side: BorderSide(
+                          color: context.borderThemeColor(Colors.grey[300]!),
+                        ),
                       ),
                     ),
                     child: CustomText(
                       text: "End Call".tr,
                       fontSize: FontConstants.font_14,
                       weight: FontWeightConstants.medium,
-                      color: Colors.black54,
+                      color: context.textSecondaryColor(Colors.black54),
                     ),
                   ),
                 ),

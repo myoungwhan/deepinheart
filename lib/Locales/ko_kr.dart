@@ -17,6 +17,8 @@ const Map<String, String> koKR = {
       "해당 이메일로 등록된 계정을 찾을 수 없습니다.",
   "Unable to send password reset email. Please try again later.":
       "비밀번호 재설정 이메일을 보낼 수 없습니다. 잠시 후 다시 시도해주세요.",
+  "Please enter your email address.": "이메일 주소를 입력해주세요.",
+  "Please enter a valid email address.": "유효한 이메일 주소를 입력해주세요.",
   "Something went wrong. Please try again.":
       "문제가 발생했습니다. 다시 시도해주세요.",
   "82-010-0000-0000": "82-010-0000-0000",
@@ -1018,6 +1020,12 @@ const Map<String, String> koKR = {
   "won": "원",
   "check": "확인",
   "Payment Failed": "결제 실패",
+  "PayPal is not configured yet. Please contact support.":
+      "PayPal 결제가 아직 설정되지 않았습니다. 고객센터에 문의해 주세요.",
+  "paypal_recharge_pending":
+      "PayPal 결제가 완료되었습니다. 코인을 충전하는 중이며 잠시 후 반영됩니다. 잠시 후 코인 화면을 다시 열어 확인하시고, 반영되지 않으면 고객센터에 문의해 주세요.",
+  "paypal_unavailable_message":
+      "PayPal 결제를 일시적으로 사용할 수 없습니다. 잠시 후 다시 시도하시거나 고객센터에 문의해 주세요.",
 
   // Announcements Screen
   "No announcements available": "사용 가능한 공지사항이 없습니다",
@@ -1407,5 +1415,7 @@ const Map<String, String> koKR = {
   "Identity verification was cancelled.": "본인인증이 취소되었습니다.",
   "Identity verification failed. Please try again.": "본인인증에 실패했습니다. 다시 시도해주세요.",
   "Identity verification is not available right now. Please try again later.": "현재 본인인증을 사용할 수 없습니다. 잠시 후 다시 시도해주세요.",
+  "This counselor is not available right now.": "현재 이 상담사를 이용할 수 없습니다.",
   "Network error during identity verification. Please check your connection.": "본인인증 중 네트워크 오류가 발생했습니다. 연결을 확인해주세요.",
+  "identity_card_hint": "본인인증을 먼저 해주세요\n미성년자는 회원가입이 안됩니다",
 };

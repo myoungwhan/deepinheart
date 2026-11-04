@@ -442,8 +442,8 @@ class _ConsultaionCardviewState extends State<ConsultaionCardview>
                 onTap: () => _showRescheduleConfirmation(context),
                 child: SubCategoryChipCategory(
                   text: "Reschedule".tr,
-                  color: Colors.white,
-                  textColor: Colors.black,
+                  color: context.themed(Colors.white, darkSurfaceAltColor),
+                  textColor: context.textPrimaryColor,
                   borderColor: Colors.grey,
                   shrinkWrap: true,
                 ),
@@ -475,8 +475,8 @@ class _ConsultaionCardviewState extends State<ConsultaionCardview>
               onTap: () => _showRescheduleConfirmation(context),
               child: SubCategoryChipCategory(
                 text: "Reschedule".tr,
-                color: Colors.white,
-                textColor: Colors.black,
+                color: context.themed(Colors.white, darkSurfaceAltColor),
+                textColor: context.textPrimaryColor,
                 borderColor: Colors.grey,
                 shrinkWrap: true,
               ),
@@ -632,7 +632,7 @@ class _ConsultaionCardviewState extends State<ConsultaionCardview>
           },
           child: Card(
             shape: RoundedRectangleBorder(
-              side: BorderSide(color: borderColor, width: .5),
+              side: BorderSide(color: context.borderThemeColor(), width: .5),
               borderRadius: BorderRadius.circular(16.r),
             ),
             child: SizedBox(
@@ -710,14 +710,14 @@ class _ConsultaionCardviewState extends State<ConsultaionCardview>
                           CustomText(
                             text: appointment.displayDateTime.tr,
                             fontSize: FontConstants.font_12,
-                            color: lightGREY,
+                            color: context.textSecondaryColor(lightGREY),
                           ),
                           UIHelper.verticalSpaceSm5,
                           CustomText(
                             text:
                                 "${(appointment.methodText).tr}${appointment.timeSlot?.displayTime != null ? ' · ${_formatDisplayTime(appointment.timeSlot!.displayTime)}' : ''}",
                             fontSize: FontConstants.font_12,
-                            color: lightGREY,
+                            color: context.textSecondaryColor(lightGREY),
                           ),
                           UIHelper.verticalSpaceSm5,
                           type != ConsultationTab.reservation
@@ -798,7 +798,7 @@ class _ConsultaionCardviewState extends State<ConsultaionCardview>
                                     },
                                     child: CustomText(
                                       text: 'Details'.tr,
-                                      color: Colors.black,
+                                      color: context.textPrimaryColor,
                                       fontSize: FontConstants.font_12,
                                     ),
                                   ),
@@ -1095,7 +1095,8 @@ class _RescheduleDialogState extends State<_RescheduleDialog> {
                   child: ElevatedButton(
                     onPressed: _isRescheduling ? null : () => Get.back(),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.grey.shade300,
+                      backgroundColor:
+                          isDarkMode ? darkBorderColor : Colors.grey.shade300,
                       padding: EdgeInsets.symmetric(vertical: 12.h),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10.r),
@@ -1104,7 +1105,7 @@ class _RescheduleDialogState extends State<_RescheduleDialog> {
                     child: CustomText(
                       text: 'Cancel'.tr,
                       fontSize: FontConstants.font_14,
-                      color: Colors.black,
+                      color: isDarkMode ? Colors.white : Colors.black,
                     ),
                   ),
                 ),
@@ -1329,8 +1330,9 @@ class _RescheduleDialogState extends State<_RescheduleDialog> {
             Color? borderColor;
 
             if (!slot.available) {
-              backgroundColor = Color(0xffF3F4F6);
-              textColor = Color(0xffD1D5DB);
+              backgroundColor =
+                  isDarkMode ? darkSurfaceAltColor : Color(0xffF3F4F6);
+              textColor = isDarkMode ? Colors.grey.shade600 : Color(0xffD1D5DB);
             } else if (isSelected) {
               backgroundColor = primaryColor;
               textColor = Colors.white;

@@ -11,6 +11,7 @@ import 'package:deepinheart/screens_consoler/chat/models/conversation_model.dart
 import 'package:deepinheart/screens_consoler/models/appointment_model.dart';
 import 'package:deepinheart/screens_consoler/widgets/consultation_management/confirm_blacklist_dialog.dart';
 import 'package:deepinheart/screens_consoler/widgets/consultation_management/counselor_booking_design_tokens.dart';
+import 'package:deepinheart/views/colors.dart';
 import 'package:deepinheart/views/custom_text.dart';
 import 'package:deepinheart/views/font_constants.dart';
 import 'package:deepinheart/views/ui_helpers.dart';
@@ -331,7 +332,7 @@ class _ClientDetailsDialogState extends State<ClientDetailsDialog> {
         width: 340.w,
         constraints: BoxConstraints(maxHeight: Get.height * 0.85),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.surfaceColor,
           borderRadius: BorderRadius.circular(16.r),
         ),
         child: Column(
@@ -353,7 +354,7 @@ class _ClientDetailsDialogState extends State<ClientDetailsDialog> {
   Widget _buildHeader() {
     return Container(
       padding: EdgeInsets.fromLTRB(24.w, 16.h, 24.w, 17.h),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         border: Border(
           bottom: BorderSide(color: CounselorBookingDesignTokens.dividerGrey),
         ),
@@ -474,10 +475,10 @@ class _ClientDetailsDialogState extends State<ClientDetailsDialog> {
               child: _actionButton(
                 label: details.isBlocked ? 'Unblacklist'.tr : 'Blacklist'.tr,
                 backgroundColor: details.isBlocked
-                    ? const Color(0xFFF3F4F6)
+                    ? context.surfaceAltColor(const Color(0xFFF3F4F6))
                     : const Color(0xFFFEF2F2),
                 textColor: details.isBlocked
-                    ? const Color(0xFF374151)
+                    ? context.themed(const Color(0xFF374151), Colors.white)
                     : const Color(0xFFDC2626),
                 onTap: _onBlacklistTap,
               ),
@@ -535,7 +536,7 @@ class _ClientDetailsDialogState extends State<ClientDetailsDialog> {
     return Container(
       padding: EdgeInsets.all(12.w),
       decoration: BoxDecoration(
-        color: const Color(0xFFF9FAFB),
+        color: context.surfaceAltColor(const Color(0xFFF9FAFB)),
         borderRadius: BorderRadius.circular(16.r),
       ),
       child: Column(

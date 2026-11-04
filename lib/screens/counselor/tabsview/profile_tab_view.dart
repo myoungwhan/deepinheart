@@ -2,7 +2,7 @@ import 'package:deepinheart/Controller/Model/experience_model.dart';
 import 'package:deepinheart/Controller/Model/services_model.dart';
 import 'package:deepinheart/Controller/Viewmodel/service_provider.dart';
 import 'package:deepinheart/Controller/color_service.dart';
-import 'package:deepinheart/Views/colors.dart';
+import 'package:deepinheart/views/colors.dart';
 import 'package:deepinheart/main.dart';
 import 'package:deepinheart/screens/home/widget/custom_titlewithbutton.dart';
 import 'package:deepinheart/screens/home/widget/sub_category_chip.dart';
@@ -19,10 +19,10 @@ import 'package:get/get.dart';
 import 'package:provider/provider.dart';
 
 class ProfileTabView extends StatelessWidget {
-  ServiceModel? serviceModel;
+  final ServiceModel? serviceModel;
   ProfileTabView({Key? key, required this.serviceModel}) : super(key: key);
 
-  List<ExperienceModel> listExperiences = [
+  final List<ExperienceModel> listExperiences = [
     ExperienceModel(
       title: 'Seoul National University Hospital',
       description: 'Clinical Psychologist (2018-Present)',
@@ -37,7 +37,7 @@ class ProfileTabView extends StatelessWidget {
     ),
   ];
 
-  List<ExperienceModel> listCertificate = [
+  final List<ExperienceModel> listCertificate = [
     ExperienceModel(
       title: 'Level 1 Clinical Psychologist',
       description: 'Korean Clinical Psychology Association',
@@ -403,7 +403,7 @@ class ProfileTabView extends StatelessWidget {
         text: model.description,
         fontSize: FontConstants.font_14,
         weight: FontWeightConstants.regular,
-        color: Color(0xff6B7280),
+        color: appIsDark ? darkTextSecondaryColor : Color(0xff6B7280),
       ),
     );
   }

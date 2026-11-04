@@ -305,11 +305,12 @@ class _CustomSocialbuttonsState extends State<CustomSocialbuttons> {
         return Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            socilbutton(
-              img: AppIcons.googlelogo,
-              isLoading: isGoogleLogin,
-              onTap: _handleGoogleLogin,
-            ),
+            if (settingProvider.isGoogleIntegrationEnabled)
+              socilbutton(
+                img: AppIcons.googlelogo,
+                isLoading: isGoogleLogin,
+                onTap: _handleGoogleLogin,
+              ),
             if (Platform.isIOS && settingProvider.isAppleIntegrationEnabled)
               socilbutton(
                 img: AppIcons.applelogo,
@@ -326,22 +327,24 @@ class _CustomSocialbuttonsState extends State<CustomSocialbuttons> {
                   }
                 },
               ),
-            socilbutton(
-              img: AppIcons.facbooklogo,
-              isLoading: isFacebookLogin,
-              onTap: _handleFacebookLogin,
-            ),
+            if (settingProvider.isFacebookIntegrationEnabled)
+              socilbutton(
+                img: AppIcons.facbooklogo,
+                isLoading: isFacebookLogin,
+                onTap: _handleFacebookLogin,
+              ),
             if (settingProvider.isKakaoIntegrationEnabled)
               socilbutton(
                 img: AppIcons.talklogo,
                 isLoading: isKakaoLogin,
                 onTap: _handleKakaoLogin,
               ),
-            socilbutton(
-              img: AppIcons.nloginlogo,
-              isLoading: isNaverLogin,
-              onTap: _handleNaverLogin,
-            ),
+            if (settingProvider.isNaverIntegrationEnabled)
+              socilbutton(
+                img: AppIcons.nloginlogo,
+                isLoading: isNaverLogin,
+                onTap: _handleNaverLogin,
+              ),
           ],
         );
       },

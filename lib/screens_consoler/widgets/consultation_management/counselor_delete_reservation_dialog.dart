@@ -92,7 +92,7 @@ class _CounselorDeleteReservationDialogState
                         .tr,
                 fontSize: FontConstants.font_14,
                 align: TextAlign.center,
-                color: Colors.grey[600],
+                color: context.textSecondaryColor(Colors.grey[600]!),
                 maxlines: 4,
               ),
               UIHelper.verticalSpaceMd,

@@ -174,7 +174,7 @@ class _RatingDialogState extends State<RatingDialog>
           width: Get.width,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(24.r),
-            color: Colors.white,
+            color: context.surfaceColor,
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -285,7 +285,7 @@ class _RatingDialogState extends State<RatingDialog>
                       text: "Tap to rate".tr,
                       fontSize: FontConstants.font_14,
                       weight: FontWeightConstants.medium,
-                      color: Colors.grey[600],
+                      color: context.textSecondaryColor(Colors.grey[600]!),
                     ),
                     UIHelper.verticalSpaceSm,
                     Row(
@@ -334,9 +334,12 @@ class _RatingDialogState extends State<RatingDialog>
                     // Review text field
                     Container(
                       decoration: BoxDecoration(
-                        color: Colors.grey[50],
+                        color: context.surfaceAltColor(Colors.grey[50]!),
                         borderRadius: BorderRadius.circular(16.r),
-                        border: Border.all(color: Colors.grey[200]!, width: 1),
+                        border: Border.all(
+                          color: context.borderThemeColor(Colors.grey[200]!),
+                          width: 1,
+                        ),
                       ),
                       child: TextField(
                         controller: _reviewController,
@@ -344,7 +347,7 @@ class _RatingDialogState extends State<RatingDialog>
                         maxLength: 500,
                         style: TextStyle(
                           fontSize: 14.sp,
-                          color: Colors.black87,
+                          color: context.themed(Colors.black87, Colors.white),
                         ),
                         decoration: InputDecoration(
                           hintText: "Share your experience... (optional)".tr,
@@ -371,7 +374,9 @@ class _RatingDialogState extends State<RatingDialog>
                         onPressed: _isSubmitting ? null : _submitReview,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: primaryColor,
-                          disabledBackgroundColor: Colors.grey[300],
+                          disabledBackgroundColor: context.surfaceAltColor(
+                            Colors.grey[300]!,
+                          ),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12.r),
                           ),

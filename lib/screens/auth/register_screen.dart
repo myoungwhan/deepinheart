@@ -268,7 +268,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     final result = await provider.verify(
       context: context,
-      bootpayAppId: settings.bootpayAppId,
+      androidAppId: settings.bootpayAndroidAppId,
+      iosAppId: settings.bootpayIosAppId,
+      jsAppId: settings.bootpayJsAppId,
     );
     if (!mounted) return;
 
@@ -578,7 +580,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
           leading: Container(width: 0.0),
           action: [
             IconButton(
-              icon: const Icon(Icons.language, color: Colors.black),
+              icon: Icon(
+                Icons.language,
+                color:
+                    Theme.of(context).brightness == Brightness.dark
+                        ? Colors.white
+                        : Colors.black,
+              ),
               onPressed: () async {
                 await showDialog(
                   context: context,
@@ -594,6 +602,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
         body: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 21),
           child: SingleChildScrollView(
+            padding: EdgeInsets.only(
+              bottom: MediaQuery.paddingOf(context).bottom + 32.h,
+            ),
             child: Form(
               key: formKey,
               child: Column(
@@ -619,6 +630,25 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   ),
 
                   SizedBox(height: 25),
+                  // Identity first: verified name/phone/birth/gender auto-fill below.
+                  Consumer2<SettingProvider, IdentityVerificationProvider>(
+                    builder: (context, settingProvider, idProvider, child) {
+                      final identityMode = _useIdentity(settingProvider);
+                      final forceIdentity =
+                          settingProvider.ageVerificationEnabled &&
+                          !settingProvider.isPhoneRegistrationEnabled;
+                      if (!identityMode && !forceIdentity) {
+                        return const SizedBox.shrink();
+                      }
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 16),
+                        child: IdentityVerificationCard(
+                          provider: idProvider,
+                          onVerify: _verifyIdentity,
+                        ),
+                      );
+                    },
+                  ),
                   Consumer<SettingProvider>(
                     builder: (context, settingProvider, child) {
                       // Get validation settings for better error messages
@@ -774,7 +804,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             ? Icons.visibility
                             : Icons.visibility_off,
                         size: 20,
-                        color: Colors.black,
+                        color: context.textPrimaryColor,
                       ),
                     ),
                   ),
@@ -809,39 +839,22 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             ? Icons.visibility
                             : Icons.visibility_off,
                         size: 20,
-                        color: Colors.black,
+                        color: context.textPrimaryColor,
                       ),
                     ),
                   ),
 
                   SizedBox(height: 5),
-                  // Identity verification (Korea, admin ON) replaces phone OTP.
+                  // Phone / OTP (identity card is above Name).
                   Consumer2<SettingProvider, IdentityVerificationProvider>(
                     builder: (context, settingProvider, idProvider, child) {
-                      final identityOn = settingProvider.ageVerificationEnabled;
-                      // Phone registration off: Korea identity is the only path.
-                      final showCard =
-                          identityOn &&
-                          (idProvider.isVerified ||
-                              !settingProvider.isPhoneRegistrationEnabled);
-                      if (!showCard) return SizedBox.shrink();
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: IdentityVerificationCard(
-                          provider: idProvider,
-                          onVerify: _verifyIdentity,
-                        ),
-                      );
-                    },
-                  ),
-
-                  // Phone field - only show if phone registration is enabled
-                  Consumer2<SettingProvider, IdentityVerificationProvider>(
-                    builder: (context, settingProvider, idProvider, child) {
-                      if (!settingProvider.isPhoneRegistrationEnabled ||
-                          (settingProvider.ageVerificationEnabled &&
-                              idProvider.isVerified)) {
-                        return SizedBox.shrink();
+                      if (!settingProvider.isPhoneRegistrationEnabled) {
+                        return const SizedBox.shrink();
+                      }
+                      // After Korea identity success, phone comes from Bootpay.
+                      if (_useIdentity(settingProvider) &&
+                          idProvider.isVerified) {
+                        return const SizedBox.shrink();
                       }
                       final identityMode = _useIdentity(settingProvider);
                       return Column(
@@ -851,52 +864,51 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             children: [
                               Expanded(
                                 child: CustomTextFieldPhone(
-                                  required: true,
+                                  required: !identityMode,
                                   text: "Phone Number".tr,
                                   hint: "Enter your phone number".tr,
-
                                   validator: (value) {
+                                    if (identityMode) return null;
                                     if (value!.number.isEmpty) {
                                       return "Insert phone".tr;
                                     }
                                     return null;
                                   },
                                   controller: phone,
-
                                   onChanged: (data) {
-                                    print(data.number);
                                     setState(() {
+                                      final next = data.countryCode
+                                          .replaceAll(RegExp(r'\D'), '');
+                                      if (next != '82' &&
+                                          idProvider.isVerified) {
+                                        idProvider.reset();
+                                      }
                                       selectedCountry = data.countryCode;
                                       phone.text = data.number;
+                                      isOtpSent = false;
+                                      isOtpVerified = false;
                                     });
                                   },
-                                  // controller: phone,
                                 ),
                               ),
-                              UIHelper.horizontalSpaceSm,
-                              Container(
-                                width: 115.w,
-                                height: 50,
-                                margin: EdgeInsets.only(top: 15),
-                                child: CustomButton(
-                                  () async {
-                                    if (identityMode) {
-                                      if (!idProvider.isLoading) {
-                                        await _verifyIdentity();
-                                      }
-                                    } else {
+                              if (!identityMode) ...[
+                                UIHelper.horizontalSpaceSm,
+                                Container(
+                                  width: 115.w,
+                                  height: 50,
+                                  margin: EdgeInsets.only(top: 15),
+                                  child: CustomButton(
+                                    () async {
                                       await _sendOTP();
-                                    }
-                                  },
-                                  text:
-                                      identityMode
-                                          ? "Verify identity".tr
-                                          : isOtpSent
-                                          ? "Resend".tr
-                                          : "Send Code".tr,
-                                  fsize: FontConstants.font_12,
+                                    },
+                                    text:
+                                        isOtpSent
+                                            ? "Resend".tr
+                                            : "Send Code".tr,
+                                    fsize: FontConstants.font_12,
+                                  ),
                                 ),
-                              ),
+                              ],
                             ],
                           ),
                           SizedBox(height: 5),
@@ -992,7 +1004,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 color:
                                     _countdown < 60
                                         ? Colors.red
-                                        : Colors.grey[600],
+                                        : context.textSecondaryColor(
+                                          Colors.grey[600]!,
+                                        ),
                               ),
                     ),
                   ],
@@ -1032,7 +1046,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                           .tr,
                                   fontSize: FontConstants.font_12,
                                   height: 1.33,
-                                  color: Color(0xFF6A7280),
+                                  color: context.textSecondaryColor(
+                                    Color(0xFF6A7280),
+                                  ),
                                 ),
                                 UIHelper.verticalSpaceMd,
                                 CustomText(
@@ -1259,13 +1275,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       ],
                     ),
                   ),
-                  UIHelper.verticalSpaceL,
-                  orDivider("Quick Sign Up".tr),
-                  UIHelper.verticalSpaceSm,
+                  if (context.watch<SettingProvider>().hasAnySocialLogin) ...[
+                    UIHelper.verticalSpaceL,
+                    orDivider("Quick Sign Up".tr),
+                    UIHelper.verticalSpaceSm,
+                    CustomSocialbuttons(isRegularUser: isRegularUser),
+                  ],
 
-                  CustomSocialbuttons(isRegularUser: isRegularUser),
-
-                  UIHelper.verticalSpaceL,
+                  UIHelper.verticalSpaceMd,
                 ],
               ),
             ),

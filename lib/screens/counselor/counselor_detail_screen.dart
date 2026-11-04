@@ -6,7 +6,7 @@ import 'package:deepinheart/Controller/Viewmodel/favorite_provider.dart';
 import 'package:deepinheart/Controller/Viewmodel/service_provider.dart';
 import 'package:deepinheart/Controller/Viewmodel/userviewmodel.dart';
 import 'package:deepinheart/Controller/color_service.dart';
-import 'package:deepinheart/Views/text_styles.dart';
+import 'package:deepinheart/views/text_styles.dart';
 import 'package:deepinheart/config/agora_config.dart';
 import 'package:deepinheart/config/string_constants.dart';
 import 'package:deepinheart/main.dart';
@@ -255,7 +255,7 @@ class _CounselorDetailScreenState extends State<CounselorDetailScreen>
           child: Container(
             padding: EdgeInsets.all(20.r),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: context.surfaceColor,
               borderRadius: BorderRadius.circular(20.r),
             ),
             child: SingleChildScrollView(
@@ -268,7 +268,7 @@ class _CounselorDetailScreenState extends State<CounselorDetailScreen>
                     "Personal Information Third-Party Provision".tr,
                     style: textStyleRobotoRegular(
                       fontSize: FontConstants.font_16,
-                      color: Colors.black,
+                      color: context.textPrimaryColor,
                       weight: FontWeightConstants.bold,
                     ),
                   ),
@@ -307,7 +307,7 @@ class _CounselorDetailScreenState extends State<CounselorDetailScreen>
                   Container(
                     padding: EdgeInsets.all(12.r),
                     decoration: BoxDecoration(
-                      color: Colors.grey.shade100,
+                      color: context.surfaceAltColor(Colors.grey.shade100),
                       borderRadius: BorderRadius.circular(8.r),
                     ),
                     child: Text(
@@ -315,7 +315,7 @@ class _CounselorDetailScreenState extends State<CounselorDetailScreen>
                           .tr,
                       style: textStyleRobotoRegular(
                         fontSize: FontConstants.font_12,
-                        color: Colors.grey.shade700,
+                        color: context.textSecondaryColor(Colors.grey.shade700),
                       ),
                     ),
                   ),
@@ -370,7 +370,7 @@ class _CounselorDetailScreenState extends State<CounselorDetailScreen>
           label,
           style: textStyleRobotoRegular(
             fontSize: FontConstants.font_13,
-            color: Colors.grey.shade700,
+            color: context.textSecondaryColor(Colors.grey.shade700),
             weight: FontWeightConstants.medium,
           ),
         ),
@@ -379,7 +379,7 @@ class _CounselorDetailScreenState extends State<CounselorDetailScreen>
           value,
           style: textStyleRobotoRegular(
             fontSize: FontConstants.font_13,
-            color: Colors.black87,
+            color: context.themed(Colors.black87, Colors.white),
           ),
         ),
       ],
@@ -636,7 +636,7 @@ class _CounselorDetailScreenState extends State<CounselorDetailScreen>
         ),
         centerTitle: true,
         //   backgroundColor: ,
-        iconTheme: IconThemeData(color: Colors.black),
+        iconTheme: IconThemeData(color: context.textPrimaryColor),
         //  actions: [IconButton(onPressed: () {}, icon: Icon(Icons.share))],
       ),
       body: NestedScrollView(
@@ -758,7 +758,7 @@ class _CounselorDetailScreenState extends State<CounselorDetailScreen>
                       }
                     },
                     text: "Consult now".tr,
-                    color: whiteColor,
+                    color: context.surfaceColor,
                     textcolor: primaryColor,
                     fsize: FontConstants.font_14,
                     weight: FontWeightConstants.medium,
@@ -961,7 +961,7 @@ class _CounselorDetailScreenState extends State<CounselorDetailScreen>
                                             duration: Duration(
                                               milliseconds: 200,
                                             ),
-                                            child: Icon(
+                                            child: FaIcon(
                                               isLiked
                                                   ? FontAwesomeIcons.solidHeart
                                                   : FontAwesomeIcons.heart,

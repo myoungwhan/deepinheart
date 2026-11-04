@@ -560,7 +560,7 @@ class _CustomerServiceScreenState extends State<CustomerServiceScreen> {
                             color:
                                 _selectedInquiryType != null
                                     ? primaryColor.withOpacity(0.3)
-                                    : borderColor,
+                                    : context.borderThemeColor(borderColor),
                             width: 1.5,
                           ),
                         ),

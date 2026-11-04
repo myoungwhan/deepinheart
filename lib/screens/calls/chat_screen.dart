@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:deepinheart/Controller/Model/settings_model.dart';
 import 'package:deepinheart/Controller/Viewmodel/setting_provider.dart';
 import 'package:deepinheart/Controller/Viewmodel/userviewmodel.dart';
@@ -12,6 +11,7 @@ import 'package:deepinheart/services/kst_date_time_service.dart';
 import 'package:deepinheart/services/session_duration_sync.dart';
 import 'package:deepinheart/services/consult_now_coin_ui.dart';
 import 'package:deepinheart/utils/coin_balance_helper.dart';
+import 'package:deepinheart/views/app_icons.dart';
 import 'package:deepinheart/views/colors.dart';
 import 'package:deepinheart/views/custom_text.dart';
 import 'package:deepinheart/views/font_constants.dart';
@@ -22,7 +22,6 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:deepinheart/screens/calls/models/chat_message.dart';
 import 'package:deepinheart/screens/calls/widgets/chat_ended_footer.dart';
@@ -1269,6 +1268,7 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
+  // ignore: unused_element
   Future<void> _callCoinUpdateApi() async {
     if (widget.appointmentId == null) {
       return;
@@ -1510,7 +1510,7 @@ class _ChatScreenState extends State<ChatScreen> {
           (context) => Container(
             padding: EdgeInsets.all(20.w),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: context.surfaceColor,
               borderRadius: BorderRadius.only(
                 topLeft: Radius.circular(20.r),
                 topRight: Radius.circular(20.r),
@@ -1524,7 +1524,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   width: 40.w,
                   height: 4.h,
                   decoration: BoxDecoration(
-                    color: Colors.grey[300],
+                    color: context.themed(Colors.grey[300]!, Colors.grey[600]!),
                     borderRadius: BorderRadius.circular(2.r),
                   ),
                 ),
@@ -1535,7 +1535,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   text: "Attachments",
                   fontSize: FontConstants.font_18,
                   weight: FontWeightConstants.semiBold,
-                  color: Colors.black87,
+                  color: context.themed(Colors.black87, Colors.white),
                 ),
                 SizedBox(height: 24.h),
 
@@ -1575,14 +1575,14 @@ class _ChatScreenState extends State<ChatScreen> {
                 SizedBox(height: 20.h),
 
                 // Cancel button
-                Divider(color: Colors.grey[200]),
+                Divider(color: context.borderThemeColor(Colors.grey[200]!)),
                 TextButton(
                   onPressed: () => Get.back(),
                   child: CustomText(
                     text: "Cancel",
                     fontSize: FontConstants.font_16,
                     weight: FontWeightConstants.medium,
-                    color: Colors.black54,
+                    color: context.textSecondaryColor(Colors.black54),
                   ),
                 ),
                 SizedBox(height: 10.h),
@@ -1613,7 +1613,7 @@ class _ChatScreenState extends State<ChatScreen> {
             text: label,
             fontSize: FontConstants.font_13,
             weight: FontWeightConstants.regular,
-            color: Colors.black87,
+            color: context.themed(Colors.black87, Colors.white),
           ),
         ],
       ),
@@ -1915,13 +1915,13 @@ class _ChatScreenState extends State<ChatScreen> {
               text: "End Chat?".tr,
               fontSize: FontConstants.font_18,
               weight: FontWeightConstants.bold,
-              color: Get.isDarkMode ? Colors.white : Colors.black87,
+              color: context.themed(Colors.black87, Colors.white),
             ),
             content: CustomText(
               text: "Are you sure you want to end this chat session?".tr,
               fontSize: FontConstants.font_14,
               weight: FontWeightConstants.regular,
-              color: Get.isDarkMode ? Colors.white : Colors.black54,
+              color: context.themed(Colors.black54, Colors.white),
             ),
             actions: [
               TextButton(
@@ -1930,7 +1930,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   text: "Cancel".tr,
                   fontSize: FontConstants.font_14,
                   weight: FontWeightConstants.medium,
-                  color: Colors.grey[600]!,
+                  color: context.textSecondaryColor(Colors.grey[600]!),
                 ),
               ),
               TextButton(
@@ -1970,7 +1970,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     text: "Insufficient Coins".tr,
                     fontSize: FontConstants.font_18,
                     weight: FontWeightConstants.bold,
-                    color: Colors.black87,
+                    color: context.themed(Colors.black87, Colors.white),
                   ),
                 ),
               ],
@@ -1981,7 +1981,7 @@ class _ChatScreenState extends State<ChatScreen> {
                       .tr,
               fontSize: FontConstants.font_14,
               weight: FontWeightConstants.regular,
-              color: Colors.black54,
+              color: context.textSecondaryColor(Colors.black54),
             ),
             actions: [
               TextButton(
@@ -1993,7 +1993,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   text: "Go Back".tr,
                   fontSize: FontConstants.font_14,
                   weight: FontWeightConstants.medium,
-                  color: Colors.grey[600]!,
+                  color: context.textSecondaryColor(Colors.grey[600]!),
                 ),
               ),
               TextButton(
@@ -2161,14 +2161,14 @@ class _ChatScreenState extends State<ChatScreen> {
                   text: "Your coins have run out. The chat will end now.".tr,
                   fontSize: FontConstants.font_14,
                   weight: FontWeightConstants.regular,
-                  color: Colors.black54,
+                  color: context.textSecondaryColor(Colors.black54),
                   align: TextAlign.center,
                 ),
                 UIHelper.verticalSpaceSm,
                 Container(
                   padding: EdgeInsets.all(12.w),
                   decoration: BoxDecoration(
-                    color: Colors.grey[100],
+                    color: context.surfaceAltColor(Colors.grey[100]!),
                     borderRadius: BorderRadius.circular(10.r),
                   ),
                   child: Row(
@@ -2178,13 +2178,13 @@ class _ChatScreenState extends State<ChatScreen> {
                         text: "Chat Duration:".tr,
                         fontSize: FontConstants.font_13,
                         weight: FontWeightConstants.medium,
-                        color: Colors.black54,
+                        color: context.textSecondaryColor(Colors.black54),
                       ),
                       CustomText(
                         text: _formatDuration(_chatDuration),
                         fontSize: FontConstants.font_13,
                         weight: FontWeightConstants.bold,
-                        color: Colors.black87,
+                        color: context.themed(Colors.black87, Colors.white),
                       ),
                     ],
                   ),
@@ -2193,7 +2193,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 Container(
                   padding: EdgeInsets.all(12.w),
                   decoration: BoxDecoration(
-                    color: Colors.grey[100],
+                    color: context.surfaceAltColor(Colors.grey[100]!),
                     borderRadius: BorderRadius.circular(10.r),
                   ),
                   child: Row(
@@ -2203,7 +2203,7 @@ class _ChatScreenState extends State<ChatScreen> {
                         text: "Coins Used:".tr,
                         fontSize: FontConstants.font_13,
                         weight: FontWeightConstants.medium,
-                        color: Colors.black54,
+                        color: context.textSecondaryColor(Colors.black54),
                       ),
                       CustomText(
                         text: "$_initialCoins",
@@ -2270,7 +2270,10 @@ class _ChatScreenState extends State<ChatScreen> {
         return false; // Prevent default back navigation
       },
       child: Scaffold(
-        backgroundColor: Color(0xFFF5F5F5),
+        backgroundColor: context.themed(
+          const Color(0xFFF5F5F5),
+          darkScaffoldColor,
+        ),
         appBar: _buildAppBar(),
         body:
             _isLoading
@@ -2340,15 +2343,11 @@ class _ChatScreenState extends State<ChatScreen> {
       onTap: () {
         _openTarotWebBrowser();
       },
-      child: Container(
-        width: 48.w,
-        height: 48.w,
-        decoration: BoxDecoration(
-          color: primaryColor,
-          shape: BoxShape.circle,
-          border: Border.all(color: Colors.white.withOpacity(0.2), width: 1),
-        ),
-        child: Icon(Icons.star, color: Colors.white, size: 24.w),
+      child: Image.asset(
+        AppIcons.digitalTarotPng,
+        width: 60.w,
+        height: 60.w,
+        fit: BoxFit.contain,
       ),
     );
   }
@@ -2409,7 +2408,7 @@ class _ChatScreenState extends State<ChatScreen> {
             child: Container(
               height: Get.height * 0.95,
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: context.surfaceColor,
                 borderRadius: BorderRadius.only(
                   topLeft: Radius.circular(20.r),
                   topRight: Radius.circular(20.r),
@@ -2431,13 +2430,16 @@ class _ChatScreenState extends State<ChatScreen> {
                       vertical: 12.h,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: context.surfaceColor,
                       borderRadius: BorderRadius.only(
                         topLeft: Radius.circular(20.r),
                         topRight: Radius.circular(20.r),
                       ),
                       border: Border(
-                        bottom: BorderSide(color: Colors.grey[200]!, width: 1),
+                        bottom: BorderSide(
+                          color: context.borderThemeColor(Colors.grey[200]!),
+                          width: 1,
+                        ),
                       ),
                     ),
                     child: Row(
@@ -2456,7 +2458,7 @@ class _ChatScreenState extends State<ChatScreen> {
                               text: "Tarot Reading".tr,
                               fontSize: FontConstants.font_16,
                               weight: FontWeightConstants.semiBold,
-                              color: Colors.black87,
+                              color: context.themed(Colors.black87, Colors.white),
                             ),
                           ],
                         ),
@@ -2467,12 +2469,12 @@ class _ChatScreenState extends State<ChatScreen> {
                           child: Container(
                             padding: EdgeInsets.all(8.w),
                             decoration: BoxDecoration(
-                              color: Colors.grey[100],
+                              color: context.surfaceAltColor(Colors.grey[100]!),
                               shape: BoxShape.circle,
                             ),
                             child: Icon(
                               Icons.close,
-                              color: Colors.black87,
+                              color: context.themed(Colors.black87, Colors.white),
                               size: 20.w,
                             ),
                           ),
@@ -2498,12 +2500,16 @@ class _ChatScreenState extends State<ChatScreen> {
 
   PreferredSizeWidget _buildAppBar() {
     return AppBar(
-      backgroundColor: Colors.white,
+      backgroundColor: context.surfaceColor,
       elevation: 1,
       shadowColor: Colors.grey.withOpacity(0.3),
       
       leading: IconButton(
-        icon: Icon(Icons.arrow_back, color: Colors.black87, size: 24.w),
+        icon: Icon(
+          Icons.arrow_back,
+          color: context.themed(Colors.black87, Colors.white),
+          size: 24.w,
+        ),
         onPressed: () async {
           if (_isInbox) {
             Get.back();
@@ -2531,7 +2537,7 @@ class _ChatScreenState extends State<ChatScreen> {
             text: widget.counselorName,
             fontSize: FontConstants.font_18,
             weight: FontWeightConstants.semiBold,
-            color: Colors.black87,
+            color: context.themed(Colors.black87, Colors.white),
           ),
           SizedBox(height: 4.h),
           if (_isInbox)
@@ -2561,7 +2567,11 @@ class _ChatScreenState extends State<ChatScreen> {
         // Show "End Chat" button for user side (consultation only)
         if (!_isCounselor && !_isInbox)
           IconButton(
-            icon: Icon(Icons.close, color: Colors.black87, size: 24.w),
+            icon: Icon(
+              Icons.close,
+              color: context.themed(Colors.black87, Colors.white),
+              size: 24.w,
+            ),
             tooltip: "End Chat".tr,
             onPressed: () async {
               // Check if counselor_status is pending - if so, silently navigate back
@@ -2618,7 +2628,7 @@ class _ChatScreenState extends State<ChatScreen> {
         ? Container(
           padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 12.h),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: context.surfaceColor,
             boxShadow: [
               BoxShadow(
                 color: Colors.grey.withOpacity(0.1),
@@ -2658,7 +2668,7 @@ class _ChatScreenState extends State<ChatScreen> {
     return Container(
           padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 12.h),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: context.surfaceColor,
             boxShadow: [
               BoxShadow(
                 color: Colors.grey.withOpacity(0.1),
@@ -2677,12 +2687,12 @@ class _ChatScreenState extends State<ChatScreen> {
                     width: 44.w,
                     height: 44.w,
                     decoration: BoxDecoration(
-                      color: Colors.grey[100],
+                      color: context.surfaceAltColor(Colors.grey[100]!),
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
                       Icons.attach_file,
-                      color: Colors.grey[600],
+                      color: context.textSecondaryColor(Colors.grey[600]!),
                       size: 22.w,
                     ),
                   ),
@@ -2693,7 +2703,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 Expanded(
                   child: Container(
                     decoration: BoxDecoration(
-                      color: Colors.grey[100],
+                      color: context.surfaceAltColor(Colors.grey[100]!),
                       borderRadius: BorderRadius.circular(7.w),
                     ),
                     child: TextField(

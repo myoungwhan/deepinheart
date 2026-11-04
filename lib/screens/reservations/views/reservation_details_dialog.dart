@@ -242,7 +242,7 @@ class _ReservationDetailsDialogState extends State<ReservationDetailsDialog> {
         constraints: BoxConstraints(maxHeight: Get.height * 0.9),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(20.r),
-          color: Colors.white,
+          color: context.surfaceColor,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -513,7 +513,7 @@ class _ReservationDetailsDialogState extends State<ReservationDetailsDialog> {
                 text: title,
                 fontSize: FontConstants.font_16,
                 weight: FontWeightConstants.bold,
-                color: Color(0xff1F2937),
+                color: context.themed(Color(0xff1F2937), Colors.white),
               ),
             ],
           ),
@@ -536,7 +536,7 @@ class _ReservationDetailsDialogState extends State<ReservationDetailsDialog> {
               text: label,
               fontSize: FontConstants.font_14,
               weight: FontWeightConstants.medium,
-              color: Color(0xff6B7280),
+              color: context.textSecondaryColor(Color(0xff6B7280)),
             ),
           ),
           Expanded(
@@ -544,7 +544,7 @@ class _ReservationDetailsDialogState extends State<ReservationDetailsDialog> {
               text: value,
               fontSize: FontConstants.font_14,
               weight: FontWeightConstants.regular,
-              color: Color(0xff1F2937),
+              color: context.themed(Color(0xff1F2937), Colors.white),
             ),
           ),
         ],
@@ -591,7 +591,10 @@ class _ReservationDetailsDialogState extends State<ReservationDetailsDialog> {
           child: ElevatedButton(
             onPressed: _canJoin ? () => _handleJoinConsultation(context) : null,
             style: ElevatedButton.styleFrom(
-              backgroundColor: _canJoin ? primaryColor : Colors.grey[300],
+              backgroundColor:
+                  _canJoin
+                      ? primaryColor
+                      : context.surfaceAltColor(Colors.grey[300]!),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12.r),
               ),

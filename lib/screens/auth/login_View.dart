@@ -1,33 +1,23 @@
-import 'dart:io';
-
 import 'package:deepinheart/screens/auth/register_screen.dart';
 import 'package:deepinheart/screens/auth/widget/custom_socialbuttons.dart';
-import 'package:deepinheart/screens/home/home_screen.dart';
+import 'package:deepinheart/screens/mypage/views/language_settings_dialog.dart';
 import 'package:deepinheart/views/custom_appbar.dart';
 import 'package:deepinheart/views/logo_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
-import 'package:intl_phone_field/countries.dart';
-import 'package:intl_phone_field/phone_number.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:deepinheart/Controller/Viewmodel/loading_provider.dart';
 import 'package:deepinheart/Controller/Viewmodel/userviewmodel.dart';
 import 'package:deepinheart/Controller/Viewmodel/setting_provider.dart';
-import 'package:deepinheart/Controller/firebasehelper.dart';
-import 'package:deepinheart/main.dart';
 import 'package:deepinheart/screens/auth/forgot_password_screen.dart';
 
-import 'package:deepinheart/views/app_icons.dart';
 import 'package:deepinheart/views/colors.dart';
 import 'package:deepinheart/views/custom_button.dart';
 import 'package:deepinheart/views/custom_text.dart';
-import 'package:deepinheart/views/custom_textfieldphone.dart';
 import 'package:deepinheart/views/custom_textfiled.dart';
-import 'package:deepinheart/views/custom_viewpager.dart';
 import 'package:deepinheart/views/font_constants.dart';
-import 'package:deepinheart/views/logo_view.dart';
 import 'package:deepinheart/views/text_styles.dart';
 import 'package:deepinheart/views/ui_helpers.dart';
 
@@ -52,7 +42,6 @@ class _SignInScreenState extends State<SignInScreen>
   bool _isChecked = true;
   bool isRegularUser = true;
   GlobalKey<FormState> formKey = GlobalKey<FormState>();
-  final _phoneFieldKey = GlobalKey<FormFieldState<PhoneNumber>>();
 
   String usermaneError = "";
   String passwordError = "";
@@ -187,7 +176,6 @@ class _SignInScreenState extends State<SignInScreen>
 
   @override
   Widget build(BuildContext context) {
-    final topPadding = MediaQuery.of(context).padding.top;
     return GestureDetector(
       onTap: () {
         UIHelper.hideKeyboard(context);
@@ -196,7 +184,26 @@ class _SignInScreenState extends State<SignInScreen>
         appBar: customAppBar(
           title: "Login".tr,
           leading: Container(width: 0.0),
-          action: [Container(width: 0.0)],
+          action: [
+            IconButton(
+              icon: Icon(
+                Icons.language,
+                color:
+                    Theme.of(context).brightness == Brightness.dark
+                        ? Colors.white
+                        : Colors.black,
+              ),
+              onPressed: () async {
+                await showDialog(
+                  context: context,
+                  builder: (_) => LanguageDialog(),
+                );
+                if (mounted) {
+                  setState(() {});
+                }
+              },
+            ),
+          ],
         ),
         body: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 21),
@@ -219,7 +226,7 @@ class _SignInScreenState extends State<SignInScreen>
                   Container(
                     height: 44.h,
                     decoration: BoxDecoration(
-                      color: Color(0xffEFF0F6),
+                      color: context.surfaceAltColor(Color(0xffEFF0F6)),
                       borderRadius: BorderRadius.circular(25),
                     ),
                     child: TabBar(
@@ -260,7 +267,9 @@ class _SignInScreenState extends State<SignInScreen>
                         fontSize: FontConstants.font_14,
                         weight: FontWeightConstants.medium,
                       ),
-                      unselectedLabelColor: lightGREY,
+                      unselectedLabelColor: context.textSecondaryColor(
+                        lightGREY,
+                      ),
                       unselectedLabelStyle: textStyleRobotoRegular(
                         fontSize: FontConstants.font_14,
                         weight: FontWeightConstants.medium,
@@ -338,7 +347,7 @@ class _SignInScreenState extends State<SignInScreen>
                             ? Icons.visibility
                             : Icons.visibility_off,
                         size: 20,
-                        color: Colors.black,
+                        color: context.textPrimaryColor,
                       ),
                     ),
                   ),
@@ -367,7 +376,7 @@ class _SignInScreenState extends State<SignInScreen>
                                         child: Icon(
                                           Icons.check,
                                           size: 15.0,
-                                          color: Colors.black,
+                                          color: context.textPrimaryColor,
                                         ),
                                       )
                                       : null,
@@ -456,11 +465,7 @@ class _SignInScreenState extends State<SignInScreen>
                   // Only show social login if at least one integration is enabled
                   Consumer<SettingProvider>(
                     builder: (context, settingProvider, child) {
-                      final hasAnySocialLogin =
-                          settingProvider.isKakaoIntegrationEnabled ||
-                          settingProvider.isAppleIntegrationEnabled;
-
-                      if (!hasAnySocialLogin) {
+                      if (!settingProvider.hasAnySocialLogin) {
                         return SizedBox.shrink();
                       }
 
@@ -488,12 +493,25 @@ Row orDivider(text) {
   return Row(
     mainAxisAlignment: MainAxisAlignment.center,
     children: [
-      Expanded(child: Divider(thickness: 1, color: Colors.black)),
+      Expanded(
+        child: Divider(
+          thickness: 1,
+          color: appIsDark ? darkBorderColor : Colors.black,
+        ),
+      ),
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8.0),
-        child: CustomText(text: text, color: Color(0xff6B7280)),
+        child: CustomText(
+          text: text,
+          color: appIsDark ? darkTextSecondaryColor : Color(0xff6B7280),
+        ),
       ),
-      Expanded(child: Divider(thickness: 1, color: Colors.black)),
+      Expanded(
+        child: Divider(
+          thickness: 1,
+          color: appIsDark ? darkBorderColor : Colors.black,
+        ),
+      ),
     ],
   );
 }

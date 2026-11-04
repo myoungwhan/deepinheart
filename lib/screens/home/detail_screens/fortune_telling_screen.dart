@@ -14,15 +14,13 @@ import 'package:deepinheart/screens/home/widget/section_promo_banners.dart';
 import 'package:deepinheart/screens/home/widget/freq_question_tile.dart';
 import 'package:deepinheart/screens/home/widget/sub_category_chip.dart';
 import 'package:deepinheart/screens/retings/widget/rating_tileview.dart';
-import 'package:deepinheart/services/translation_service.dart';
-import 'package:deepinheart/views/app_icons.dart';
+import 'package:deepinheart/views/colors.dart';
 import 'package:deepinheart/views/custom_appbar.dart';
 import 'package:deepinheart/views/custom_text.dart';
 import 'package:deepinheart/views/font_constants.dart';
 import 'package:deepinheart/views/ui_helpers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:flutter_svg/svg.dart';
 import 'package:get/get.dart';
 import 'package:provider/provider.dart';
 
@@ -223,7 +221,9 @@ class _FortuneTellingScreenState extends State<FortuneTellingScreen> {
                                           ? "Show Less".tr
                                           : "Show More".tr,
                                       style: TextStyle(
-                                        color: Colors.grey[600],
+                                        color: context.textSecondaryColor(
+                                          Colors.grey[600]!,
+                                        ),
                                         fontWeight: FontWeight.w500,
                                       ),
                                     ),
@@ -232,7 +232,9 @@ class _FortuneTellingScreenState extends State<FortuneTellingScreen> {
                                       _expanded
                                           ? Icons.keyboard_arrow_up
                                           : Icons.keyboard_arrow_down,
-                                      color: Colors.grey[600],
+                                      color: context.textSecondaryColor(
+                                        Colors.grey[600]!,
+                                      ),
                                     ),
                                   ],
                                 ),
@@ -321,7 +323,7 @@ class _FortuneTellingScreenState extends State<FortuneTellingScreen> {
         child: CustomText(
           text: "No reviews available yet".tr,
           fontSize: FontConstants.font_14,
-          color: Colors.grey.shade500,
+          color: context.textSecondaryColor(Colors.grey.shade500),
         ),
       ),
     );
@@ -334,7 +336,7 @@ class _FortuneTellingScreenState extends State<FortuneTellingScreen> {
         child: CustomText(
           text: "No FAQs available yet".tr,
           fontSize: FontConstants.font_14,
-          color: Colors.grey.shade500,
+          color: context.textSecondaryColor(Colors.grey.shade500),
         ),
       ),
     );
@@ -456,7 +458,7 @@ class _FortuneTellingScreenState extends State<FortuneTellingScreen> {
           Container(
             padding: EdgeInsets.all(20.w),
             decoration: BoxDecoration(
-              color: Colors.grey.shade100,
+              color: context.surfaceAltColor(Colors.grey.shade100),
               shape: BoxShape.circle,
             ),
             child: Icon(
@@ -473,7 +475,7 @@ class _FortuneTellingScreenState extends State<FortuneTellingScreen> {
             text: "No Counselors Available".tr,
             fontSize: FontConstants.font_18,
             weight: FontWeightConstants.semiBold,
-            color: Colors.grey.shade700,
+            color: context.themed(Colors.grey.shade700, Colors.white),
             align: TextAlign.center,
           ),
 
@@ -487,7 +489,7 @@ class _FortuneTellingScreenState extends State<FortuneTellingScreen> {
                 "Please check back later".tr,
             fontSize: FontConstants.font_14,
             weight: FontWeightConstants.regular,
-            color: Colors.grey.shade500,
+            color: context.textSecondaryColor(Colors.grey.shade500),
             align: TextAlign.center,
             maxlines: 3,
           ),
@@ -683,7 +685,7 @@ class _FortuneTellingScreenState extends State<FortuneTellingScreen> {
                   text: description,
                   fontSize: FontConstants.font_13,
                   weight: FontWeightConstants.regular,
-                  color: Colors.grey.shade600,
+                  color: context.textSecondaryColor(Colors.grey.shade600),
                   maxlines: 3,
                   height: 1.5,
                 ),

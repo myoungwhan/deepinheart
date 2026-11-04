@@ -92,7 +92,7 @@ class _ConversationScreenState extends State<ConversationScreen> {
                     required: false,
                     hint: "Search chat rooms".tr,
                     controller: _searchController,
-                    borderColor: borderColor,
+                    borderColor: context.borderThemeColor(borderColor),
                     onChanged: (data) {
                       setState(() {
                         _searchQuery = data;
@@ -168,7 +168,7 @@ class _ConversationScreenState extends State<ConversationScreen> {
             text: 'Failed to load conversations'.tr,
             fontSize: FontConstants.font_16,
             weight: FontWeightConstants.medium,
-            color: lightGREY,
+            color: context.textSecondaryColor(lightGREY),
           ),
           SizedBox(height: 8.h),
           GestureDetector(
@@ -196,21 +196,21 @@ class _ConversationScreenState extends State<ConversationScreen> {
             text: 'No conversations yet'.tr,
             fontSize: FontConstants.font_16,
             weight: FontWeightConstants.medium,
-            color: lightGREY,
+            color: context.textSecondaryColor(lightGREY),
           ),
           SizedBox(height: 8.h),
           CustomText(
             text: 'Your chat conversations will appear here'.tr,
             fontSize: FontConstants.font_14,
             weight: FontWeightConstants.regular,
-            color: lightGREY,
+            color: context.textSecondaryColor(lightGREY),
           ),
           SizedBox(height: 8.h),
           CustomText(
             text: 'You can message after your first booking together'.tr,
             fontSize: FontConstants.font_12,
             weight: FontWeightConstants.regular,
-            color: lightGREY,
+            color: context.textSecondaryColor(lightGREY),
           ),
         ],
       ),
@@ -233,9 +233,12 @@ class _ConversationScreenState extends State<ConversationScreen> {
         margin: EdgeInsets.only(bottom: 12.h),
         padding: EdgeInsets.all(16.w),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.surfaceColor,
           borderRadius: BorderRadius.circular(12.r),
-          border: Border.all(color: borderColor, width: 1),
+          border: Border.all(
+            color: context.borderThemeColor(borderColor),
+            width: 1,
+          ),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withOpacity(0.05),
@@ -265,7 +268,7 @@ class _ConversationScreenState extends State<ConversationScreen> {
                               ? greenColor
                               : greyColor,
                       shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 2),
+                      border: Border.all(color: context.surfaceColor, width: 2),
                     ),
                   ),
                 ),
@@ -285,14 +288,17 @@ class _ConversationScreenState extends State<ConversationScreen> {
                           text: partnerName,
                           fontSize: FontConstants.font_16,
                           weight: FontWeightConstants.semiBold,
-                          color: Color(0xFF111726),
+                          color: context.themed(
+                            Color(0xFF111726),
+                            Colors.white,
+                          ),
                         ),
                       ),
                       CustomText(
                         text: conversation.formattedTime,
                         fontSize: FontConstants.font_12,
                         weight: FontWeightConstants.regular,
-                        color: lightGREY,
+                        color: context.textSecondaryColor(lightGREY),
                       ),
                     ],
                   ),
@@ -310,8 +316,11 @@ class _ConversationScreenState extends State<ConversationScreen> {
                                     : FontWeight.w400,
                             color:
                                 conversation.hasUnread
-                                    ? Color(0xFF111726)
-                                    : lightGREY,
+                                    ? context.themed(
+                                      Color(0xFF111726),
+                                      Colors.white,
+                                    )
+                                    : context.textSecondaryColor(lightGREY),
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -426,14 +435,14 @@ class _ConversationScreenState extends State<ConversationScreen> {
             text: 'No conversations found'.tr,
             fontSize: FontConstants.font_16,
             weight: FontWeightConstants.medium,
-            color: lightGREY,
+            color: context.textSecondaryColor(lightGREY),
           ),
           SizedBox(height: 8.h),
           CustomText(
             text: 'Try searching with a different keyword'.tr,
             fontSize: FontConstants.font_14,
             weight: FontWeightConstants.regular,
-            color: lightGREY,
+            color: context.textSecondaryColor(lightGREY),
           ),
         ],
       ),

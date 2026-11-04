@@ -43,7 +43,7 @@ class _CustomFilterSheetState extends State<CustomFilterSheet> {
               text: "Consultation Filter".tr,
               fontSize: 18,
               weight: FontWeight.w600,
-              color: Colors.black,
+              color: context.textPrimaryColor,
             ),
 
             const SizedBox(height: 16),
@@ -51,7 +51,7 @@ class _CustomFilterSheetState extends State<CustomFilterSheet> {
               text: "Consultation Type".tr,
               fontSize: 16,
               weight: FontWeight.w500,
-              color: Colors.black,
+              color: context.textPrimaryColor,
             ),
 
             Wrap(
@@ -63,12 +63,17 @@ class _CustomFilterSheetState extends State<CustomFilterSheet> {
                         text: t.key,
                         fontSize: 14,
                         weight: FontWeight.w400,
-                        color: t.selected ? Colors.white : Colors.black,
+                        color:
+                            t.selected
+                                ? Colors.white
+                                : context.textPrimaryColor,
                       ),
                       selected: t.selected,
                       onSelected: (v) => setState(() => t.selected = v),
                       selectedColor: primaryColor,
-                      backgroundColor: Colors.grey[200],
+                      backgroundColor: context.surfaceAltColor(
+                        Colors.grey[200]!,
+                      ),
                       checkmarkColor: whiteColor,
                     );
                   }).toList(),
@@ -79,7 +84,7 @@ class _CustomFilterSheetState extends State<CustomFilterSheet> {
               text: "Consultation Period".tr,
               fontSize: 16,
               weight: FontWeight.w500,
-              color: Colors.black,
+              color: context.textPrimaryColor,
             ),
             UIHelper.verticalSpaceSm,
             Builder(
@@ -108,7 +113,10 @@ class _CustomFilterSheetState extends State<CustomFilterSheet> {
                       contentPadding: EdgeInsets.zero,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10),
-                        side: BorderSide(width: 0.3),
+                        side: BorderSide(
+                          width: 0.3,
+                          color: context.themed(Colors.black, Colors.white38),
+                        ),
                       ),
                       groupValue: _current.period,
                       onChanged: (v) => setState(() => _current.period = v!),
@@ -116,7 +124,7 @@ class _CustomFilterSheetState extends State<CustomFilterSheet> {
                         text: opt.tr,
                         fontSize: 14,
                         weight: FontWeight.w400,
-                        color: Colors.black,
+                        color: context.textPrimaryColor,
                       ),
                     );
                   },
@@ -129,7 +137,7 @@ class _CustomFilterSheetState extends State<CustomFilterSheet> {
               text: "Sort Order".tr,
               fontSize: 16,
               weight: FontWeight.w500,
-              color: Colors.black,
+              color: context.textPrimaryColor,
             ),
             UIHelper.verticalSpaceSm,
 
@@ -153,7 +161,10 @@ class _CustomFilterSheetState extends State<CustomFilterSheet> {
                       contentPadding: EdgeInsets.zero,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10),
-                        side: BorderSide(width: 0.3),
+                        side: BorderSide(
+                          width: 0.3,
+                          color: context.themed(Colors.black, Colors.white38),
+                        ),
                       ),
                       groupValue: _current.sortOrder,
                       onChanged: (v) => setState(() => _current.sortOrder = v!),
@@ -161,7 +172,7 @@ class _CustomFilterSheetState extends State<CustomFilterSheet> {
                         text: opt.tr,
                         fontSize: 14,
                         weight: FontWeight.w400,
-                        color: Colors.black,
+                        color: context.textPrimaryColor,
                       ),
                     );
                   },
@@ -182,13 +193,15 @@ class _CustomFilterSheetState extends State<CustomFilterSheet> {
                     },
                     style: OutlinedButton.styleFrom(
                       padding: EdgeInsets.symmetric(vertical: 12),
-                      side: BorderSide(color: Colors.grey[400]!),
+                      side: BorderSide(
+                        color: context.borderThemeColor(Colors.grey[400]!),
+                      ),
                     ),
                     child: CustomText(
                       text: "Clear Filters".tr,
                       fontSize: 14,
                       weight: FontWeight.w500,
-                      color: Colors.grey[700],
+                      color: context.textSecondaryColor(Colors.grey[700]!),
                     ),
                   ),
                 ),

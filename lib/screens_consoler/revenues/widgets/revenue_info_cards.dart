@@ -75,9 +75,9 @@ class _InfoCard extends StatelessWidget {
       width: double.infinity,
       padding: EdgeInsets.all(17.w),
       decoration: ShapeDecoration(
-        color: Colors.white,
+        color: context.surfaceColor,
         shape: RoundedRectangleBorder(
-          side: BorderSide(color: borderColor),
+          side: BorderSide(color: context.borderThemeColor()),
           borderRadius: BorderRadius.circular(16.r),
         ),
         shadows: [
@@ -97,7 +97,7 @@ class _InfoCard extends StatelessWidget {
                 Icon(
                   Icons.info_outline,
                   size: 20.sp,
-                  color: const Color(0xFF111726),
+                  color: context.themed(const Color(0xFF111726), Colors.white),
                 ),
                 SizedBox(width: 8.w),
               ],
@@ -105,7 +105,7 @@ class _InfoCard extends StatelessWidget {
                 text: title,
                 fontSize: FontConstants.font_18,
                 weight: FontWeightConstants.semiBold,
-                color: const Color(0xFF111726),
+                color: context.themed(const Color(0xFF111726), Colors.white),
               ),
             ],
           ),
@@ -131,14 +131,14 @@ class _InfoRow extends StatelessWidget {
           child: CustomText(
             text: text,
             fontSize: FontConstants.font_14,
-            color: const Color(0xFF4A5462),
+            color: context.textSecondaryColor(const Color(0xFF4A5462)),
           ),
         ),
         CustomText(
           text: value,
           fontSize: FontConstants.font_14,
           weight: FontWeightConstants.medium,
-          color: const Color(0xFF111726),
+          color: context.themed(const Color(0xFF111726), Colors.white),
         ),
       ],
     );
@@ -173,7 +173,7 @@ class _GuideRow extends StatelessWidget {
             child: CustomText(
               text: text,
               fontSize: FontConstants.font_14,
-              color: const Color(0xFF4A5462),
+              color: context.textSecondaryColor(const Color(0xFF4A5462)),
             ),
           ),
         ],

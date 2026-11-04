@@ -55,9 +55,11 @@ class RevenueWithdrawSection extends StatelessWidget {
       width: double.infinity,
       padding: EdgeInsets.all(17.w),
       decoration: ShapeDecoration(
-        color: Colors.white,
+        color: context.surfaceColor,
         shape: RoundedRectangleBorder(
-          side: const BorderSide(color: Color(0xFFE4E7EB)),
+          side: BorderSide(
+            color: context.borderThemeColor(const Color(0xFFE4E7EB)),
+          ),
           borderRadius: BorderRadius.circular(16.r),
         ),
         shadows: [
@@ -75,14 +77,17 @@ class RevenueWithdrawSection extends StatelessWidget {
             text: 'Withdraw Coins'.tr,
             fontSize: FontConstants.font_18,
             weight: FontWeightConstants.semiBold,
-            color: const Color(0xFF111726),
+            color: context.themed(const Color(0xFF111726), Colors.white),
           ),
           SizedBox(height: 16.h),
           Container(
             width: double.infinity,
             padding: EdgeInsets.all(16.w),
             decoration: BoxDecoration(
-              color: const Color(0xFFEFF6FF),
+              color: context.themed(
+                const Color(0xFFEFF6FF),
+                darkSurfaceAltColor,
+              ),
               borderRadius: BorderRadius.circular(16.r),
             ),
             child: Column(
@@ -95,7 +100,10 @@ class RevenueWithdrawSection extends StatelessWidget {
                       text: 'Withdrawable Coins'.tr,
                       fontSize: FontConstants.font_14,
                       weight: FontWeightConstants.medium,
-                      color: const Color(0xFF374050),
+                      color: context.themed(
+                        const Color(0xFF374050),
+                        Colors.white,
+                      ),
                     ),
                     CustomText(
                       text: RevenueFormatters.formatCoins(withdrawableCoins),
@@ -110,7 +118,7 @@ class RevenueWithdrawSection extends StatelessWidget {
                   text:
                       '≈ ${RevenueFormatters.formatKrw(withdrawableKrw)} ${'(before fees)'.tr}',
                   fontSize: FontConstants.font_14,
-                  color: const Color(0xFF4A5462),
+                  color: context.textSecondaryColor(const Color(0xFF4A5462)),
                 ),
                 if (lockedCoins > 0) ...[
                   UIHelper.verticalSpaceSm,
@@ -137,7 +145,7 @@ class RevenueWithdrawSection extends StatelessWidget {
               padding: const EdgeInsets.all(15.0),
               child: CustomText(
                 text: 'Coins'.tr,
-                color: const Color(0xff6B7280),
+                color: context.textSecondaryColor(const Color(0xff6B7280)),
               ),
             ),
             onChanged: (_) => onAmountChanged(),
@@ -156,7 +164,7 @@ class RevenueWithdrawSection extends StatelessWidget {
             width: double.infinity,
             padding: EdgeInsets.all(16.w),
             decoration: BoxDecoration(
-              color: const Color(0xFFF9FAFB),
+              color: context.surfaceAltColor(const Color(0xFFF9FAFB)),
               borderRadius: BorderRadius.circular(16.r),
             ),
             child: Column(
@@ -172,7 +180,7 @@ class RevenueWithdrawSection extends StatelessWidget {
                   value: '-${RevenueFormatters.formatKrw(feeAmount)}',
                   valueColor: const Color(0xFFDB2525),
                 ),
-                Divider(color: borderColor),
+                Divider(color: context.borderThemeColor()),
                 SizedBox(height: 8.h),
                 _AmountRow(
                   label: 'Net Amount'.tr,
@@ -190,17 +198,17 @@ class RevenueWithdrawSection extends StatelessWidget {
             text: 'Withdrawal Account'.tr,
             fontSize: FontConstants.font_14,
             weight: FontWeightConstants.medium,
-            color: const Color(0xFF374050),
+            color: context.themed(const Color(0xFF374050), Colors.white),
           ),
           SizedBox(height: 8.h),
           Container(
             width: double.infinity,
             padding: EdgeInsets.all(12.w),
             decoration: BoxDecoration(
-              color: const Color(0xFFF9FAFA),
+              color: context.surfaceAltColor(const Color(0xFFF9FAFA)),
               borderRadius: BorderRadius.circular(16.r),
             ),
-            child: _buildBankAccountContent(),
+            child: _buildBankAccountContent(context),
           ),
           SizedBox(height: 16.h),
           SizedBox(
@@ -229,7 +237,7 @@ class RevenueWithdrawSection extends StatelessWidget {
     );
   }
 
-  Widget _buildBankAccountContent() {
+  Widget _buildBankAccountContent(BuildContext context) {
     if (isLoadingBankAccount) {
       return Center(
         child: Padding(
@@ -253,12 +261,12 @@ class RevenueWithdrawSection extends StatelessWidget {
           CustomText(
             text: bankAccount!.displayText,
             fontSize: FontConstants.font_14,
-            color: const Color(0xFF111726),
+            color: context.themed(const Color(0xFF111726), Colors.white),
           ),
           CustomText(
             text: bankAccount!.holderName,
             fontSize: FontConstants.font_14,
-            color: const Color(0xFF4A5462),
+            color: context.textSecondaryColor(const Color(0xFF4A5462)),
           ),
           SizedBox(height: 4.h),
           GestureDetector(
@@ -279,7 +287,7 @@ class RevenueWithdrawSection extends StatelessWidget {
         CustomText(
           text: 'No bank account added'.tr,
           fontSize: FontConstants.font_14,
-          color: const Color(0xFF6B7280),
+          color: context.textSecondaryColor(const Color(0xFF6B7280)),
         ),
         SizedBox(height: 4.h),
         GestureDetector(
@@ -322,13 +330,13 @@ class _AmountRow extends StatelessWidget {
           text: label,
           fontSize: FontConstants.font_14,
           weight: labelWeight ?? FontWeightConstants.regular,
-          color: const Color(0xFF4A5462),
+          color: context.textSecondaryColor(const Color(0xFF4A5462)),
         ),
         CustomText(
           text: value,
           fontSize: valueSize ?? FontConstants.font_14,
           weight: valueWeight ?? FontWeightConstants.medium,
-          color: valueColor ?? Colors.black,
+          color: valueColor ?? context.textPrimaryColor,
         ),
       ],
     );

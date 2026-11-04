@@ -1,14 +1,12 @@
-import 'package:deepinheart/Controller/Viewmodel/userviewmodel.dart';
 import 'package:deepinheart/screens/home/home_screen.dart';
 import 'package:deepinheart/screens/mypage/my_page_screen.dart';
 import 'package:deepinheart/screens/reservations/reservation_screen.dart';
 import 'package:deepinheart/screens_consoler/chat/conversation_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:get/get.dart';
-import 'package:provider/provider.dart';
 
+import 'package:deepinheart/views/app_icons.dart';
 import 'package:deepinheart/views/colors.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -81,10 +79,10 @@ class _CustomBottomNavState extends State<CustomBottomNav> {
             },
             type: BottomNavigationBarType.fixed,
             selectedItemColor: primaryColor,
-            unselectedItemColor: Colors.grey[600],
+            unselectedItemColor: context.textSecondaryColor(Colors.grey[600]!),
             showUnselectedLabels: true,
             elevation: 0,
-            backgroundColor: Colors.white,
+            backgroundColor: context.surfaceColor,
             selectedLabelStyle: const TextStyle(fontSize: 12),
             unselectedLabelStyle: const TextStyle(fontSize: 12),
             items: [
@@ -99,10 +97,10 @@ class _CustomBottomNavState extends State<CustomBottomNav> {
                             : Colors.transparent,
                   ),
                   child: Image.asset(
-                    'images/nav/home.png',
+                    AppIcons.navHome,
                     width: 24.w,
                     color:
-                        _currentIndex == 0 ? primaryColor : Color(0xff6B7280),
+                        _currentIndex == 0 ? primaryColor : context.textSecondaryColor(),
                   ),
                 ),
                 label: 'Home'.tr,
@@ -118,10 +116,10 @@ class _CustomBottomNavState extends State<CustomBottomNav> {
                             : Colors.transparent,
                   ),
                   child: Image.asset(
-                    'images/nav/booking.png',
+                    AppIcons.navBooking,
                     width: 24.w,
                     color:
-                        _currentIndex == 1 ? primaryColor : Color(0xff6B7280),
+                        _currentIndex == 1 ? primaryColor : context.textSecondaryColor(),
                   ),
                 ),
                 label: 'Booking'.tr,
@@ -136,10 +134,11 @@ class _CustomBottomNavState extends State<CustomBottomNav> {
                             ? primaryColor.withOpacity(0.2)
                             : Colors.transparent,
                   ),
-                  child: Consumer<UserViewModel>(
-                    builder: (context, provider, child) {
-                      return Icon(FontAwesomeIcons.message, size: 24.w);
-                    },
+                  child: Image.asset(
+                    AppIcons.navChat,
+                    width: 24.w,
+                    color:
+                        _currentIndex == 2 ? primaryColor : context.textSecondaryColor(),
                   ),
                 ),
                 label: 'Chat'.tr,
@@ -155,10 +154,10 @@ class _CustomBottomNavState extends State<CustomBottomNav> {
                             : Colors.transparent,
                   ),
                   child: Image.asset(
-                    'images/nav/my.png',
+                    AppIcons.navProfile,
                     width: 24.w,
                     color:
-                        _currentIndex == 3 ? primaryColor : Color(0xff6B7280),
+                        _currentIndex == 3 ? primaryColor : context.textSecondaryColor(),
                   ),
                 ),
                 label: 'Me'.tr,

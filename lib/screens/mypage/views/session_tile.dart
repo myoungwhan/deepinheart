@@ -1,4 +1,5 @@
 import 'package:deepinheart/main.dart';
+import 'package:deepinheart/views/colors.dart';
 import 'package:flutter/material.dart';
 import 'package:deepinheart/views/custom_text.dart';
 import 'package:deepinheart/views/font_constants.dart';
@@ -134,7 +135,7 @@ class SessionTile extends StatelessWidget {
                     text: date,
                     fontSize: FontConstants.font_14,
                     weight: FontWeightConstants.regular,
-                    color: const Color(0xFF6A7280),
+                    color: context.textSecondaryColor(const Color(0xFF6A7280)),
                   ),
                   UIHelper.verticalSpaceSm5,
                   CustomText(
@@ -157,7 +158,7 @@ class SessionTile extends StatelessWidget {
                 text: description,
                 fontSize: FontConstants.font_14,
                 weight: FontWeightConstants.regular,
-                color: const Color(0xFF4A5462),
+                color: context.textSecondaryColor(const Color(0xFF4A5462)),
               ),
         ],
       ),

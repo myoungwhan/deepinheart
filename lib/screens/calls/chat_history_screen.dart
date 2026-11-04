@@ -115,13 +115,20 @@ class _ChatHistoryScreenState extends State<ChatHistoryScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F5),
+      backgroundColor: context.themed(
+        const Color(0xFFF5F5F5),
+        darkScaffoldColor,
+      ),
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: context.surfaceColor,
         elevation: 1,
         shadowColor: Colors.grey.withOpacity(0.3),
         leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: Colors.black87, size: 24.w),
+          icon: Icon(
+            Icons.arrow_back,
+            color: context.themed(Colors.black87, Colors.white),
+            size: 24.w,
+          ),
           onPressed: () => Get.back(),
         ),
         centerTitle: true,
@@ -131,14 +138,14 @@ class _ChatHistoryScreenState extends State<ChatHistoryScreen> {
               text: widget.counselorName,
               fontSize: FontConstants.font_18,
               weight: FontWeightConstants.semiBold,
-              color: Colors.black87,
+              color: context.themed(Colors.black87, Colors.white),
             ),
             SizedBox(height: 4.h),
             CustomText(
               text: 'Chat History'.tr,
               fontSize: FontConstants.font_13,
               weight: FontWeightConstants.regular,
-              color: Colors.blue.shade700,
+              color: context.themed(Colors.blue.shade700, Colors.blue.shade200),
             ),
           ],
         ),

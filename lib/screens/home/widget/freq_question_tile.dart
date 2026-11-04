@@ -68,9 +68,9 @@ class _FreqQuestionTileState extends State<FreqQuestionTile> {
       width: Get.width,
       margin: EdgeInsets.only(bottom: 8.h),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.surfaceColor,
         borderRadius: BorderRadius.circular(12.r),
-        border: Border.all(color: Colors.grey.shade200),
+        border: Border.all(color: context.borderThemeColor(Colors.grey.shade200)),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.04),
@@ -116,7 +116,7 @@ class _FreqQuestionTileState extends State<FreqQuestionTile> {
                   text: _displayAnswer,
                   weight: FontWeightConstants.regular,
                   fontSize: FontConstants.font_13,
-                  color: lightGREY,
+                  color: context.textSecondaryColor(lightGREY),
                   height: 1.5,
                 ),
               ],

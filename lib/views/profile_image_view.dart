@@ -53,9 +53,9 @@ class _ProfileImageViewState extends State<ProfileImageView> {
               width: 25,
               height: 25,
               decoration: BoxDecoration(
-                border: Border.all(),
+                border: Border.all(color: context.textPrimaryColor),
                 shape: BoxShape.circle,
-                color: whiteColor,
+                color: context.themed(whiteColor, darkSurfaceColor),
               ),
               child: IconButton(
                 padding: EdgeInsets.all(3),

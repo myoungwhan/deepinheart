@@ -9,6 +9,7 @@ import 'package:deepinheart/Controller/Viewmodel/userviewmodel.dart';
 import 'package:deepinheart/screens/calls/widgets/coin_balance_widget.dart';
 import 'package:deepinheart/services/agora_token_generator_service.dart'; // 🧪 Token Generator (remove for production)
 import 'package:deepinheart/services/agora_webhook_service.dart';
+import 'package:deepinheart/views/app_icons.dart';
 import 'package:deepinheart/views/colors.dart';
 import 'package:deepinheart/views/custom_text.dart';
 import 'package:deepinheart/views/font_constants.dart';
@@ -53,6 +54,7 @@ const String TEST_AGORA_TOKEN =
 
 // ============================================
 
+// ignore: must_be_immutable
 class VideoCallScreen extends StatefulWidget {
   final String counslername;
   String channelName;
@@ -419,6 +421,7 @@ class _VideoCallScreenState extends State<VideoCallScreen>
     } catch (e) {
       debugPrint('❌ Error fetching appointment type: $e');
     }
+    return null;
   }
 
   // Fetch or Generate Agora token
@@ -581,10 +584,8 @@ class _VideoCallScreenState extends State<VideoCallScreen>
         context,
         listen: false,
       );
-      var settings = settingProvider.settings;
-
-      final agoraAppId = settings!.agoraAppId;
-      final agoraAppCertificate = settings.agoraAppCertificate;
+      // Throws (caught below) when settings are not loaded yet.
+      settingProvider.settings!;
 
       // _agoraToken = AgoraTokenGeneratorService.generateRtcToken(
       //   appId: agoraAppId,
@@ -1427,6 +1428,7 @@ class _VideoCallScreenState extends State<VideoCallScreen>
   }
 
   // Call coin update API in background
+  // ignore: unused_element
   Future<void> _callCoinUpdateApi() async {
     if (widget.appointmentId == null) {
       return;
@@ -2047,7 +2049,7 @@ class _VideoCallScreenState extends State<VideoCallScreen>
     if (appointmentData == null) {
       return;
     }
-    if (appointmentData['counselor_status']?.toString()?.toLowerCase() ==
+    if (appointmentData['counselor_status']?.toString().toLowerCase() ==
         'pending') {
       Navigator.of(context).pop();
       debugPrint('❌ Counselor is pending');
@@ -2141,6 +2143,7 @@ class _VideoCallScreenState extends State<VideoCallScreen>
   }
 
   // Debug overlay showing video status
+  // ignore: unused_element
   Widget _buildDebugOverlay() {
     return Positioned(
       top: 80.h,
@@ -2503,13 +2506,13 @@ class _VideoCallScreenState extends State<VideoCallScreen>
               text: "End Call?".tr,
               fontSize: FontConstants.font_18,
               weight: FontWeightConstants.bold,
-              color: Colors.black87,
+              color: context.themed(Colors.black87, Colors.white),
             ),
             content: CustomText(
               text: "Are you sure you want to end this call?".tr,
               fontSize: FontConstants.font_14,
               weight: FontWeightConstants.regular,
-              color: Colors.black54,
+              color: context.textSecondaryColor(Colors.black54),
             ),
             actions: [
               TextButton(
@@ -2518,7 +2521,7 @@ class _VideoCallScreenState extends State<VideoCallScreen>
                   text: "Cancel".tr,
                   fontSize: FontConstants.font_14,
                   weight: FontWeightConstants.medium,
-                  color: Colors.grey[600]!,
+                  color: context.textSecondaryColor(Colors.grey[600]!),
                 ),
               ),
               TextButton(
@@ -2557,7 +2560,7 @@ class _VideoCallScreenState extends State<VideoCallScreen>
                     text: "Insufficient Coins".tr,
                     fontSize: FontConstants.font_18,
                     weight: FontWeightConstants.bold,
-                    color: Colors.black87,
+                    color: context.themed(Colors.black87, Colors.white),
                   ),
                 ),
               ],
@@ -2568,7 +2571,7 @@ class _VideoCallScreenState extends State<VideoCallScreen>
                       .tr,
               fontSize: FontConstants.font_14,
               weight: FontWeightConstants.regular,
-              color: Colors.black54,
+              color: context.textSecondaryColor(Colors.black54),
             ),
             actions: [
               TextButton(
@@ -2580,7 +2583,7 @@ class _VideoCallScreenState extends State<VideoCallScreen>
                   text: "Go Back".tr,
                   fontSize: FontConstants.font_14,
                   weight: FontWeightConstants.medium,
-                  color: Colors.grey[600]!,
+                  color: context.textSecondaryColor(Colors.grey[600]!),
                 ),
               ),
               TextButton(
@@ -2817,15 +2820,11 @@ Widget buildSettingsButton(BuildContext context, bool _isCounselor) {
     onTap: () {
       _openTarotWebBrowser(context, _isCounselor);
     },
-    child: Container(
-      width: 48.w,
-      height: 48.w,
-      decoration: BoxDecoration(
-        color: primaryColor,
-        shape: BoxShape.circle,
-        border: Border.all(color: Colors.white.withOpacity(0.2), width: 1),
-      ),
-      child: Icon(Icons.star, color: Colors.white, size: 24.w),
+    child: Image.asset(
+      AppIcons.digitalTarotPng,
+      width: 60.w,
+      height: 60.w,
+      fit: BoxFit.contain,
     ),
   );
 }
@@ -2887,7 +2886,7 @@ void _openTarotWebBrowser(BuildContext context, bool _isCounselor) {
           child: Container(
             height: Get.height * 0.95,
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: context.surfaceColor,
               borderRadius: BorderRadius.only(
                 topLeft: Radius.circular(20.r),
                 topRight: Radius.circular(20.r),
@@ -2909,13 +2908,16 @@ void _openTarotWebBrowser(BuildContext context, bool _isCounselor) {
                     vertical: 12.h,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: context.surfaceColor,
                     borderRadius: BorderRadius.only(
                       topLeft: Radius.circular(20.r),
                       topRight: Radius.circular(20.r),
                     ),
                     border: Border(
-                      bottom: BorderSide(color: Colors.grey[200]!, width: 1),
+                      bottom: BorderSide(
+                        color: context.borderThemeColor(Colors.grey[200]!),
+                        width: 1,
+                      ),
                     ),
                   ),
                   child: Row(
@@ -2934,7 +2936,7 @@ void _openTarotWebBrowser(BuildContext context, bool _isCounselor) {
                             text: "Tarot Reading".tr,
                             fontSize: FontConstants.font_16,
                             weight: FontWeightConstants.semiBold,
-                            color: Colors.black87,
+                            color: context.themed(Colors.black87, Colors.white),
                           ),
                         ],
                       ),
@@ -2945,12 +2947,12 @@ void _openTarotWebBrowser(BuildContext context, bool _isCounselor) {
                         child: Container(
                           padding: EdgeInsets.all(8.w),
                           decoration: BoxDecoration(
-                            color: Colors.grey[100],
+                            color: context.surfaceAltColor(Colors.grey[100]!),
                             shape: BoxShape.circle,
                           ),
                           child: Icon(
                             Icons.close,
-                            color: Colors.black87,
+                            color: context.themed(Colors.black87, Colors.white),
                             size: 20.w,
                           ),
                         ),

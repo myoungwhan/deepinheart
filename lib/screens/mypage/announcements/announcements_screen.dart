@@ -156,10 +156,11 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
       child: Container(
         margin: EdgeInsets.only(bottom: 12.h),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.surfaceColor,
           borderRadius: BorderRadius.circular(12.r),
           border: Border.all(
-            color: isTopFixed ? primaryColor : borderColor,
+            color:
+                isTopFixed ? primaryColor : context.borderThemeColor(borderColor),
             width: isTopFixed ? 2 : 1,
           ),
           boxShadow: [
@@ -209,7 +210,10 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
                       text: announcement.title,
                       fontSize: FontConstants.font_16,
                       weight: FontWeightConstants.bold,
-                      color: const Color(0xFF111726),
+                      color: context.themed(
+                        const Color(0xFF111726),
+                        Colors.white,
+                      ),
                       maxlines: 2,
                     ),
                   ),
@@ -220,13 +224,13 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
                         vertical: 4.h,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.grey.shade300,
+                        color: context.surfaceAltColor(Colors.grey.shade300),
                         borderRadius: BorderRadius.circular(4.r),
                       ),
                       child: CustomText(
                         text: announcement.statusLabel,
                         fontSize: FontConstants.font_10,
-                        color: Colors.grey.shade700,
+                        color: context.textSecondaryColor(Colors.grey.shade700),
                       ),
                     ),
                 ],
@@ -243,7 +247,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
                   CustomText(
                     text: _stripHtmlTags(announcement.content),
                     fontSize: FontConstants.font_14,
-                    color: const Color(0xFF374151),
+                    color: context.textSecondaryColor(const Color(0xFF374151)),
                     maxlines: 3,
                     height: 1.5,
                   ),
@@ -387,7 +391,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
                         width: double.infinity,
                         padding: EdgeInsets.all(12.w),
                         decoration: BoxDecoration(
-                          color: Colors.grey.shade50,
+                          color: context.surfaceAltColor(Colors.grey.shade50),
                           borderRadius: BorderRadius.circular(8.r),
                         ),
                         child: _buildHtmlContent(announcement.content),
@@ -436,7 +440,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
           margin: Margins.zero,
           padding: HtmlPaddings.zero,
           fontSize: FontSize(FontConstants.font_14),
-          color: const Color(0xFF374151),
+          color: context.themed(const Color(0xFF374151), Colors.white),
         ),
         "p": Style(
           margin: Margins.only(bottom: 8),

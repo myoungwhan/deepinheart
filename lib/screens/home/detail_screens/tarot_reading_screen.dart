@@ -1,20 +1,17 @@
 import 'package:blurrycontainer/blurrycontainer.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:deepinheart/Controller/Model/counselor_model.dart';
-import 'package:deepinheart/Controller/Model/custom_banner_model.dart';
 import 'package:deepinheart/Controller/Model/faq_and_reviews_model.dart';
 import 'package:deepinheart/Controller/Model/freq_question_model.dart';
-import 'package:deepinheart/Controller/Model/service_category_model.dart';
 import 'package:deepinheart/Controller/Model/texnomy_model.dart';
 import 'package:deepinheart/Controller/Viewmodel/service_provider.dart';
 import 'package:deepinheart/Controller/Viewmodel/userviewmodel.dart';
-import 'package:deepinheart/Views/colors.dart';
+import 'package:deepinheart/views/colors.dart';
 import 'package:deepinheart/screens/home/widget/advertisement_popup_dialog.dart';
 import 'package:deepinheart/screens/home/widget/advoisor_tile.dart';
 import 'package:deepinheart/screens/home/widget/custom_titlewithbutton.dart';
 import 'package:deepinheart/screens/home/widget/section_promo_banners.dart';
 import 'package:deepinheart/screens/home/widget/freq_question_tile.dart';
-import 'package:deepinheart/screens/home/widget/popular_laber_view.dart';
 import 'package:deepinheart/screens/retings/widget/rating_tileview.dart';
 import 'package:deepinheart/views/custom_appbar.dart';
 import 'package:deepinheart/views/custom_text.dart';
@@ -26,7 +23,7 @@ import 'package:get/get.dart';
 import 'package:provider/provider.dart';
 
 class TarotReadingScreen extends StatefulWidget {
-  Category model;
+  final Category model;
   TarotReadingScreen({Key? key, required this.model}) : super(key: key);
 
   @override
@@ -167,7 +164,7 @@ class _TarotReadingScreenState extends State<TarotReadingScreen> {
                         itemCount: counselors.length,
                         padding: EdgeInsets.zero,
                         separatorBuilder:
-                            (context, index) => Divider(color: Colors.grey.shade300,thickness: 0.8.r,),
+                            (context, index) => Divider(color: context.borderThemeColor(Colors.grey.shade300),thickness: 0.8.r,),
                         itemBuilder: (context, index) {
                           final sectionId = context
                                   .read<UserViewModel>()
@@ -274,7 +271,7 @@ class _TarotReadingScreenState extends State<TarotReadingScreen> {
         child: CustomText(
           text: "No reviews available yet".tr,
           fontSize: FontConstants.font_14,
-          color: Colors.grey.shade500,
+          color: context.textSecondaryColor(Colors.grey.shade500),
         ),
       ),
     );
@@ -287,7 +284,7 @@ class _TarotReadingScreenState extends State<TarotReadingScreen> {
         child: CustomText(
           text: "No FAQs available yet".tr,
           fontSize: FontConstants.font_14,
-          color: Colors.grey.shade500,
+          color: context.textSecondaryColor(Colors.grey.shade500),
         ),
       ),
     );
@@ -350,13 +347,13 @@ class _TarotReadingScreenState extends State<TarotReadingScreen> {
             text: "No Counselors Available".tr,
             fontSize: FontConstants.font_16,
             weight: FontWeightConstants.semiBold,
-            color: Colors.grey.shade600,
+            color: context.textSecondaryColor(Colors.grey.shade600),
           ),
           SizedBox(height: 8.h),
           CustomText(
             text: "Please check back later".tr,
             fontSize: FontConstants.font_14,
-            color: Colors.grey.shade500,
+            color: context.textSecondaryColor(Colors.grey.shade500),
           ),
         ],
       ),
@@ -400,9 +397,11 @@ Widget buildFeatureCard({
   return Container(
     padding: EdgeInsets.symmetric(horizontal: 12.r),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: appIsDark ? darkSurfaceColor : Colors.white,
       borderRadius: BorderRadius.circular(12.r),
-      border: Border.all(color: Colors.grey.shade200),
+      border: Border.all(
+        color: appIsDark ? darkBorderColor : Colors.grey.shade200,
+      ),
       boxShadow: [
         BoxShadow(
           color: Colors.black.withOpacity(0.04),
@@ -446,7 +445,7 @@ Widget buildFeatureCard({
           text: description,
           fontSize: FontConstants.font_12,
           weight: FontWeightConstants.regular,
-          color: lightGREY,
+          color: appIsDark ? darkTextSecondaryColor : lightGREY,
 
           // maxlines: 2,
         ),

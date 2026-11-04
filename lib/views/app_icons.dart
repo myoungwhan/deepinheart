@@ -19,6 +19,17 @@ class AppIcons {
   static String backroundimagerigester = "images/Screenbackcom Register.png";
   static String vrpng = "images/vr.png";
   static String coinpng = "images/coin.png";
+  static String digitalTarotPng = "images/digital_tarot.png";
+
+  // Nav / app bar icons (client-licensed set, tinted at runtime except topup)
+  static String navHome = "images/nav/ic_home.png";
+  static String navBooking = "images/nav/ic_booking.png";
+  static String navChat = "images/nav/ic_chat.png";
+  static String navProfile = "images/nav/ic_profile.png";
+  static String navSettlement = "images/nav/ic_settlement.png";
+  static String notificationPng = "images/nav/ic_notification.png";
+  static String searchPng = "images/nav/ic_search.png";
+  static String topupPng = "images/nav/ic_topup.png";
 
   //svg
   static String addstorysvg = "images/addstory.svg";

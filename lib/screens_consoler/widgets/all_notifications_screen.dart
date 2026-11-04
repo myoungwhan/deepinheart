@@ -27,20 +27,21 @@ class _AllNotificationsScreenState extends State<AllNotificationsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final headerIconColor = context.themed(Colors.black87, Colors.white);
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: context.themed(Colors.white, darkScaffoldColor),
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: context.themed(Colors.white, darkScaffoldColor),
         elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: Colors.black87),
+          icon: Icon(Icons.arrow_back, color: headerIconColor),
           onPressed: () => Get.back(),
         ),
         title: CustomText(
           text: 'Notifications'.tr,
           fontSize: FontConstants.font_18,
           weight: FontWeightConstants.bold,
-          color: Colors.black87,
+          color: headerIconColor,
         ),
         actions: [
           Consumer<NotificationProvider>(
@@ -57,7 +58,7 @@ class _AllNotificationsScreenState extends State<AllNotificationsScreen> {
                 children: [
                   if (unreadCount > 0)
                     IconButton(
-                      icon: Icon(Icons.done_all, color: Colors.black87),
+                      icon: Icon(Icons.done_all, color: headerIconColor),
                       tooltip: 'Mark all as read'.tr,
                       onPressed: () async {
                         await notificationProvider.markAllAsRead(context);
@@ -75,7 +76,7 @@ class _AllNotificationsScreenState extends State<AllNotificationsScreen> {
                               ),
                             ),
                           )
-                        : Icon(Icons.delete_outline, color: Colors.black87),
+                        : Icon(Icons.delete_outline, color: headerIconColor),
                     tooltip: 'Delete all notifications'.tr,
                     onPressed: notificationProvider.isDeletingAll
                         ? null
@@ -110,7 +111,7 @@ class _AllNotificationsScreenState extends State<AllNotificationsScreen> {
                   CustomText(
                     text: notificationProvider.error!,
                     fontSize: FontConstants.font_14,
-                    color: Colors.grey[600],
+                    color: context.textSecondaryColor(Colors.grey[600]!),
                   ),
                   SizedBox(height: 16.h),
                   ElevatedButton(
@@ -155,7 +156,7 @@ class _AllNotificationsScreenState extends State<AllNotificationsScreen> {
               itemCount: notifications.length,
               separatorBuilder: (context, index) => Divider(
                 height: 1,
-                color: Colors.grey[200],
+                color: context.borderThemeColor(Colors.grey[200]),
               ),
               itemBuilder: (context, index) {
                 final notification = notifications[index];
@@ -193,7 +194,12 @@ class _AllNotificationsScreenState extends State<AllNotificationsScreen> {
             },
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
-        color: isRead ? Colors.white : Colors.blue[50],
+        color: isRead
+            ? context.themed(Colors.white, darkScaffoldColor)
+            : context.themed(
+                Colors.blue[50]!,
+                primaryColorConsulor.withAlpha(40),
+              ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -221,7 +227,7 @@ class _AllNotificationsScreenState extends State<AllNotificationsScreen> {
                     weight: isRead
                         ? FontWeightConstants.regular
                         : FontWeightConstants.semiBold,
-                    color: Colors.black87,
+                    color: context.themed(Colors.black87, Colors.white),
                   ),
                   SizedBox(height: 4.h),
                   CustomText(
@@ -264,4 +270,3 @@ class _AllNotificationsScreenState extends State<AllNotificationsScreen> {
     );
   }
 }
-

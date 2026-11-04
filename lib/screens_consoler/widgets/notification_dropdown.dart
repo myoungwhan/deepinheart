@@ -31,7 +31,7 @@ class NotificationDropdown extends StatelessWidget {
             width: 300.w,
             constraints: BoxConstraints(maxHeight: Get.height * 0.7),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: context.surfaceColor,
               borderRadius: BorderRadius.circular(12.r),
               boxShadow: [
                 BoxShadow(
@@ -52,7 +52,10 @@ class NotificationDropdown extends StatelessWidget {
                   ),
                   decoration: BoxDecoration(
                     border: Border(
-                      bottom: BorderSide(color: Colors.grey[200]!, width: 1),
+                      bottom: BorderSide(
+                        color: context.borderThemeColor(Colors.grey[200]),
+                        width: 1,
+                      ),
                     ),
                   ),
                   child: Row(
@@ -65,7 +68,7 @@ class NotificationDropdown extends StatelessWidget {
                                   : 'No new notifications'.tr,
                           fontSize: FontConstants.font_14,
                           weight: FontWeightConstants.semiBold,
-                          color: Colors.black87,
+                          color: context.themed(Colors.black87, Colors.white),
                         ),
                       ),
                       if (notifications.isNotEmpty)
@@ -152,7 +155,12 @@ class NotificationDropdown extends StatelessWidget {
                                     : notifications.length,
                             separatorBuilder:
                                 (context, index) =>
-                                    Divider(height: 1, color: Colors.grey[200]),
+                                    Divider(
+                                      height: 1,
+                                      color: context.borderThemeColor(
+                                        Colors.grey[200],
+                                      ),
+                                    ),
                             itemBuilder: (context, index) {
                               final notification = notifications[index];
                               return _buildNotificationItem(
@@ -173,7 +181,10 @@ class NotificationDropdown extends StatelessWidget {
                     ),
                     decoration: BoxDecoration(
                       border: Border(
-                        top: BorderSide(color: Colors.grey[200]!, width: 1),
+                        top: BorderSide(
+                          color: context.borderThemeColor(Colors.grey[200]),
+                          width: 1,
+                        ),
                       ),
                     ),
                     child: GestureDetector(
@@ -231,7 +242,10 @@ class NotificationDropdown extends StatelessWidget {
             },
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
-        color: isRead ? Colors.white : primaryColorConsulor.withAlpha(20),
+        color:
+            isRead
+                ? context.surfaceColor
+                : primaryColorConsulor.withAlpha(context.isDark ? 40 : 20),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -260,7 +274,7 @@ class NotificationDropdown extends StatelessWidget {
                         isRead
                             ? FontWeightConstants.regular
                             : FontWeightConstants.semiBold,
-                    color: Colors.black87,
+                    color: context.themed(Colors.black87, Colors.white),
                   ),
                   SizedBox(height: 4.h),
                   CustomText(

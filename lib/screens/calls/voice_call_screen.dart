@@ -73,9 +73,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
   Timer? _coinDeductionTimer;
   Timer?
   _coinUpdateApiTimer; // Timer for calling coin-update API every 1 minute
-  Timer? _reconnectionGraceTimer; // Timer to wait for user reconnection
   Duration _callDuration = Duration.zero;
-  bool _isWaitingForReconnection = false; // Flag to show waiting UI
   late AnimationController _pulseController;
   late Animation<double> _pulseAnimation;
 
@@ -135,8 +133,6 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
   Timer? _reconnectTimer;
   int _reconnectAttempts = 0;
   static const int MAX_RECONNECT_ATTEMPTS = 5;
-  static const int RECONNECTION_GRACE_PERIOD_SECONDS =
-      300; // Wait 120 seconds for reconnection
 
   // Throttle network quality toast to avoid spam
   DateTime? _lastNetworkWarningAt;
@@ -1265,6 +1261,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
   }
 
   // Call coin update API in background
+  // ignore: unused_element
   Future<void> _callCoinUpdateApi() async {
     if (widget.appointmentId == null) {
       return;
@@ -1911,13 +1908,13 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
               text: "End Call?".tr,
               fontSize: FontConstants.font_18,
               weight: FontWeightConstants.bold,
-              color: Colors.black87,
+              color: context.themed(Colors.black87, Colors.white),
             ),
             content: CustomText(
               text: "Are you sure you want to end this call?".tr,
               fontSize: FontConstants.font_14,
               weight: FontWeightConstants.regular,
-              color: Colors.black54,
+              color: context.textSecondaryColor(Colors.black54),
             ),
             actions: [
               TextButton(
@@ -1926,7 +1923,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
                   text: "Cancel".tr,
                   fontSize: FontConstants.font_14,
                   weight: FontWeightConstants.medium,
-                  color: Colors.grey[600]!,
+                  color: context.textSecondaryColor(Colors.grey[600]!),
                 ),
               ),
               TextButton(
@@ -1988,7 +1985,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
                     text: "Insufficient Coins".tr,
                     fontSize: FontConstants.font_18,
                     weight: FontWeightConstants.bold,
-                    color: Colors.black87,
+                    color: context.themed(Colors.black87, Colors.white),
                   ),
                 ),
               ],
@@ -1999,7 +1996,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
                       .tr,
               fontSize: FontConstants.font_14,
               weight: FontWeightConstants.regular,
-              color: Colors.black54,
+              color: context.textSecondaryColor(Colors.black54),
             ),
             actions: [
               TextButton(
@@ -2011,7 +2008,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
                   text: "Go Back".tr,
                   fontSize: FontConstants.font_14,
                   weight: FontWeightConstants.medium,
-                  color: Colors.grey[600]!,
+                  color: context.textSecondaryColor(Colors.grey[600]!),
                 ),
               ),
             ],

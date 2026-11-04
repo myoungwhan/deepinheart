@@ -1,3 +1,4 @@
+import 'package:deepinheart/views/colors.dart';
 import 'package:deepinheart/views/custom_text.dart';
 import 'package:deepinheart/views/font_constants.dart';
 import 'package:flutter/material.dart';
@@ -12,8 +13,10 @@ class ChatEndedFooter extends StatelessWidget {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 12.h),
       decoration: BoxDecoration(
-        color: Colors.grey[100],
-        border: Border(top: BorderSide(color: Colors.grey.shade300)),
+        color: context.surfaceAltColor(Colors.grey[100]!),
+        border: Border(
+          top: BorderSide(color: context.borderThemeColor(Colors.grey.shade300)),
+        ),
       ),
       child: SafeArea(
         top: false,
@@ -22,7 +25,7 @@ class ChatEndedFooter extends StatelessWidget {
             text: 'This conversation has ended'.tr,
             fontSize: FontConstants.font_14,
             weight: FontWeightConstants.medium,
-            color: Colors.grey[600]!,
+            color: context.textSecondaryColor(Colors.grey[600]!),
           ),
         ),
       ),

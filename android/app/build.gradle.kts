@@ -22,14 +22,14 @@ android {
     ndkVersion = "27.0.12077973"
 
     compileOptions {
-        // Enable core library desugaring and use Java 21
+        // AGP 9 / Flutter 3.47 require Java 17 bytecode
         isCoreLibraryDesugaringEnabled = true
-        sourceCompatibility = JavaVersion.VERSION_1_8  // Change this to Java 17
-        targetCompatibility = JavaVersion.VERSION_1_8  // Change this to Java 17
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
 
     kotlinOptions {
-        jvmTarget = "1.8"
+        jvmTarget = "17"
     }
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).

@@ -7,13 +7,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class SubCategoryChip extends StatelessWidget {
-  String text;
-  Color color;
-  bool isHaveCircle;
-  var img;
-  double? fontSize;
-  double? iconSize;
-  double? height;
+  final String text;
+  final Color color;
+  final bool isHaveCircle;
+  final img;
+  final double? fontSize;
+  final double? iconSize;
+  final double? height;
   SubCategoryChip({
     Key? key,
     required this.text,
@@ -83,16 +83,16 @@ class SubCategoryChipCategory extends StatelessWidget {
 
   final String? img;
   final bool isHaveCircle;
-  double? fontSize;
-  double? iconSize;
-  double? height;
-  bool? isBackgroundDark;
-  Color? borderColor;
-  Color? textColor;
-  int? maxLines;
-  double? maxWidth;
-  bool isCompact;
-  bool shrinkWrap;
+  final double? fontSize;
+  final double? iconSize;
+  final double? height;
+  final bool? isBackgroundDark;
+  final Color? borderColor;
+  final Color? textColor;
+  final int? maxLines;
+  final double? maxWidth;
+  final bool isCompact;
+  final bool shrinkWrap;
 
   SubCategoryChipCategory({
     Key? key,
@@ -224,12 +224,12 @@ class toxinCategoryChip extends StatelessWidget {
 
   final String? img;
   final bool isHaveCircle;
-  double? fontSize;
-  double? iconSize;
-  double? height;
-  bool? isBackgroundDark;
-  Color? borderColor;
-  Color? textColor;
+  final double? fontSize;
+  final double? iconSize;
+  final double? height;
+  final bool? isBackgroundDark;
+  final Color? borderColor;
+  final Color? textColor;
 
   toxinCategoryChip({
     Key? key,

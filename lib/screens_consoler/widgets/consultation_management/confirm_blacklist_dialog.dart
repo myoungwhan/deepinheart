@@ -1,4 +1,5 @@
 import 'package:deepinheart/screens_consoler/widgets/consultation_management/counselor_booking_design_tokens.dart';
+import 'package:deepinheart/views/colors.dart';
 import 'package:deepinheart/views/custom_text.dart';
 import 'package:deepinheart/views/font_constants.dart';
 import 'package:flutter/material.dart';
@@ -51,7 +52,7 @@ class _ConfirmBlacklistDialogState extends State<ConfirmBlacklistDialog> {
       child: Container(
         width: 340.w,
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.surfaceColor,
           borderRadius: BorderRadius.circular(16.r),
         ),
         child: _isKorean ? _buildKoreanLayout() : _buildEnglishLayout(),
@@ -65,7 +66,7 @@ class _ConfirmBlacklistDialogState extends State<ConfirmBlacklistDialog> {
       children: [
         Container(
           padding: EdgeInsets.fromLTRB(24.w, 16.h, 24.w, 17.h),
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             border: Border(
               bottom: BorderSide(color: CounselorBookingDesignTokens.dividerGrey),
             ),
@@ -103,7 +104,7 @@ class _ConfirmBlacklistDialogState extends State<ConfirmBlacklistDialog> {
                     ? 'Are you sure you want to unblacklist this client?'.tr
                     : 'Are you sure you want to blacklist this client?'.tr,
                 fontSize: FontConstants.font_14,
-                color: const Color(0xFF374151),
+                color: context.themed(const Color(0xFF374151), Colors.white),
                 align: TextAlign.center,
               ),
               SizedBox(height: 8.h),
@@ -204,7 +205,9 @@ class _ConfirmBlacklistDialogState extends State<ConfirmBlacklistDialog> {
             child: OutlinedButton(
               onPressed: _isLoading ? null : () => Navigator.of(context).pop(false),
               style: OutlinedButton.styleFrom(
-                backgroundColor: const Color(0xFFF3F4F6),
+                backgroundColor: context.surfaceAltColor(
+                  const Color(0xFFF3F4F6),
+                ),
                 side: BorderSide.none,
                 padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 8.h),
                 shape: RoundedRectangleBorder(
@@ -213,7 +216,7 @@ class _ConfirmBlacklistDialogState extends State<ConfirmBlacklistDialog> {
               ),
               child: _singleLineButtonLabel(
                 'Cancel'.tr,
-                color: const Color(0xFF374151),
+                color: context.themed(const Color(0xFF374151), Colors.white),
               ),
             ),
           ),

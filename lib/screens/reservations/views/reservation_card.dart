@@ -234,10 +234,10 @@ class _ReservationCardState extends State<ReservationCard>
                             text: _counselorNameWithAttemptCount(),
                             fontSize: FontConstants.font_14,
                             weight: FontWeightConstants.black,
-                            color:
-                                Get.isDarkMode
-                                    ? Colors.white
-                                    : Color(0xff1F2937),
+                            color: context.themed(
+                              Color(0xff1F2937),
+                              Colors.white,
+                            ),
                           ),
                         ),
                         // Show remaining time for confirmed appointments that haven't started
@@ -276,10 +276,10 @@ class _ReservationCardState extends State<ReservationCard>
                                       text: asyncSnapshot.data ?? dateTimeText,
                                       fontSize: FontConstants.font_12,
                                       weight: FontWeightConstants.regular,
-                                      color:
-                                          Get.isDarkMode
-                                              ? Colors.white
-                                              : Color(0xff4B5563),
+                                      color: context.themed(
+                                        Color(0xff4B5563),
+                                        Colors.white,
+                                      ),
                                     )
                                     : SizedBox.shrink();
                               },
@@ -298,7 +298,7 @@ class _ReservationCardState extends State<ReservationCard>
                               ? Icons.phone
                               : Icons.videocam_outlined,
                           size: 14,
-                          color: Get.isDarkMode ? Colors.white : Colors.grey,
+                          color: context.themed(Colors.grey, Colors.white),
                         ),
                         SizedBox(width: 4),
                         CustomText(
@@ -307,8 +307,10 @@ class _ReservationCardState extends State<ReservationCard>
                               : res.method.tr,
                           fontSize: FontConstants.font_12,
                           weight: FontWeightConstants.regular,
-                          color:
-                              Get.isDarkMode ? Colors.white : Color(0xff4B5563),
+                          color: context.themed(
+                            Color(0xff4B5563),
+                            Colors.white,
+                          ),
                         ),
                         Spacer(),
                         // Show rating indicator for past appointments
@@ -379,7 +381,7 @@ class _ReservationCardState extends State<ReservationCard>
                                       text: "Reschedule".tr,
                                       buttonBorderColor: primaryColor,
                                       textcolor: primaryColor,
-                                      color: Colors.white,
+                                      color: context.surfaceColor,
                                       fsize: FontConstants.font_10,
                                     ),
                                   ),
@@ -408,7 +410,7 @@ class _ReservationCardState extends State<ReservationCard>
                                       text: "Cancel".tr,
                                       buttonBorderColor: Colors.red,
                                       textcolor: Colors.red,
-                                      color: Colors.white,
+                                      color: context.surfaceColor,
                                       fsize: FontConstants.font_10,
                                     ),
                                   ),
@@ -872,9 +874,18 @@ class _ReservationCardState extends State<ReservationCard>
             child: CustomButton(
               () => _viewChatHistory(context),
               text: "View Chat".tr,
-              color: Colors.blue.shade50,
-              textcolor: Colors.blue.shade700,
-              buttonBorderColor: Colors.blue.shade200,
+              color: context.themed(
+                Colors.blue.shade50,
+                Colors.blue.withOpacity(0.15),
+              ),
+              textcolor: context.themed(
+                Colors.blue.shade700,
+                Colors.blue.shade200,
+              ),
+              buttonBorderColor: context.themed(
+                Colors.blue.shade200,
+                Colors.blue.shade700,
+              ),
               fsize: FontConstants.font_10,
             ),
           ):Expanded(child: Container())
@@ -1209,7 +1220,9 @@ class _UserRescheduleDialogState extends State<_UserRescheduleDialog> {
                   child: ElevatedButton(
                     onPressed: _isRescheduling ? null : () => Get.back(),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.grey.shade300,
+                      backgroundColor: context.surfaceAltColor(
+                        Colors.grey.shade300,
+                      ),
                       padding: EdgeInsets.symmetric(vertical: 12.h),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10.r),
@@ -1218,7 +1231,7 @@ class _UserRescheduleDialogState extends State<_UserRescheduleDialog> {
                     child: CustomText(
                       text: 'Cancel'.tr,
                       fontSize: FontConstants.font_14,
-                      color: Colors.black,
+                      color: context.textPrimaryColor,
                     ),
                   ),
                 ),
@@ -1462,8 +1475,8 @@ class _UserRescheduleDialogState extends State<_UserRescheduleDialog> {
             Color? borderColor;
 
             if (!slot.available) {
-              backgroundColor = Color(0xffF3F4F6);
-              textColor = Color(0xffD1D5DB);
+              backgroundColor = context.surfaceAltColor(Color(0xffF3F4F6));
+              textColor = context.themed(Color(0xffD1D5DB), Color(0xff6B7280));
             } else if (isSelected) {
               backgroundColor = primaryColor;
               textColor = Colors.white;

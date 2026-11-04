@@ -1,3 +1,4 @@
+import 'package:deepinheart/Controller/Model/counselor_model.dart';
 import 'package:deepinheart/config/api_endpoints.dart';
 import 'package:deepinheart/services/kst_date_time_service.dart';
 import 'package:flutter/material.dart';
@@ -122,6 +123,9 @@ class Advertisement {
   final String exposureLocation;
   final String bannerType;
 
+  /// App home placement: `top` (above Popular Advisors) or `bottom` (below).
+  final String displayPosition;
+
   /// Headline from admin (`banner_name`).
   final String bannerName;
 
@@ -131,10 +135,17 @@ class Advertisement {
   /// Hex background for popup/slide CTA button (e.g. `#246596`).
   final String? buttonColor;
 
-  /// `open_url` | `save_coupon` (legacy: `open_coin_charge`, `register_coupon`)
+  /// `open_url` | `save_coupon` | `open_counselor`
+  /// (legacy: `open_coin_charge`, `register_coupon`)
   final String ctaAction;
 
   final int? linkedCouponBannerId;
+
+  /// Target counselor for the `open_counselor` CTA.
+  final int? linkedCounselorId;
+
+  /// Full counselor payload when the API embeds it; otherwise resolve by [linkedCounselorId].
+  final CounselorData? linkedCounselor;
 
   /// When set, app can register without resolving from [CouponBanner] list.
   final String? linkedCouponCode;
@@ -150,6 +161,11 @@ class Advertisement {
   bool get isPopup => bannerType.toLowerCase().trim() == 'popup';
 
   bool get isSlide => bannerType.toLowerCase().trim() == 'slide';
+
+  bool get isTopPosition => displayPosition == 'top';
+
+  bool get opensCounselorProfile =>
+      ctaAction == 'open_counselor' && linkedCounselorId != null;
 
   static const Color _defaultCtaBackground = Color(0xFF246596);
 
@@ -186,11 +202,14 @@ class Advertisement {
     this.description,
     required this.exposureLocation,
     required this.bannerType,
+    this.displayPosition = 'bottom',
     this.bannerName = '',
     this.buttonText,
     this.buttonColor,
     this.ctaAction = 'open_url',
     this.linkedCouponBannerId,
+    this.linkedCounselorId,
+    this.linkedCounselor,
     this.linkedCouponCode,
     this.promoHighlight,
     this.footerText,
@@ -202,6 +221,18 @@ class Advertisement {
     final rawLink = json['linked_coupon_code'];
     final linkedCode =
         rawLink == null ? null : rawLink.toString().trim();
+    final rawCounselor = json['linked_counselor'];
+    CounselorData? linkedCounselor;
+    if (rawCounselor is Map) {
+      try {
+        linkedCounselor = CounselorData.fromJson(
+          Map<String, dynamic>.from(rawCounselor),
+        );
+      } catch (_) {
+        linkedCounselor = null;
+      }
+    }
+    final linkedCounselorId = _asInt(json['linked_counselor_id']);
     return Advertisement(
       id: _asInt(json['id']),
       bannerImage: _fixBannerImage(json['banner_image']),
@@ -212,6 +243,10 @@ class Advertisement {
       exposureLocation:
           (json['exposure_location'] ?? 'all').toString().toLowerCase(),
       bannerType: json['banner_type']?.toString() ?? '',
+      displayPosition:
+          json['display_position']?.toString().toLowerCase().trim() == 'top'
+              ? 'top'
+              : 'bottom',
       bannerName: json['banner_name']?.toString() ?? '',
       buttonText: json['button_text']?.toString(),
       buttonColor: json['button_color']?.toString(),
@@ -219,6 +254,8 @@ class Advertisement {
       linkedCouponBannerId: json['linked_coupon_banner_id'] == null
           ? null
           : _asInt(json['linked_coupon_banner_id']),
+      linkedCounselorId: linkedCounselorId > 0 ? linkedCounselorId : null,
+      linkedCounselor: linkedCounselor,
       linkedCouponCode:
           linkedCode != null && linkedCode.isNotEmpty ? linkedCode : null,
       promoHighlight: json['promo_highlight']?.toString(),

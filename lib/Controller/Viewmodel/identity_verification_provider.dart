@@ -74,10 +74,22 @@ class IdentityVerificationProvider extends ChangeNotifier {
   /// or null (see [failure]).
   Future<VerifiedIdentity?> verify({
     required BuildContext context,
-    required String bootpayAppId,
+    required String androidAppId,
+    required String iosAppId,
+    String jsAppId = '',
   }) async {
     if (_isLoading) return null;
-    if (bootpayAppId.trim().isEmpty) {
+
+    final android = androidAppId.trim();
+    final ios = iosAppId.trim();
+    final js = jsAppId.trim();
+    // Current platform must have its own Application ID (Bootpay rejects mismatches).
+    final platformId = defaultTargetPlatform == TargetPlatform.iOS
+        ? ios
+        : defaultTargetPlatform == TargetPlatform.android
+            ? android
+            : (js.isNotEmpty ? js : android);
+    if (platformId.isEmpty) {
       return _fail(IdentityVerifyFailure.notConfigured);
     }
 
@@ -87,7 +99,12 @@ class IdentityVerificationProvider extends ChangeNotifier {
     _serverMessage = null;
     notifyListeners();
 
-    final receiptId = await _requestReceiptId(context, bootpayAppId.trim());
+    final receiptId = await _requestReceiptId(
+      context,
+      android: android.isNotEmpty ? android : platformId,
+      ios: ios.isNotEmpty ? ios : platformId,
+      js: js.isNotEmpty ? js : platformId,
+    );
     if (receiptId == null) {
       _isLoading = false;
       if (_failure == IdentityVerifyFailure.none) {
@@ -100,7 +117,12 @@ class IdentityVerificationProvider extends ChangeNotifier {
     return _verifyOnServer(receiptId);
   }
 
-  Future<String?> _requestReceiptId(BuildContext context, String appId) {
+  Future<String?> _requestReceiptId(
+    BuildContext context, {
+    required String android,
+    required String ios,
+    required String js,
+  }) {
     final completer = Completer<String?>();
 
     void finish(String? v) {
@@ -108,9 +130,9 @@ class IdentityVerificationProvider extends ChangeNotifier {
     }
 
     final payload = Payload()
-      ..androidApplicationId = appId
-      ..iosApplicationId = appId
-      ..webApplicationId = appId
+      ..androidApplicationId = android
+      ..iosApplicationId = ios
+      ..webApplicationId = js
       ..pg = 'KCP'
       ..method = '본인인증'
       ..orderName = '본인인증'

@@ -161,9 +161,9 @@ class UIHelper {
                 begin: Alignment(-0.71, 0.94),
                 end: Alignment(0.8, -0.82),
                 colors: [
-                  const Color(0xFFFFFFFF),
-                  const Color(0xFFFFFFFF),
-                  const Color(0xFFFFFFFF),
+                  context.surfaceColor,
+                  context.surfaceColor,
+                  context.surfaceColor,
                 ],
                 stops: [0.0, 0.03, 1.0],
               ),
@@ -176,7 +176,7 @@ class UIHelper {
                     title,
                     style: textStyleRobotoRegular(
                       fontSize: FontConstants.font_16,
-                      color: Colors.black,
+                      color: context.textPrimaryColor,
                       weight: FontWeightConstants.medium,
                     ),
                   ),
@@ -187,7 +187,7 @@ class UIHelper {
                   textAlign: TextAlign.center,
                   style: textStyleRobotoRegular(
                     fontSize: 14.sp,
-                    color: Colors.black,
+                    color: context.textPrimaryColor,
                   ),
                 ),
                 UIHelper.verticalSpaceMd,
@@ -265,7 +265,7 @@ class UIHelper {
       //maxLines: 2,
       style: textStyleLatoSemiBold(
         fontSize: size ?? 16.sp,
-        color: color ?? Colors.black,
+        color: color ?? (appIsDark ? Colors.white : Colors.black),
       ),
     );
   }
@@ -282,8 +282,10 @@ class UIHelper {
       context: context,
       persistent: persistent,
       duration: Duration(seconds: 4),
-      builder: (_, controller) {
+      builder: (flashContext, controller) {
         ccontroller = controller;
+        final flashTextColor =
+            flashContext.isDark ? Colors.white : blackbutton;
         return Flash(
           controller: controller,
 
@@ -306,13 +308,15 @@ class UIHelper {
           forwardAnimationCurve: Curves.easeInCirc,
           reverseAnimationCurve: Curves.bounceIn,
           child: DefaultTextStyle(
-            style: TextStyle(color: Colors.black),
+            style: TextStyle(
+              color: flashContext.isDark ? Colors.white : Colors.black,
+            ),
             child: FlashBar(
               margin: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
               title: Text(
                 message?.toString() ?? '',
                 style: textStyleLatoRegular(
-                  color: blackbutton,
+                  color: flashTextColor,
                   fontSize: 15.sp,
                   weight: FontWeightConstants.medium,
                 ),
@@ -324,7 +328,7 @@ class UIHelper {
               //    icon: Icon(Icons.info_outline),
               primaryAction: TextButton(
                 onPressed: () => controller.dismiss(),
-                child: Icon(Icons.close, color: blackbutton),
+                child: Icon(Icons.close, color: flashTextColor),
               ),
               controller: controller,
             ),

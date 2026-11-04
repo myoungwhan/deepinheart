@@ -185,7 +185,7 @@ class _AppointmentDetailsDialogState extends State<AppointmentDetailsDialog>
           constraints: BoxConstraints(maxHeight: Get.height * 0.85),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(24.r),
-            color: Colors.white,
+            color: context.surfaceColor,
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -257,9 +257,11 @@ class _AppointmentDetailsDialogState extends State<AppointmentDetailsDialog>
                       Container(
                         padding: EdgeInsets.all(16.w),
                         decoration: BoxDecoration(
-                          color: Colors.grey[50],
+                          color: context.surfaceAltColor(Colors.grey[50]!),
                           borderRadius: BorderRadius.circular(16.r),
-                          border: Border.all(color: Colors.grey[200]!),
+                          border: Border.all(
+                            color: context.borderThemeColor(Colors.grey[200]),
+                          ),
                         ),
                         child: Row(
                           children: [
@@ -323,7 +325,7 @@ class _AppointmentDetailsDialogState extends State<AppointmentDetailsDialog>
                                     text: clientName,
                                     fontSize: FontConstants.font_16,
                                     weight: FontWeightConstants.bold,
-                                    color: Colors.black87,
+                                    color: context.themed(Colors.black87, Colors.white),
                                   ),
                                   SizedBox(height: 4.h),
                                   if (appointment.rating != -1) ...[
@@ -417,9 +419,13 @@ class _AppointmentDetailsDialogState extends State<AppointmentDetailsDialog>
                         Container(
                           padding: EdgeInsets.all(16.w),
                           decoration: BoxDecoration(
-                            color: Colors.blue[50],
+                            color: context.surfaceAltColor(Colors.blue[50]!),
                             borderRadius: BorderRadius.circular(12.r),
-                            border: Border.all(color: Colors.blue[200]!),
+                            border: Border.all(
+                              color: context.borderThemeColor(
+                                Colors.blue[200],
+                              ),
+                            ),
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -429,14 +435,14 @@ class _AppointmentDetailsDialogState extends State<AppointmentDetailsDialog>
                                   Icon(
                                     Icons.description,
                                     size: 18.w,
-                                    color: Colors.blue[700],
+                                    color: context.themed(Colors.blue[700]!, Colors.blue[300]!),
                                   ),
                                   SizedBox(width: 8.w),
                                   CustomText(
                                     text: 'Consultation Content'.tr,
                                     fontSize: FontConstants.font_14,
                                     weight: FontWeightConstants.semiBold,
-                                    color: Colors.blue[700],
+                                    color: context.themed(Colors.blue[700]!, Colors.blue[300]!),
                                   ),
                                 ],
                               ),
@@ -444,7 +450,7 @@ class _AppointmentDetailsDialogState extends State<AppointmentDetailsDialog>
                               CustomText(
                                 text: appointment.counsultaionContent!,
                                 fontSize: FontConstants.font_13,
-                                color: Colors.black87,
+                                color: context.themed(Colors.black87, Colors.white),
                               ),
                             ],
                           ),
@@ -460,7 +466,10 @@ class _AppointmentDetailsDialogState extends State<AppointmentDetailsDialog>
                 padding: EdgeInsets.all(20.w),
                 decoration: BoxDecoration(
                   border: Border(
-                    top: BorderSide(color: Colors.grey[200]!, width: 1),
+                    top: BorderSide(
+                      color: context.borderThemeColor(Colors.grey[200]),
+                      width: 1,
+                    ),
                   ),
                 ),
                 child: _buildActionButtons(context),
@@ -493,7 +502,11 @@ class _AppointmentDetailsDialogState extends State<AppointmentDetailsDialog>
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 20.w, color: Colors.grey[600]),
+        Icon(
+          icon,
+          size: 20.w,
+          color: context.textSecondaryColor(Colors.grey[600]!),
+        ),
         SizedBox(width: 12.w),
         Expanded(
           child: Column(
@@ -502,14 +515,15 @@ class _AppointmentDetailsDialogState extends State<AppointmentDetailsDialog>
               CustomText(
                 text: label,
                 fontSize: FontConstants.font_12,
-                color: Colors.grey[600],
+                color: context.textSecondaryColor(Colors.grey[600]!),
               ),
               SizedBox(height: 4.h),
               CustomText(
                 text: value,
                 fontSize: FontConstants.font_14,
                 weight: FontWeightConstants.medium,
-                color: valueColor ?? Colors.black87,
+                color:
+                    valueColor ?? context.themed(Colors.black87, Colors.white),
               ),
             ],
           ),
@@ -589,7 +603,7 @@ class _AppointmentDetailsDialogState extends State<AppointmentDetailsDialog>
               text: 'Close'.tr,
               fontSize: FontConstants.font_16,
               weight: FontWeightConstants.medium,
-              color: Colors.black87,
+              color: context.themed(Colors.black87, Colors.white),
             ),
           ),
         );
@@ -685,7 +699,7 @@ class _AppointmentDetailsDialogState extends State<AppointmentDetailsDialog>
           text: 'Close'.tr,
           fontSize: FontConstants.font_16,
           weight: FontWeightConstants.medium,
-          color: Colors.black87,
+          color: context.themed(Colors.black87, Colors.white),
         ),
       ),
     );

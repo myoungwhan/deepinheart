@@ -1414,13 +1414,13 @@ class _WebRTCVideoCallScreenState extends State<WebRTCVideoCallScreen>
           text: 'End Call?'.tr,
           fontSize: FontConstants.font_18,
           weight: FontWeightConstants.bold,
-          color: Colors.black87,
+          color: context.themed(Colors.black87, Colors.white),
         ),
         content: CustomText(
           text: 'Are you sure you want to end this call?'.tr,
           fontSize: FontConstants.font_14,
           weight: FontWeightConstants.regular,
-          color: Colors.black54,
+          color: context.textSecondaryColor(Colors.black54),
         ),
         actions: [
           TextButton(
@@ -1429,7 +1429,7 @@ class _WebRTCVideoCallScreenState extends State<WebRTCVideoCallScreen>
               text: 'Cancel'.tr,
               fontSize: FontConstants.font_14,
               weight: FontWeightConstants.medium,
-              color: Colors.grey[600]!,
+              color: context.textSecondaryColor(Colors.grey[600]!),
             ),
           ),
           TextButton(
@@ -1461,13 +1461,13 @@ class _WebRTCVideoCallScreenState extends State<WebRTCVideoCallScreen>
           text: 'Insufficient Coins'.tr,
           fontSize: FontConstants.font_18,
           weight: FontWeightConstants.bold,
-          color: Colors.black87,
+          color: context.themed(Colors.black87, Colors.white),
         ),
         content: CustomText(
           text: 'You don\'t have enough coins for this call. Please recharge.'.tr,
           fontSize: FontConstants.font_14,
           weight: FontWeightConstants.regular,
-          color: Colors.black54,
+          color: context.textSecondaryColor(Colors.black54),
         ),
         actions: [
           TextButton(
@@ -1479,7 +1479,7 @@ class _WebRTCVideoCallScreenState extends State<WebRTCVideoCallScreen>
               text: 'Go Back'.tr,
               fontSize: FontConstants.font_14,
               weight: FontWeightConstants.medium,
-              color: Colors.grey[600]!,
+              color: context.textSecondaryColor(Colors.grey[600]!),
             ),
           ),
         ],

@@ -30,7 +30,6 @@ import 'package:deepinheart/views/text_styles.dart';
 import 'package:deepinheart/views/ui_helpers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 import 'package:provider/provider.dart';
 import 'package:deepinheart/screens/calls/widgets/rejoin_call_dialog.dart';
@@ -140,9 +139,11 @@ class _HomeScreenState extends State<HomeScreen>
             onTap: () {
               Get.to(() => const SearchScreen());
             },
-            child: SvgPicture.asset(
-              AppIcons.searchsvg,
-              color: Get.isDarkMode ? Colors.white : Colors.grey,
+            child: Image.asset(
+              AppIcons.searchPng,
+              width: 20.w,
+              height: 20.w,
+              color: Get.isDarkMode ? Colors.white : Color(0xFF4A5462),
             ),
           ),
           UIHelper.horizontalSpaceMd,
@@ -150,10 +151,7 @@ class _HomeScreenState extends State<HomeScreen>
             onTap: () {
               Get.to(() => CoinChargingScreen());
             },
-            child: SvgPicture.asset(
-              AppIcons.coinsvg,
-              color: secondaryButtonColor,
-            ),
+            child: Image.asset(AppIcons.topupPng, width: 28.w, height: 28.w),
           ),
           UIHelper.horizontalSpaceSm,
         ],
@@ -309,6 +307,13 @@ class _HomeScreenState extends State<HomeScreen>
 
                           UIHelper.verticalSpaceMd,
 
+                          SectionPromoBanners(
+                            section: _controller.index == 0
+                                ? 'fortune'
+                                : 'counseling',
+                            position: 'top',
+                          ),
+
                           //  UIHelper.verticalSpaceL,
                           CustomTitleWithButton(
                             title: "Popular Advisors".tr,
@@ -357,6 +362,7 @@ class _HomeScreenState extends State<HomeScreen>
                             section: _controller.index == 0
                                 ? 'fortune'
                                 : 'counseling',
+                            position: 'bottom',
                           ),
 
                           UIHelper.verticalSpaceMd,
@@ -457,14 +463,14 @@ class _HomeScreenState extends State<HomeScreen>
               Text(
                 _expanded ? "Show Less".tr : "Show More".tr,
                 style: TextStyle(
-                  color: Colors.grey[600],
+                  color: context.textSecondaryColor(Colors.grey[600]!),
                   fontWeight: FontWeight.w500,
                 ),
               ),
               const SizedBox(width: 4),
               Icon(
                 _expanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
-                color: Colors.grey[600],
+                color: context.textSecondaryColor(Colors.grey[600]!),
               ),
             ],
           ),
@@ -593,7 +599,7 @@ class _HomeScreenState extends State<HomeScreen>
           Container(
             padding: EdgeInsets.all(20.w),
             decoration: BoxDecoration(
-              color: Colors.grey.shade100,
+              color: context.surfaceAltColor(Colors.grey.shade100),
               shape: BoxShape.circle,
             ),
             child: Icon(
@@ -610,7 +616,7 @@ class _HomeScreenState extends State<HomeScreen>
             text: "No Counselors Available".tr,
             fontSize: FontConstants.font_18,
             weight: FontWeightConstants.semiBold,
-            color: Colors.grey.shade700,
+            color: context.themed(Colors.grey.shade700, Colors.white),
             align: TextAlign.center,
           ),
 
@@ -623,7 +629,7 @@ class _HomeScreenState extends State<HomeScreen>
                     .tr,
             fontSize: FontConstants.font_14,
             weight: FontWeightConstants.regular,
-            color: Colors.grey.shade500,
+            color: context.textSecondaryColor(Colors.grey.shade500),
             align: TextAlign.center,
             maxlines: 3,
           ),

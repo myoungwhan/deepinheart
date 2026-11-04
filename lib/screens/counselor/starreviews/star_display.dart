@@ -12,8 +12,7 @@ class StarDisplay extends StatelessWidget {
         this.value = 0,
         this.size = 16,
         this.color = const Color(0xffffd900)})
-      : assert(value != null),
-        super(key: key);
+      : super(key: key);
 
   @override
   Widget build(BuildContext context) {

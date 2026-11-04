@@ -94,10 +94,10 @@ class _UpcommingReservationsViewState extends State<UpcommingReservationsView> {
                                     text: asyncSnapshot.data ?? group.title,
                                     fontSize: FontConstants.font_14,
                                     weight: FontWeightConstants.medium,
-                                    color:
-                                        Get.isDarkMode
-                                            ? Colors.white
-                                            : Color(0xff374151),
+                                    color: context.themed(
+                                      Color(0xff374151),
+                                      Colors.white,
+                                    ),
                                   )
                                   : SizedBox.shrink(),
                         ),

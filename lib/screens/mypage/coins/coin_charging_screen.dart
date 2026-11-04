@@ -98,6 +98,8 @@ class _CoinChargingScreenState extends State<CoinChargingScreen> {
         context,
         listen: false,
       );
+      // Credit any PayPal payment whose confirmation was interrupted earlier.
+      paymentProvider.retryPendingRecharges(context);
       await paymentProvider.fetchCoinPackages(forceRefresh: true);
       _applyBasicPackageSelection(paymentProvider);
     } catch (e) {
@@ -360,7 +362,9 @@ class _CoinChargingScreenState extends State<CoinChargingScreen> {
           padding: EdgeInsets.all(12),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: Colors.grey.shade300),
+            border: Border.all(
+              color: context.borderThemeColor(Colors.grey.shade300),
+            ),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -567,7 +571,7 @@ class _CoinChargingScreenState extends State<CoinChargingScreen> {
                   text: subtitle,
                   fontSize: FontConstants.font_14,
                   weight: FontWeightConstants.regular,
-                  color: Color(0xff4B5563),
+                  color: context.textSecondaryColor(Color(0xff4B5563)),
                 ),
                 if (hasDiscount)
                   CustomText(
@@ -723,7 +727,10 @@ class _CoinChargingScreenState extends State<CoinChargingScreen> {
                   : Colors.white,
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: isSelected ? Colors.blue.shade300 : Colors.grey.shade300,
+            color:
+                isSelected
+                    ? Colors.blue.shade300
+                    : context.borderThemeColor(Colors.grey.shade300),
             width: isSelected ? 2 : 1,
           ),
         ),
@@ -753,7 +760,9 @@ class _CoinChargingScreenState extends State<CoinChargingScreen> {
       decoration: BoxDecoration(
         color: isMainDark ? Color(0xff2C2C2E) : Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey.shade300),
+        border: Border.all(
+          color: context.borderThemeColor(Colors.grey.shade300),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -774,7 +783,10 @@ class _CoinChargingScreenState extends State<CoinChargingScreen> {
           ),
           Padding(
             padding: EdgeInsets.symmetric(vertical: 8),
-            child: Divider(height: 1, color: Colors.grey.shade300),
+            child: Divider(
+              height: 1,
+              color: context.borderThemeColor(Colors.grey.shade300),
+            ),
           ),
           // Terms of Service
           _buildCheckboxTile(
@@ -958,7 +970,9 @@ class _CoinChargingScreenState extends State<CoinChargingScreen> {
       decoration: BoxDecoration(
         color: isMainDark ? Color(0xff2C2C2E) : Colors.grey.shade50,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey.shade300),
+        border: Border.all(
+          color: context.borderThemeColor(Colors.grey.shade300),
+        ),
       ),
       child: Column(
         children: [
@@ -1056,7 +1070,7 @@ class _CoinChargingScreenState extends State<CoinChargingScreen> {
             ),
           ],
           UIHelper.verticalSpaceSm,
-          Divider(color: Colors.grey.shade400),
+          Divider(color: context.borderThemeColor(Colors.grey.shade400)),
           UIHelper.verticalSpaceSm,
           // Total Payment
           Row(
@@ -1124,7 +1138,9 @@ class _CoinChargingScreenState extends State<CoinChargingScreen> {
             onPressed: () => Get.back(),
             style: OutlinedButton.styleFrom(
               padding: EdgeInsets.symmetric(vertical: 16),
-              side: BorderSide(color: Colors.grey.shade400),
+              side: BorderSide(
+                color: context.borderThemeColor(Colors.grey.shade400),
+              ),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(8),
               ),
@@ -1133,7 +1149,7 @@ class _CoinChargingScreenState extends State<CoinChargingScreen> {
               text: "Cancel".tr,
               fontSize: FontConstants.font_15,
               weight: FontWeightConstants.medium,
-              color: Colors.grey.shade700,
+              color: context.textSecondaryColor(Colors.grey.shade700),
             ),
           ),
         ),
@@ -1145,7 +1161,9 @@ class _CoinChargingScreenState extends State<CoinChargingScreen> {
             style: ElevatedButton.styleFrom(
               padding: EdgeInsets.symmetric(vertical: 16),
               backgroundColor: primaryColor,
-              disabledBackgroundColor: Colors.grey.shade300,
+              disabledBackgroundColor: context.surfaceAltColor(
+                Colors.grey.shade300,
+              ),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(8),
               ),

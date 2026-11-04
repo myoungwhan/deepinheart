@@ -6,7 +6,7 @@ import 'package:intl_phone_field/phone_number.dart';
 import 'package:deepinheart/views/custom_text.dart';
 import 'package:deepinheart/views/font_constants.dart';
 
-import '../Views/text_styles.dart';
+import '../views/text_styles.dart';
 import '../views/colors.dart';
 
 class CustomTextFieldPhone extends StatefulWidget {
@@ -68,7 +68,7 @@ class _CustomTextFieldPhoneState extends State<CustomTextFieldPhone> {
                       text: widget.text,
                       fontSize: FontConstants.font_14,
                       weight: FontWeightConstants.medium,
-                      color: Color(0xff374151),
+                      color: context.themed(Color(0xff374151), Colors.white),
                       height: 1.43,
                     ),
                   ),
@@ -114,18 +114,22 @@ class _CustomTextFieldPhoneState extends State<CustomTextFieldPhone> {
                   focusNode: widget.focusNode ?? null,
                   style: textStylemontserratRegular(
                     fontSize: 16,
-                    color: Colors.black,
+                    color: context.textPrimaryColor,
                   ),
+                  dropdownTextStyle: TextStyle(color: context.textPrimaryColor),
                   showDropdownIcon: false,
                   decoration: InputDecoration(
                     focusedBorder: OutlineInputBorder(
-                      borderSide: BorderSide(color: Colors.black),
+                      borderSide: BorderSide(color: context.textPrimaryColor),
                     ),
                     border: OutlineInputBorder(
                       borderSide: BorderSide(color: Colors.grey),
                     ),
                     filled: true,
-                    fillColor: Colors.grey.withOpacity(0.05),
+                    fillColor: context.themed(
+                      Colors.grey.withOpacity(0.05),
+                      Colors.white10,
+                    ),
                     hintText: widget.hint,
                     alignLabelWithHint: true,
                     suffixIcon: widget.suffix,

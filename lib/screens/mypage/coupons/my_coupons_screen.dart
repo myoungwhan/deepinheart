@@ -66,7 +66,7 @@ class _MyCouponsScreenState extends State<MyCouponsScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: context.themed(Colors.white, darkScaffoldColor),
       appBar: customAppBar(title: "My Coupons".tr),
       body: NestedScrollView(
         headerSliverBuilder: (context, bool innerBoxIsScrolle) {
@@ -76,16 +76,19 @@ class _MyCouponsScreenState extends State<MyCouponsScreen>
               toolbarHeight: 0.0,
               floating: false,
               leadingWidth: 0,
-              backgroundColor: Colors.white,
+              backgroundColor: context.themed(Colors.white, darkScaffoldColor),
               automaticallyImplyLeading: true,
-              surfaceTintColor: Colors.white,
+              surfaceTintColor: context.themed(
+                Colors.white,
+                darkScaffoldColor,
+              ),
               pinned: true,
               bottom: PreferredSize(
                 preferredSize: Size.fromHeight(60),
                 child: Container(
                   margin: EdgeInsets.symmetric(horizontal: 15),
                   decoration: BoxDecoration(
-                    color: Color(0xffEFF0F6),
+                    color: context.surfaceAltColor(Color(0xffEFF0F6)),
                     borderRadius: BorderRadius.circular(25),
                   ),
                   child: TabBar(
@@ -114,7 +117,10 @@ class _MyCouponsScreenState extends State<MyCouponsScreen>
                       fontSize: 13.0,
                       weight: fontWeightSemiBold,
                     ),
-                    unselectedLabelColor: primaryColor,
+                    unselectedLabelColor: context.themed(
+                      primaryColor,
+                      darkTextSecondaryColor,
+                    ),
                     unselectedLabelStyle: textStylemontserratRegular(
                       fontSize: 14.0,
                       weight: fontWeightSemiBold,

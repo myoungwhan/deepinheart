@@ -1,3 +1,4 @@
+import 'package:deepinheart/views/colors.dart';
 import 'package:flutter/material.dart';
 import 'package:percent_indicator/linear_percent_indicator.dart';
 
@@ -26,7 +27,9 @@ class ProgressBar extends StatelessWidget {
       decoration: this.showBorder
           ? BoxDecoration(
               borderRadius: BorderRadius.all(Radius.circular(8)),
-              border: Border.all(width: 1, color: const Color(0xffcecece)))
+              border: Border.all(
+                  width: 1,
+                  color: context.borderThemeColor(const Color(0xffcecece))))
           : null,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(8),

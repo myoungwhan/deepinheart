@@ -6,6 +6,7 @@ import 'package:deepinheart/screens_consoler/widgets/consultation_management/cou
 import 'package:deepinheart/screens_consoler/widgets/consultation_management/counselor_appointment_ui_helpers.dart';
 import 'package:deepinheart/screens_consoler/widgets/consultation_management/counselor_booking_design_tokens.dart';
 import 'package:deepinheart/screens_consoler/widgets/consultation_management/counselor_reject_booking_dialog.dart';
+import 'package:deepinheart/views/colors.dart';
 import 'package:deepinheart/views/custom_text.dart';
 import 'package:deepinheart/views/font_constants.dart';
 import 'package:flutter/material.dart';
@@ -224,7 +225,7 @@ class _ClientCard extends StatelessWidget {
       width: double.infinity,
       padding: EdgeInsets.all(17.w),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.surfaceColor,
         borderRadius: BorderRadius.circular(
           CounselorBookingDesignTokens.radiusCard.r,
         ),
@@ -318,7 +319,7 @@ class _DetailsCard extends StatelessWidget {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.surfaceColor,
         borderRadius: BorderRadius.circular(
           CounselorBookingDesignTokens.radiusCard.r,
         ),
@@ -406,12 +407,15 @@ class _DetailsCard extends StatelessWidget {
                                   vertical: 5.h,
                                 ),
                                 filled: true,
-                                fillColor: Colors.white,
+                                fillColor: context.themed(
+                                  Colors.white,
+                                  darkSurfaceAltColor,
+                                ),
                                 border: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(
                                     CounselorBookingDesignTokens.radiusButton.r,
                                   ),
-                                  borderSide: const BorderSide(
+                                  borderSide: BorderSide(
                                     color:
                                         CounselorBookingDesignTokens.inputBorder,
                                   ),
@@ -420,7 +424,7 @@ class _DetailsCard extends StatelessWidget {
                                   borderRadius: BorderRadius.circular(
                                     CounselorBookingDesignTokens.radiusButton.r,
                                   ),
-                                  borderSide: const BorderSide(
+                                  borderSide: BorderSide(
                                     color:
                                         CounselorBookingDesignTokens.inputBorder,
                                   ),
@@ -625,8 +629,8 @@ class _BottomActions extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: EdgeInsets.fromLTRB(16.w, 17.h, 16.w, 16.h),
-      decoration: const BoxDecoration(
-        color: Colors.white,
+      decoration: BoxDecoration(
+        color: context.surfaceColor,
         border: Border(top: BorderSide(color: CounselorBookingDesignTokens.dividerGrey)),
       ),
       child: SafeArea(

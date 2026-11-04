@@ -1,18 +1,28 @@
+import 'package:deepinheart/views/colors.dart';
 import 'package:flutter/material.dart';
 
 /// Figma-aligned design tokens for counselor booking / reservation screens.
 abstract final class CounselorBookingDesignTokens {
-  static const Color pageBackground = Color(0xFFF9FAFB);
+  static Color get pageBackground =>
+      appIsDark ? darkScaffoldColor : const Color(0xFFF9FAFB);
   static const Color primaryBlue = Color(0xFF4285F4);
   static const Color pendingOrange = Color(0xFFF97316);
-  static const Color labelGrey = Color(0xFF4B5563);
-  static const Color titleDark = Color(0xFF111827);
-  static const Color sectionTitleDark = Color(0xFF1F2937);
-  static const Color cardBorder = Color(0xFFF3F4F6);
-  static const Color dividerGrey = Color(0xFFE5E7EB);
-  static const Color inputBorder = Color(0xFFD1D5DB);
-  static const Color contentBoxBackground = Color(0xFFE3F2FD);
-  static const Color contentBodyGrey = Color(0xFF374151);
+  static Color get labelGrey =>
+      appIsDark ? darkTextSecondaryColor : const Color(0xFF4B5563);
+  static Color get titleDark =>
+      appIsDark ? Colors.white : const Color(0xFF111827);
+  static Color get sectionTitleDark =>
+      appIsDark ? Colors.white : const Color(0xFF1F2937);
+  static Color get cardBorder =>
+      appIsDark ? darkBorderColor : const Color(0xFFF3F4F6);
+  static Color get dividerGrey =>
+      appIsDark ? darkBorderColor : const Color(0xFFE5E7EB);
+  static Color get inputBorder =>
+      appIsDark ? darkBorderColor : const Color(0xFFD1D5DB);
+  static Color get contentBoxBackground =>
+      appIsDark ? darkSurfaceAltColor : const Color(0xFFE3F2FD);
+  static Color get contentBodyGrey =>
+      appIsDark ? Colors.white : const Color(0xFF374151);
   static const Color rejectRed = Color(0xFFEF4444);
   static const Color rejectIconBackground = Color(0xFFFEE2E2);
   static const Color confirmedBadgeGreen = Color(0xFF22C55E);
@@ -20,7 +30,8 @@ abstract final class CounselorBookingDesignTokens {
   static const Color confirmedButtonGreen = Color(0xFF15803D);
   static const Color confirmedButtonBackground = Color(0xFFDCFCE7);
   static const Color confirmedButtonBorder = Color(0xFFBBF7D0);
-  static const Color countdownBackground = Color(0xFFF3F4F6);
+  static Color get countdownBackground =>
+      appIsDark ? darkSurfaceAltColor : const Color(0xFFF3F4F6);
   static const Color placeholderGrey = Color(0xFF9CA3AF);
   static const Color pendingBannerBackground = Color(0xFFFFEDD5);
   static const Color pendingBannerBorder = Color(0xFFFED7AA);

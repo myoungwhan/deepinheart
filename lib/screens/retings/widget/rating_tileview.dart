@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:deepinheart/Controller/Model/faq_and_reviews_model.dart';
 import 'package:deepinheart/config/string_constants.dart';
 import 'package:deepinheart/main.dart';
+import 'package:deepinheart/views/colors.dart';
 import 'package:deepinheart/views/custom_text.dart';
 import 'package:deepinheart/views/font_constants.dart';
 import 'package:deepinheart/views/rating_view.dart';
@@ -78,9 +79,11 @@ class RatingTileview extends StatelessWidget {
                   width: double.infinity,
                   padding: EdgeInsets.all(12.w),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFEFF6FF),
+                    color: context.surfaceAltColor(const Color(0xFFEFF6FF)),
                     borderRadius: BorderRadius.circular(8.r),
-                    border: Border.all(color: const Color(0xFFE5E7EB)),
+                    border: Border.all(
+                      color: context.borderThemeColor(const Color(0xFFE5E7EB)),
+                    ),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -89,7 +92,10 @@ class RatingTileview extends StatelessWidget {
                         text: counselorReply,
                         fontSize: FontConstants.font_13,
                         weight: FontWeightConstants.regular,
-                        color: const Color(0xFF374151),
+                        color: context.themed(
+                          const Color(0xFF374151),
+                          Colors.white,
+                        ),
                         maxlines: 5,
                       ),
                       SizedBox(height: 5.h),
@@ -97,7 +103,9 @@ class RatingTileview extends StatelessWidget {
                         text: 'Counselor Reply'.tr,
                         fontSize: FontConstants.font_12,
                         weight: FontWeightConstants.medium,
-                        color: const Color(0xFF6B7280),
+                        color: context.textSecondaryColor(
+                          const Color(0xFF6B7280),
+                        ),
                       ),
                     ],
                   ),

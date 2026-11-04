@@ -45,7 +45,7 @@ class _ConsultationManagementViewState
       elevation: 2,
 
       shape: RoundedRectangleBorder(
-        side: BorderSide(width: 1, color: borderColor),
+        side: BorderSide(width: 1, color: context.borderThemeColor()),
         borderRadius: BorderRadius.circular(16.r),
       ),
       child: SizedBox(
@@ -66,7 +66,7 @@ class _ConsultationManagementViewState
                     fontSize: FontConstants.font_15,
                     height: 1.3,
                     weight: FontWeightConstants.semiBold,
-                    color: Color(0xFF111726),
+                    color: context.themed(Color(0xFF111726), Colors.white),
                   ),
                   UIHelper.horizontalSpaceMd,
                   Expanded(
@@ -85,7 +85,7 @@ class _ConsultationManagementViewState
                 ],
               ),
             ),
-            Divider(thickness: 1, color: borderColor),
+            Divider(thickness: 1, color: context.borderThemeColor()),
 
             //UIHelper.verticalSpaceMd,
 
@@ -162,7 +162,7 @@ class _ConsultationManagementViewState
         child: Center(
           child: CustomText(
             text: 'No consultation reservation data available yet.'.tr,
-            color: lightGREY,
+            color: context.textSecondaryColor(lightGREY),
             fontSize: FontConstants.font_14,
           ),
         ),
@@ -200,8 +200,10 @@ class _ConsultationManagementViewState
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
       decoration: BoxDecoration(
-        color: Colors.grey.shade50,
-        border: Border(top: BorderSide(color: borderColor, width: 1)),
+        color: context.surfaceAltColor(Colors.grey.shade50),
+        border: Border(
+          top: BorderSide(color: context.borderThemeColor(), width: 1),
+        ),
       ),
       child: Row(
         children: [
@@ -212,7 +214,7 @@ class _ConsultationManagementViewState
               '${"Page".tr} $_currentPage / $totalPages (${totalItems} ${"items".tr})',
               style: TextStyle(
                 fontSize: FontConstants.font_12,
-                color: Colors.grey.shade700,
+                color: context.textSecondaryColor(Colors.grey.shade700),
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -282,7 +284,9 @@ class _ConsultationManagementViewState
                             color:
                                 isCurrentPage
                                     ? primaryColor
-                                    : Colors.grey.shade300,
+                                    : context.borderThemeColor(
+                                      Colors.grey.shade300,
+                                    ),
                             width: 1,
                           ),
                         ),
@@ -293,7 +297,9 @@ class _ConsultationManagementViewState
                             color:
                                 isCurrentPage
                                     ? Colors.white
-                                    : Colors.grey.shade700,
+                                    : context.textSecondaryColor(
+                                      Colors.grey.shade700,
+                                    ),
                             weight:
                                 isCurrentPage
                                     ? FontWeightConstants.semiBold

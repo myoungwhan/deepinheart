@@ -53,7 +53,7 @@ class _FavoriteFilterDialogState extends State<FavoriteFilterDialog> {
     return Container(
       padding: EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.surfaceColor,
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       child: SingleChildScrollView(
@@ -187,7 +187,9 @@ class _FavoriteFilterDialogState extends State<FavoriteFilterDialog> {
                     },
                     style: OutlinedButton.styleFrom(
                       padding: EdgeInsets.symmetric(vertical: 16),
-                      side: BorderSide(color: Colors.grey[400]!),
+                      side: BorderSide(
+                        color: context.borderThemeColor(Colors.grey[400]!),
+                      ),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(8),
                       ),

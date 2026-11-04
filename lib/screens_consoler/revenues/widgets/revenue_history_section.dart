@@ -69,9 +69,11 @@ class RevenueHistorySection extends StatelessWidget {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.surfaceColor,
         borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
+        border: Border.all(
+          color: context.borderThemeColor(const Color(0xFFE5E7EB)),
+        ),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.05),
@@ -230,7 +232,10 @@ class _TabButton extends StatelessWidget {
           text: label,
           fontSize: FontConstants.font_12,
           weight: FontWeightConstants.medium,
-          color: isActive ? const Color(0xFF3B82F6) : const Color(0xFF6B7280),
+          color:
+              isActive
+                  ? const Color(0xFF3B82F6)
+                  : context.textSecondaryColor(const Color(0xFF6B7280)),
         ),
       ),
     );
@@ -256,7 +261,7 @@ class _PeriodSummary extends StatelessWidget {
       width: double.infinity,
       padding: EdgeInsets.all(12.w),
       decoration: BoxDecoration(
-        color: const Color(0xFFEFF6FF),
+        color: context.themed(const Color(0xFFEFF6FF), darkSurfaceAltColor),
         borderRadius: BorderRadius.circular(16.r),
       ),
       child: Row(
@@ -268,7 +273,7 @@ class _PeriodSummary extends StatelessWidget {
               CustomText(
                 text: totalLabel,
                 fontSize: FontConstants.font_12,
-                color: const Color(0xFF4B5563),
+                color: context.textSecondaryColor(const Color(0xFF4B5563)),
               ),
               SizedBox(height: 2.h),
               CustomText(
@@ -285,14 +290,14 @@ class _PeriodSummary extends StatelessWidget {
               CustomText(
                 text: countLabel,
                 fontSize: FontConstants.font_12,
-                color: const Color(0xFF4B5563),
+                color: context.textSecondaryColor(const Color(0xFF4B5563)),
               ),
               SizedBox(height: 2.h),
               CustomText(
                 text: countValue,
                 fontSize: FontConstants.font_16,
                 weight: FontWeightConstants.semiBold,
-                color: const Color(0xFF111827),
+                color: context.themed(const Color(0xFF111827), Colors.white),
               ),
             ],
           ),
@@ -329,9 +334,11 @@ class _DatePickerField extends StatelessWidget {
         height: 36.h,
         padding: EdgeInsets.symmetric(horizontal: 12.w),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.surfaceAltColor(Colors.white),
           borderRadius: BorderRadius.circular(8.r),
-          border: Border.all(color: const Color(0xFFD1D5DB)),
+          border: Border.all(
+            color: context.borderThemeColor(const Color(0xFFD1D5DB)),
+          ),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -341,13 +348,13 @@ class _DatePickerField extends StatelessWidget {
               fontSize: FontConstants.font_12,
               color:
                   date != null
-                      ? Colors.black87
-                      : const Color(0xFF6B7280),
+                      ? context.themed(Colors.black87, Colors.white)
+                      : context.textSecondaryColor(const Color(0xFF6B7280)),
             ),
             Icon(
               Icons.calendar_today,
               size: 16.sp,
-              color: const Color(0xFF6B7280),
+              color: context.textSecondaryColor(const Color(0xFF6B7280)),
             ),
           ],
         ),
@@ -459,14 +466,20 @@ class _FilterChip extends StatelessWidget {
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
         decoration: BoxDecoration(
-          color: isActive ? primaryColorConsulor : const Color(0xFFF3F4F6),
+          color:
+              isActive
+                  ? primaryColorConsulor
+                  : context.surfaceAltColor(const Color(0xFFF3F4F6)),
           borderRadius: BorderRadius.circular(20.r),
         ),
         child: CustomText(
           text: label,
           fontSize: FontConstants.font_13,
           weight: FontWeightConstants.medium,
-          color: isActive ? Colors.white : const Color(0xFF374151),
+          color:
+              isActive
+                  ? Colors.white
+                  : context.themed(const Color(0xFF374151), Colors.white),
         ),
       ),
     );
@@ -551,7 +564,8 @@ class _WithdrawalList extends StatelessWidget {
           physics: const NeverScrollableScrollPhysics(),
           itemCount: pageItems.length,
           separatorBuilder:
-              (_, __) => Divider(height: 1, color: borderColor),
+              (_, __) =>
+                  Divider(height: 1, color: context.borderThemeColor()),
           itemBuilder: (context, index) {
             return _WithdrawalRow(item: pageItems[index]);
           },
@@ -593,13 +607,18 @@ class _ConsultationRow extends StatelessWidget {
                       text: formattedDate,
                       fontSize: FontConstants.font_12,
                       weight: FontWeightConstants.medium,
-                      color: const Color(0xFF111827),
+                      color: context.themed(
+                        const Color(0xFF111827),
+                        Colors.white,
+                      ),
                     ),
                     SizedBox(height: 2.h),
                     CustomText(
                       text: item.formattedTimeRange,
                       fontSize: FontConstants.font_12,
-                      color: const Color(0xFF6B7280),
+                      color: context.textSecondaryColor(
+                        const Color(0xFF6B7280),
+                      ),
                     ),
                   ],
                 ),
@@ -619,13 +638,17 @@ class _ConsultationRow extends StatelessWidget {
                       text:
                           '${'Client:'.tr} ${item.user.displayName.isNotEmpty ? item.user.displayName : 'N/A'.tr}',
                       fontSize: FontConstants.font_12,
-                      color: const Color(0xFF4B5563),
+                      color: context.textSecondaryColor(
+                        const Color(0xFF4B5563),
+                      ),
                     ),
                     CustomText(
                       text:
                           '${item.durationInMinutes} ${'min ×'.tr} ${item.methodCoins} ${'coins/min'.tr}',
                       fontSize: FontConstants.font_12,
-                      color: const Color(0xFF6B7280),
+                      color: context.textSecondaryColor(
+                        const Color(0xFF6B7280),
+                      ),
                     ),
                   ],
                 ),
@@ -635,7 +658,7 @@ class _ConsultationRow extends StatelessWidget {
                     '${RevenueFormatters.formatCoins(item.reservedCoins)} ${'coins'.tr}',
                 fontSize: FontConstants.font_16,
                 weight: FontWeightConstants.bold,
-                color: const Color(0xFF111827),
+                color: context.themed(const Color(0xFF111827), Colors.white),
               ),
             ],
           ),
@@ -718,13 +741,18 @@ class _WithdrawalRow extends StatelessWidget {
                       text: dateLabel,
                       fontSize: FontConstants.font_12,
                       weight: FontWeightConstants.medium,
-                      color: const Color(0xFF111827),
+                      color: context.themed(
+                        const Color(0xFF111827),
+                        Colors.white,
+                      ),
                     ),
                     SizedBox(height: 2.h),
                     CustomText(
                       text: statusLabel,
                       fontSize: FontConstants.font_12,
-                      color: const Color(0xFF6B7280),
+                      color: context.textSecondaryColor(
+                        const Color(0xFF6B7280),
+                      ),
                     ),
                   ],
                 ),
@@ -744,13 +772,17 @@ class _WithdrawalRow extends StatelessWidget {
                       text:
                           '${'Amount:'.tr} ${RevenueFormatters.formatCoins(item.coins)} ${'coins'.tr}',
                       fontSize: FontConstants.font_12,
-                      color: const Color(0xFF4B5563),
+                      color: context.textSecondaryColor(
+                        const Color(0xFF4B5563),
+                      ),
                     ),
                     CustomText(
                       text:
                           '${'Fee:'.tr} ${RevenueFormatters.formatSettlementKrw(item.fee)}',
                       fontSize: FontConstants.font_12,
-                      color: const Color(0xFF4B5563),
+                      color: context.textSecondaryColor(
+                        const Color(0xFF4B5563),
+                      ),
                     ),
                   ],
                 ),
@@ -759,7 +791,7 @@ class _WithdrawalRow extends StatelessWidget {
                 text: RevenueFormatters.formatSettlementKrw(item.netAmount),
                 fontSize: FontConstants.font_16,
                 weight: FontWeightConstants.bold,
-                color: const Color(0xFF111827),
+                color: context.themed(const Color(0xFF111827), Colors.white),
               ),
             ],
           ),
@@ -840,7 +872,7 @@ class _EmptyHistory extends StatelessWidget {
         child: CustomText(
           text: message,
           fontSize: FontConstants.font_14,
-          color: Colors.grey[600]!,
+          color: context.textSecondaryColor(Colors.grey[600]!),
         ),
       ),
     );
@@ -867,8 +899,8 @@ class RevenuePaginationControls extends StatelessWidget {
       margin: EdgeInsets.only(top: 12.h),
       padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
       decoration: BoxDecoration(
-        color: Colors.grey.shade50,
-        border: Border(top: BorderSide(color: borderColor)),
+        color: context.surfaceAltColor(Colors.grey.shade50),
+        border: Border(top: BorderSide(color: context.borderThemeColor())),
       ),
       child: Row(
         children: [
@@ -878,7 +910,7 @@ class RevenuePaginationControls extends StatelessWidget {
               '${"Page".tr} $currentPage / $totalPages ($totalItems ${"items".tr})',
               style: TextStyle(
                 fontSize: FontConstants.font_12,
-                color: Colors.grey.shade700,
+                color: context.textSecondaryColor(Colors.grey.shade700),
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -931,7 +963,9 @@ class RevenuePaginationControls extends StatelessWidget {
                             color:
                                 isCurrentPage
                                     ? primaryColorConsulor
-                                    : Colors.grey.shade300,
+                                    : context.borderThemeColor(
+                                      Colors.grey.shade300,
+                                    ),
                           ),
                         ),
                         alignment: Alignment.center,
@@ -941,7 +975,9 @@ class RevenuePaginationControls extends StatelessWidget {
                           color:
                               isCurrentPage
                                   ? Colors.white
-                                  : Colors.grey.shade700,
+                                  : context.textSecondaryColor(
+                                    Colors.grey.shade700,
+                                  ),
                           weight:
                               isCurrentPage
                                   ? FontWeightConstants.semiBold

@@ -60,7 +60,10 @@ class _UploadDocumentViewState extends State<UploadDocumentView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF9FAFB),
+      backgroundColor: context.themed(
+        const Color(0xFFF9FAFB),
+        darkScaffoldColor,
+      ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : SingleChildScrollView(
@@ -98,9 +101,11 @@ class _UploadDocumentViewState extends State<UploadDocumentView> {
       width: double.infinity,
       padding: EdgeInsets.all(25.w),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.surfaceColor,
         borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
+        border: Border.all(
+          color: context.borderThemeColor(const Color(0xFFE5E7EB)),
+        ),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.05),
@@ -116,16 +121,24 @@ class _UploadDocumentViewState extends State<UploadDocumentView> {
             text: 'Upload Credentials'.tr,
             fontSize: FontConstants.font_18,
             weight: FontWeightConstants.semiBold,
-            color: const Color(0xFF111827),
+            color: context.themed(const Color(0xFF111827), Colors.white),
           ),
           SizedBox(height: 16.h),
           Container(
             width: double.infinity,
             padding: EdgeInsets.all(17.w),
             decoration: BoxDecoration(
-              color: const Color(0xFFEFF6FF),
+              color: context.themed(
+                const Color(0xFFEFF6FF),
+                const Color(0xFF1A2536),
+              ),
               borderRadius: BorderRadius.circular(16.r),
-              border: Border.all(color: const Color(0xFFBFDBFE)),
+              border: Border.all(
+                color: context.themed(
+                  const Color(0xFFBFDBFE),
+                  const Color(0xFF1E3A5F),
+                ),
+              ),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -135,19 +148,28 @@ class _UploadDocumentViewState extends State<UploadDocumentView> {
                       'Please upload the required documents for counselor activities including certifications, experience, education, and training records. Documents will be approved after admin review.'
                           .tr,
                   fontSize: FontConstants.font_14,
-                  color: const Color(0xFF1E40AF),
+                  color: context.themed(
+                    const Color(0xFF1E40AF),
+                    const Color(0xFF93C5FD),
+                  ),
                   maxlines: 5,
                 ),
                 SizedBox(height: 8.h),
                 CustomText(
                   text: 'Allowed file formats: PDF, JPG, PNG'.tr,
                   fontSize: FontConstants.font_12,
-                  color: const Color(0xFF2563EB),
+                  color: context.themed(
+                    const Color(0xFF2563EB),
+                    const Color(0xFF60A5FA),
+                  ),
                 ),
                 CustomText(
                   text: 'Maximum file size: 10MB'.tr,
                   fontSize: FontConstants.font_12,
-                  color: const Color(0xFF2563EB),
+                  color: context.themed(
+                    const Color(0xFF2563EB),
+                    const Color(0xFF60A5FA),
+                  ),
                 ),
               ],
             ),
@@ -162,9 +184,17 @@ class _UploadDocumentViewState extends State<UploadDocumentView> {
       width: double.infinity,
       padding: EdgeInsets.all(17.w),
       decoration: BoxDecoration(
-        color: const Color(0xFFEFF6FF),
+        color: context.themed(
+          const Color(0xFFEFF6FF),
+          const Color(0xFF1A2536),
+        ),
         borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: const Color(0xFFBFDBFE)),
+        border: Border.all(
+          color: context.themed(
+            const Color(0xFFBFDBFE),
+            const Color(0xFF1E3A5F),
+          ),
+        ),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -172,7 +202,10 @@ class _UploadDocumentViewState extends State<UploadDocumentView> {
           Icon(
             Icons.info_outline,
             size: 18.w,
-            color: const Color(0xFF2563EB),
+            color: context.themed(
+              const Color(0xFF2563EB),
+              const Color(0xFF60A5FA),
+            ),
           ),
           SizedBox(width: 12.w),
           Expanded(
@@ -181,7 +214,10 @@ class _UploadDocumentViewState extends State<UploadDocumentView> {
                   'Once approved by admin, you will be able to conduct counseling activities normally.'
                       .tr,
               fontSize: FontConstants.font_14,
-              color: const Color(0xFF1E40AF),
+              color: context.themed(
+                const Color(0xFF1E40AF),
+                const Color(0xFF93C5FD),
+              ),
               maxlines: 4,
             ),
           ),
@@ -196,7 +232,7 @@ class _UploadDocumentViewState extends State<UploadDocumentView> {
       backgroundColor: Colors.transparent,
       builder: (context) => Container(
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.surfaceColor,
           borderRadius: BorderRadius.only(
             topLeft: Radius.circular(20.r),
             topRight: Radius.circular(20.r),
@@ -210,7 +246,7 @@ class _UploadDocumentViewState extends State<UploadDocumentView> {
               width: 40.w,
               height: 4.h,
               decoration: BoxDecoration(
-                color: Colors.grey[300],
+                color: context.borderThemeColor(Colors.grey[300]),
                 borderRadius: BorderRadius.circular(2.r),
               ),
             ),
@@ -222,7 +258,7 @@ class _UploadDocumentViewState extends State<UploadDocumentView> {
                     text: '${'Upload Document'.tr} - ${documentType.tr}',
                     fontSize: FontConstants.font_18,
                     weight: FontWeightConstants.semiBold,
-                    color: Colors.black,
+                    color: context.textPrimaryColor,
                     align: TextAlign.center,
                     maxlines: 2,
                   ),
@@ -277,9 +313,9 @@ class _UploadDocumentViewState extends State<UploadDocumentView> {
         width: double.infinity,
         padding: EdgeInsets.all(16.w),
         decoration: BoxDecoration(
-          color: Colors.grey[50],
+          color: context.surfaceAltColor(Colors.grey[50]!),
           borderRadius: BorderRadius.circular(12.r),
-          border: Border.all(color: Colors.grey[200]!),
+          border: Border.all(color: context.borderThemeColor(Colors.grey[200]!)),
         ),
         child: Row(
           children: [
@@ -301,12 +337,12 @@ class _UploadDocumentViewState extends State<UploadDocumentView> {
                     text: title,
                     fontSize: FontConstants.font_16,
                     weight: FontWeightConstants.medium,
-                    color: Colors.black,
+                    color: context.textPrimaryColor,
                   ),
                   CustomText(
                     text: subtitle,
                     fontSize: FontConstants.font_12,
-                    color: Colors.grey[600],
+                    color: context.textSecondaryColor(Colors.grey[600]!),
                   ),
                 ],
               ),
@@ -496,7 +532,7 @@ class _UploadDocumentViewState extends State<UploadDocumentView> {
                     'Are you sure you want to delete this document? This action cannot be undone.'
                         .tr,
                 fontSize: FontConstants.font_14,
-                color: Colors.grey[600],
+                color: context.textSecondaryColor(Colors.grey[600]!),
                 align: TextAlign.center,
                 maxlines: 3,
               ),

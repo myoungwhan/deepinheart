@@ -1,3 +1,4 @@
+import 'package:deepinheart/views/colors.dart';
 import 'package:deepinheart/views/custom_text.dart';
 import 'package:deepinheart/views/font_constants.dart';
 import 'package:flutter/material.dart';
@@ -35,9 +36,17 @@ class DocumentCategoryCard extends StatelessWidget {
       margin: EdgeInsets.only(top: 16.h),
       padding: EdgeInsets.all(17.w),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFF7ED),
+        color: context.themed(
+          const Color(0xFFFFF7ED),
+          const Color(0xFF2A2018),
+        ),
         borderRadius: BorderRadius.circular(20.r),
-        border: Border.all(color: const Color(0xFFFED7AA)),
+        border: Border.all(
+          color: context.themed(
+            const Color(0xFFFED7AA),
+            const Color(0xFF5C3D1E),
+          ),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -63,7 +72,7 @@ class DocumentCategoryCard extends StatelessWidget {
                   text: apiName.tr,
                   fontSize: FontConstants.font_14,
                   weight: FontWeightConstants.semiBold,
-                  color: const Color(0xFF111827),
+                  color: context.themed(const Color(0xFF111827), Colors.white),
                   maxlines: 2,
                 ),
               ),
@@ -188,9 +197,11 @@ class _FileRow extends StatelessWidget {
         width: double.infinity,
         padding: EdgeInsets.all(13.w),
         decoration: BoxDecoration(
-          color: const Color(0xFFF9FAFB),
+          color: context.surfaceAltColor(const Color(0xFFF9FAFB)),
           borderRadius: BorderRadius.circular(8.r),
-          border: Border.all(color: const Color(0xFFE5E7EB)),
+          border: Border.all(
+            color: context.borderThemeColor(const Color(0xFFE5E7EB)),
+          ),
         ),
         child: Row(
           children: [
@@ -216,13 +227,13 @@ class _FileRow extends StatelessWidget {
                     text: fileName,
                     fontSize: FontConstants.font_14,
                     weight: FontWeightConstants.medium,
-                    color: const Color(0xFF111827),
+                    color: context.themed(const Color(0xFF111827), Colors.white),
                     maxlines: 1,
                   ),
                   CustomText(
                     text: metadata,
                     fontSize: FontConstants.font_12,
-                    color: const Color(0xFF6B7280),
+                    color: context.textSecondaryColor(const Color(0xFF6B7280)),
                     maxlines: 1,
                   ),
                 ],

@@ -1,5 +1,5 @@
 import 'package:deepinheart/Controller/Viewmodel/payment_provider.dart';
-import 'package:deepinheart/Views/colors.dart';
+import 'package:deepinheart/views/colors.dart';
 import 'package:deepinheart/screens/mypage/coins/coin_charging_screen.dart';
 import 'package:deepinheart/screens/mypage/views/custom_chip_selection.dart';
 import 'package:deepinheart/services/kst_date_time_service.dart';
@@ -201,7 +201,7 @@ class _CoinHistoryPageState extends State<CoinHistoryPage>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Color(0xffF9FAFB),
+      backgroundColor: context.themed(Color(0xffF9FAFB), darkScaffoldColor),
       appBar: customAppBar(
         isLogo: false,
         centerTitle: false,
@@ -243,7 +243,7 @@ class _CoinHistoryPageState extends State<CoinHistoryPage>
                         child: Container(
                           padding: const EdgeInsets.all(16),
                           decoration: BoxDecoration(
-                            color: Colors.white,
+                            color: context.surfaceColor,
                             borderRadius: BorderRadius.circular(12),
                             boxShadow: [
                               BoxShadow(color: Colors.black12, blurRadius: 4),
@@ -258,7 +258,9 @@ class _CoinHistoryPageState extends State<CoinHistoryPage>
                                     CustomText(
                                       text: 'Available Coins'.tr,
                                       fontSize: FontConstants.font_14,
-                                      color: lightGREY,
+                                      color: context.textSecondaryColor(
+                                        lightGREY,
+                                      ),
                                     ),
                                     UIHelper.verticalSpaceSm5,
                                     CustomText(
@@ -278,7 +280,9 @@ class _CoinHistoryPageState extends State<CoinHistoryPage>
                                     CustomText(
                                       text: 'Total Charging'.tr,
                                       fontSize: FontConstants.font_12,
-                                      color: lightGREY,
+                                      color: context.textSecondaryColor(
+                                        lightGREY,
+                                      ),
                                     ),
                                     UIHelper.verticalSpaceSm5,
                                     CustomText(
@@ -292,7 +296,9 @@ class _CoinHistoryPageState extends State<CoinHistoryPage>
                                     CustomText(
                                       text: 'Total Spend'.tr,
                                       fontSize: FontConstants.font_12,
-                                      color: lightGREY,
+                                      color: context.textSecondaryColor(
+                                        lightGREY,
+                                      ),
                                     ),
                                     UIHelper.verticalSpaceSm5,
                                     CustomText(
@@ -370,7 +376,7 @@ class _CoinHistoryPageState extends State<CoinHistoryPage>
                                         text: '~',
                                         fontSize: 16,
                                         weight: FontWeight.w500,
-                                        color: Colors.black,
+                                        color: context.textPrimaryColor,
                                       ),
                                     ),
                                     Expanded(
@@ -403,7 +409,7 @@ class _CoinHistoryPageState extends State<CoinHistoryPage>
                               text: 'Coin/Coupon Usage History'.tr,
                               fontSize: FontConstants.font_16,
                               weight: FontWeightConstants.bold,
-                              color: Colors.black,
+                              color: context.textPrimaryColor,
                             ),
                             Spacer(),
                             DropdownButton<String>(
@@ -419,7 +425,7 @@ class _CoinHistoryPageState extends State<CoinHistoryPage>
                                             text: s.tr,
                                             fontSize: 14,
                                             weight: FontWeight.w400,
-                                            color: Colors.black,
+                                            color: context.textPrimaryColor,
                                           ),
                                         ),
                                       )
@@ -505,7 +511,9 @@ class _CoinHistoryPageState extends State<CoinHistoryPage>
                                                                           .tr),
                                                       fontSize: 14,
                                                       weight: FontWeight.w500,
-                                                      color: Colors.black,
+                                                      color:
+                                                          context
+                                                              .textPrimaryColor,
                                                     ),
                                                     UIHelper.verticalSpaceSm5,
                                                     CustomText(
@@ -639,7 +647,7 @@ class CustomDatePicker extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
         decoration: BoxDecoration(
-          color: Colors.grey[100],
+          color: context.surfaceAltColor(Colors.grey[100]!),
           borderRadius: BorderRadius.circular(8),
         ),
         child: Row(
@@ -651,7 +659,7 @@ class CustomDatePicker extends StatelessWidget {
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w400,
-                color: Colors.black87,
+                color: context.themed(Colors.black87, Colors.white),
               ),
             ),
           ],

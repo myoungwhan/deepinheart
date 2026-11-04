@@ -95,14 +95,14 @@ class _DateSeparator extends StatelessWidget {
         child: Container(
           padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 6.h),
           decoration: BoxDecoration(
-            color: Colors.grey[200],
+            color: context.surfaceAltColor(Colors.grey[200]!),
             borderRadius: BorderRadius.circular(16.r),
           ),
           child: CustomText(
             text: _formatDateSeparator(date),
             fontSize: FontConstants.font_12,
             weight: FontWeightConstants.medium,
-            color: Colors.grey[600],
+            color: context.textSecondaryColor(Colors.grey[600]!),
           ),
         ),
       ),
@@ -154,7 +154,7 @@ class _MessageBubble extends StatelessWidget {
           if (!isMyMessage) ...[
             CircleAvatar(
               radius: 18.r,
-              backgroundColor: const Color(0xFFE8E8E8),
+              backgroundColor: context.surfaceAltColor(const Color(0xFFE8E8E8)),
               child: CustomText(
                 text: _getInitials(message.senderName ?? partnerName),
                 fontSize: FontConstants.font_12,
@@ -172,7 +172,7 @@ class _MessageBubble extends StatelessWidget {
                 Container(
                   constraints: BoxConstraints(maxWidth: Get.width * 0.7),
                   decoration: BoxDecoration(
-                    color: isMyMessage ? primaryColor : Colors.white,
+                    color: isMyMessage ? primaryColor : context.surfaceColor,
                     borderRadius: BorderRadius.only(
                       topLeft: Radius.circular(18.r),
                       topRight: Radius.circular(18.r),
@@ -223,7 +223,9 @@ class _MessageBubble extends StatelessWidget {
                                     placeholder: (context, url) => Container(
                                       width: Get.width * 0.65,
                                       height: 200.h,
-                                      color: Colors.grey[200],
+                                      color: context.surfaceAltColor(
+                                        Colors.grey[200]!,
+                                      ),
                                       child: Center(
                                         child: CircularProgressIndicator(
                                           strokeWidth: 2,
@@ -238,7 +240,9 @@ class _MessageBubble extends StatelessWidget {
                                         Container(
                                       width: Get.width * 0.65,
                                       height: 200.h,
-                                      color: Colors.grey[200],
+                                      color: context.surfaceAltColor(
+                                        Colors.grey[200]!,
+                                      ),
                                       child: Column(
                                         mainAxisAlignment:
                                             MainAxisAlignment.center,
@@ -275,7 +279,9 @@ class _MessageBubble extends StatelessWidget {
                             text: message.text,
                             fontSize: FontConstants.font_14,
                             weight: FontWeightConstants.regular,
-                            color: isMyMessage ? Colors.white : Colors.black87,
+                            color: isMyMessage
+                                ? Colors.white
+                                : context.themed(Colors.black87, Colors.white),
                           ),
                         ),
                     ],
@@ -452,7 +458,9 @@ class _FileAttachment extends StatelessWidget {
                         : fileName,
                     fontSize: FontConstants.font_13,
                     weight: FontWeightConstants.medium,
-                    color: isMyMessage ? Colors.white : Colors.black87,
+                    color: isMyMessage
+                        ? Colors.white
+                        : context.themed(Colors.black87, Colors.white),
                   ),
                   SizedBox(height: 2.h),
                   CustomText(

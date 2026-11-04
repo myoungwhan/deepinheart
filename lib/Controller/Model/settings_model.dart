@@ -40,6 +40,9 @@ class SettingsData {
   final bool phoneRegistration;
   final bool kakaoIntegration;
   final bool appleIntegration;
+  final bool googleIntegration;
+  final bool facebookIntegration;
+  final bool naverIntegration;
 
   // Nickname Settings
   final int minNicknameLength;
@@ -70,7 +73,11 @@ class SettingsData {
 
   /// Bootpay (KCP) identity verification for Korean registrations.
   final bool ageVerificationEnabled;
+  /// Legacy single ID (usually Android). Prefer platform-specific fields.
   final String bootpayAppId;
+  final String bootpayAndroidAppId;
+  final String bootpayIosAppId;
+  final String bootpayJsAppId;
 
   // Counselor withdrawal / settlement
   final int withdrawalFeePercent;
@@ -165,6 +172,9 @@ class SettingsData {
     required this.phoneRegistration,
     required this.kakaoIntegration,
     required this.appleIntegration,
+    this.googleIntegration = false,
+    this.facebookIntegration = false,
+    this.naverIntegration = false,
     required this.minNicknameLength,
     required this.maxNicknameLength,
     required this.allowSpecialCharactersInNickname,
@@ -185,6 +195,9 @@ class SettingsData {
     this.bCoinPriceUsd = 0,
     this.ageVerificationEnabled = false,
     this.bootpayAppId = '',
+    this.bootpayAndroidAppId = '',
+    this.bootpayIosAppId = '',
+    this.bootpayJsAppId = '',
     required this.withdrawalFeePercent,
     required this.minWithdrawalCoins,
     required this.settlementGuideEn,
@@ -251,6 +264,9 @@ class SettingsData {
       phoneRegistration: _parseBool(json['phone_registration']),
       kakaoIntegration: _parseBool(json['kakao_integration']),
       appleIntegration: _parseBool(json['apple_integration']),
+      googleIntegration: _parseBool(json['google_integration']),
+      facebookIntegration: _parseBool(json['facebook_integration']),
+      naverIntegration: _parseBool(json['naver_integration']),
       minNicknameLength: _parseInt(json['min_nickname_length']),
       maxNicknameLength: _parseInt(json['max_nickname_length']),
       allowSpecialCharactersInNickname: _parseBool(
@@ -275,6 +291,12 @@ class SettingsData {
       bCoinPriceUsd: _parseDouble(json['b_coin_price_usd']),
       ageVerificationEnabled: _parseBool(json['age_verification_enabled']),
       bootpayAppId: (json['bootpay_app_id'] ?? '').toString(),
+      bootpayAndroidAppId: (json['bootpay_android_app_id'] ??
+              json['bootpay_app_id'] ??
+              '')
+          .toString(),
+      bootpayIosAppId: (json['bootpay_ios_app_id'] ?? '').toString(),
+      bootpayJsAppId: (json['bootpay_js_app_id'] ?? '').toString(),
       withdrawalFeePercent: _parseInt(json['withdrawal_fee_percent'], fallback: 10),
       minWithdrawalCoins: _parseInt(json['min_withdrawal_coins'], fallback: 1000),
       settlementGuideEn: json['settlement_guide_en']?.toString() ?? '',
