@@ -1,5 +1,5 @@
 import 'dart:io';
-import 'package:deepinheart/screens_consoler/dashboard_screen.dart';
+import 'package:deepinheart/views/colors.dart';
 import 'package:deepinheart/views/font_constants.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -10,7 +10,6 @@ import 'package:provider/provider.dart';
 import 'package:deepinheart/Controller/Viewmodel/loading_provider.dart';
 import 'package:deepinheart/Controller/Viewmodel/userviewmodel.dart';
 import 'package:deepinheart/views/ui_helpers.dart';
-import 'package:deepinheart/screens/auth/login_View.dart';
 
 class DocumentRegistrationScreen extends StatefulWidget {
   @override
@@ -31,6 +30,8 @@ class _DocumentRegistrationScreenState
   String? phone;
   String? password;
   String? passwordConfirmation;
+  String? countryCode;
+  String? verificationToken;
   List<int>? category_id;
   List<int>? taxonomie_id;
 
@@ -49,6 +50,8 @@ class _DocumentRegistrationScreenState
       phone = arguments['phone'];
       password = arguments['password'];
       passwordConfirmation = arguments['passwordConfirmation'];
+      countryCode = arguments['country_code'];
+      verificationToken = arguments['verification_token'];
       category_id = List<int>.from(arguments['category_id'] ?? []);
       taxonomie_id = List<int>.from(arguments['taxonomie_id'] ?? []);
 
@@ -105,6 +108,7 @@ class _DocumentRegistrationScreenState
     }
   }
 
+  // ignore: unused_element
   void _showImageSourceDialog() {
     showDialog(
       context: context,
@@ -149,28 +153,7 @@ class _DocumentRegistrationScreenState
   }
 
   Future<void> _submitDocuments() async {
-    if (_selectedDocument == null) {
-      UIHelper.showBottomFlash(
-        context,
-        title: "",
-        message: "Please upload a document first".tr,
-        isError: true,
-      );
-      return;
-    }
-
-    // Check file size (10MB limit)
-    if (_selectedDocument!.lengthSync() > 10 * 1024 * 1024) {
-      UIHelper.showBottomFlash(
-        context,
-        title: "",
-        message: "File size exceeds 10MB limit".tr,
-        isError: true,
-      );
-      return;
-    }
-
-    // Validate registration data
+    // Documents are uploaded later from the counselor dashboard.
     if (name == null || email == null || phone == null || password == null) {
       UIHelper.showBottomFlash(
         context,
@@ -196,11 +179,9 @@ class _DocumentRegistrationScreenState
         phoneNumber = '+$phoneNumber';
       }
 
-      print("Submitting counselor registration with document:");
-      print("Document path: ${_selectedDocument!.path}");
+      print("Submitting counselor registration (documents later via dashboard)");
       print("Phone: $phoneNumber");
 
-      // Call registration API with document
       // userDataHandling will handle success/error messages and navigation
       await userViewModel.registerUserWithAPI(
         context: context,
@@ -211,9 +192,11 @@ class _DocumentRegistrationScreenState
         phone: phoneNumber,
         password: password!,
         passwordConfirmation: passwordConfirmation!,
-        documentPath: _selectedDocument!.path,
+        documentPath: null,
         category_id: category_id ?? [],
         taxonomie_id: taxonomie_id ?? [],
+        countryCode: countryCode,
+        verificationToken: verificationToken,
       );
 
       // userDataHandling handles loading state and navigation
@@ -249,7 +232,7 @@ class _DocumentRegistrationScreenState
             width: 256,
             height: 320,
             decoration: BoxDecoration(
-              color: Color(0xFFF1F5F9),
+              color: context.surfaceAltColor(Color(0xFFF1F5F9)),
               borderRadius: BorderRadius.circular(8),
               border: Border.all(color: Color(0xFF246595), width: 2),
             ),
@@ -262,7 +245,7 @@ class _DocumentRegistrationScreenState
                   padding: EdgeInsets.symmetric(horizontal: 16),
                   child: CustomText(
                     text: _selectedFileName ?? 'PDF Document',
-                    color: Color(0xFF374050),
+                    color: context.themed(Color(0xFF374050), Colors.white),
                     fontSize: 14,
                     weight: FontWeightConstants.medium,
                     align: TextAlign.center,
@@ -323,18 +306,21 @@ class _DocumentRegistrationScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: context.themed(Colors.white, darkScaffoldColor),
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
+        backgroundColor: context.themed(Colors.white, darkScaffoldColor),
+        surfaceTintColor: context.themed(Colors.white, darkScaffoldColor),
         elevation: 1,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: Color(0xFF111726)),
+          icon: Icon(
+            Icons.arrow_back,
+            color: context.themed(Color(0xFF111726), Colors.white),
+          ),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: CustomText(
           text: "Document Registration".tr,
-          color: Color(0xFF111726),
+          color: context.themed(Color(0xFF111726), Colors.white),
           fontSize: 18,
           weight: FontWeightConstants.semiBold,
           height: 1.56,
@@ -351,7 +337,7 @@ class _DocumentRegistrationScreenState
               CustomText(
                 text:
                     'Please upload documents such as certificates, experience records, education credentials, and training materials required for counselor activities. Documents will be approved after admin review.'.tr,
-                color: Color(0xFF374050),
+                color: context.themed(Color(0xFF374050), Colors.white),
                 weight: FontWeightConstants.regular,
                 height: 1.63,
               ),
@@ -362,7 +348,7 @@ class _DocumentRegistrationScreenState
               Container(
                 padding: EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: Color(0xFFF1F5F9),
+                  color: context.surfaceAltColor(Color(0xFFF1F5F9)),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Column(
@@ -372,13 +358,19 @@ class _DocumentRegistrationScreenState
                       children: [
                         Icon(
                           Icons.info_outline,
-                          color: Color(0xFF374050),
+                          color: context.themed(
+                            Color(0xFF374050),
+                            Colors.white,
+                          ),
                           size: 21,
                         ),
                         SizedBox(width: 8),
                         CustomText(
                           text: 'File Upload Guidelines'.tr,
-                          color: Color(0xFF374050),
+                          color: context.themed(
+                            Color(0xFF374050),
+                            Colors.white,
+                          ),
                           fontSize: 14,
                           weight: FontWeightConstants.medium,
                           height: 1.43,
@@ -388,7 +380,7 @@ class _DocumentRegistrationScreenState
                     SizedBox(height: 8),
                     CustomText(
                       text: '• Allowed file formats: PDF, JPG, PNG'.tr,
-                      color: Color(0xFF4A5462),
+                      color: context.textSecondaryColor(Color(0xFF4A5462)),
                       fontSize: 12,
                       weight: FontWeightConstants.regular,
                       height: 1.33,
@@ -396,7 +388,7 @@ class _DocumentRegistrationScreenState
                     SizedBox(height: 4),
                     CustomText(
                       text: '• Maximum file size: 10MB'.tr,
-                      color: Color(0xFF4A5462),
+                      color: context.textSecondaryColor(Color(0xFF4A5462)),
                       fontSize: 12,
                       weight: FontWeightConstants.regular,
                       height: 1.33,
@@ -412,8 +404,11 @@ class _DocumentRegistrationScreenState
                 width: double.infinity,
                 padding: EdgeInsets.all(15),
                 decoration: BoxDecoration(
-                  color: Color(0xFFF9FAFA),
-                  border: Border.all(width: 2, color: Color(0xFFE4E7EB)),
+                  color: context.surfaceAltColor(Color(0xFFF9FAFA)),
+                  border: Border.all(
+                    width: 2,
+                    color: context.borderThemeColor(Color(0xFFE4E7EB)),
+                  ),
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: Align(
@@ -427,7 +422,7 @@ class _DocumentRegistrationScreenState
               // How to take photos section
               CustomText(
                 text: 'How to Take Photos'.tr,
-                color: Color(0xFF111726),
+                color: context.themed(Color(0xFF111726), Colors.white),
                 fontSize: 18,
                 weight: FontWeightConstants.semiBold,
                 height: 1.56,
@@ -442,49 +437,6 @@ class _DocumentRegistrationScreenState
               _buildInstructionStep(
                 5,
                 'Ensure text and photo information are sufficient for processing'.tr,
-              ),
-
-              SizedBox(height: 32),
-
-              // Upload button
-              GestureDetector(
-                onTap: _showImageSourceDialog,
-                child: Container(
-                  width: double.infinity,
-                  padding: EdgeInsets.symmetric(horizontal: 18, vertical: 34),
-                  decoration: BoxDecoration(
-                    color: Color(0xFFF1F5F9),
-                    border: Border.all(width: 2, color: Color(0xFFD0D5DA)),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Column(
-                    children: [
-                      Icon(
-                        Icons.camera_alt,
-                        size: 36,
-                        color: Color(0xFF374050),
-                      ),
-                      SizedBox(height: 12),
-                      CustomText(
-                        text: 'Take Document Photo'.tr,
-                        color: Color(0xFF374050),
-                        fontSize: 14,
-                        weight: FontWeightConstants.medium,
-                        height: 1.43,
-                        align: TextAlign.center,
-                      ),
-                      SizedBox(height: 4),
-                      CustomText(
-                        text: 'or Select from Album/PDF'.tr,
-                        color: Color(0xFF6A7280),
-                        fontSize: 12,
-                        weight: FontWeightConstants.regular,
-                        height: 1.33,
-                        align: TextAlign.center,
-                      ),
-                    ],
-                  ),
-                ),
               ),
 
               SizedBox(height: 24),
@@ -517,7 +469,7 @@ class _DocumentRegistrationScreenState
               CustomText(
                 text:
                     'You can start counseling activities normally after admin approval.'.tr,
-                color: Color(0xFF6A7280),
+                color: context.textSecondaryColor(Color(0xFF6A7280)),
                 fontSize: 12,
                 weight: FontWeightConstants.regular,
                 height: 1.33,
@@ -558,7 +510,7 @@ class _DocumentRegistrationScreenState
           Expanded(
             child: CustomText(
               text: instruction,
-              color: Color(0xFF374050),
+              color: context.themed(Color(0xFF374050), Colors.white),
               fontSize: 14,
               weight: FontWeightConstants.regular,
               height: 1.43,

@@ -41,7 +41,7 @@ class _FavClientsState extends State<FavClients> {
         return Card(
           elevation: 2,
           shape: RoundedRectangleBorder(
-            side: BorderSide(width: 1, color: borderColor),
+            side: BorderSide(width: 1, color: context.borderThemeColor()),
             borderRadius: BorderRadius.circular(16.r),
           ),
           child: SizedBox(
@@ -61,7 +61,10 @@ class _FavClientsState extends State<FavClients> {
                         fontSize: FontConstants.font_18,
                         height: 1.3,
                         weight: FontWeightConstants.semiBold,
-                        color: Color(0xFF111726),
+                        color: context.themed(
+                          Color(0xFF111726),
+                          Colors.white,
+                        ),
                       ),
                       Spacer(),
                       CustomText(
@@ -73,7 +76,7 @@ class _FavClientsState extends State<FavClients> {
                     ],
                   ),
                 ),
-                Divider(thickness: 1, color: borderColor),
+                Divider(thickness: 1, color: context.borderThemeColor()),
                 UIHelper.verticalSpaceSm,
                 // Content based on state
                 _buildContent(provider),
@@ -130,7 +133,7 @@ class _FavClientsState extends State<FavClients> {
           CustomText(
             text: 'Failed to load clients'.tr,
             fontSize: FontConstants.font_14,
-            color: lightGREY,
+            color: context.textSecondaryColor(lightGREY),
           ),
           SizedBox(height: 8.h),
           GestureDetector(
@@ -153,12 +156,16 @@ class _FavClientsState extends State<FavClients> {
       child: Center(
         child: Column(
           children: [
-            Icon(Icons.people_outline, color: lightGREY, size: 40.w),
+            Icon(
+              Icons.people_outline,
+              color: context.textSecondaryColor(lightGREY),
+              size: 40.w,
+            ),
             SizedBox(height: 8.h),
             CustomText(
               text: 'No favorite clients yet'.tr,
               fontSize: FontConstants.font_14,
-              color: lightGREY,
+              color: context.textSecondaryColor(lightGREY),
             ),
           ],
         ),
@@ -168,7 +175,7 @@ class _FavClientsState extends State<FavClients> {
 
   Widget _buildClientCard(FavoriteClient client) {
     // Generate avatar colors based on client name
-    final colorIndex = client.name.hashCode % _avatarColors.length;
+    final colorIndex = client.displayName.hashCode % _avatarColors.length;
     final avatarColor = _avatarColors[colorIndex]['background']!;
     final initialColor = _avatarColors[colorIndex]['text']!;
 
@@ -176,9 +183,9 @@ class _FavClientsState extends State<FavClients> {
       margin: EdgeInsets.symmetric(horizontal: 12.w, vertical: 5.h),
       padding: EdgeInsets.all(16.w),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.themed(Colors.white, darkSurfaceAltColor),
         borderRadius: BorderRadius.circular(12.r),
-        border: Border.all(color: borderColor, width: 1),
+        border: Border.all(color: context.borderThemeColor(), width: 1),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.05),
@@ -199,17 +206,17 @@ class _FavClientsState extends State<FavClients> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 CustomText(
-                  text: client.name,
+                  text: client.displayName,
                   fontSize: FontConstants.font_16,
                   weight: FontWeightConstants.semiBold,
-                  color: Color(0xFF111726),
+                  color: context.themed(Color(0xFF111726), Colors.white),
                 ),
                 SizedBox(height: 4.h),
                 CustomText(
                   text: _buildSubtitle(client),
                   fontSize: FontConstants.font_14,
                   weight: FontWeightConstants.regular,
-                  color: lightGREY,
+                  color: context.textSecondaryColor(lightGREY),
                 ),
               ],
             ),

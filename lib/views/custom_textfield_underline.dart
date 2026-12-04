@@ -148,7 +148,9 @@ class _CustomTextFieldUnderlineState extends State<CustomTextFieldUnderline> {
                           (oldValue, newValue) => newValue)
                 ],
                 style: textStyleSegeoui(
-                    fontSize: 16, color: Colors.black, weight: FontWeight.w400),
+                    fontSize: 16,
+                    color: context.textPrimaryColor,
+                    weight: FontWeight.w400),
                 decoration: InputDecoration(
                     // label: widget.text != null
                     //     ? Text(widget.text!)
@@ -161,10 +163,10 @@ class _CustomTextFieldUnderlineState extends State<CustomTextFieldUnderline> {
                         bottom: 5,
                         right: 5,
                         left: 5),
-                    focusColor: Colors.black,
-                    hoverColor: Colors.black,
+                    focusColor: context.textPrimaryColor,
+                    hoverColor: context.textPrimaryColor,
                     filled: false,
-                    fillColor: Colors.grey[200],
+                    fillColor: context.surfaceAltColor(Colors.grey[200]!),
                     hintText: widget.hint,
                     suffixIcon: widget.suffix ?? null,
                     prefixIcon: widget.prefix ?? null,

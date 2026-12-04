@@ -46,9 +46,34 @@ class Themes {
     colorScheme: ColorScheme.dark(
       background: Colors.black,
       primary: primaryColor, // Primary color #246596
+      surface: darkSurfaceColor,
+      onSurface: Colors.white,
+    ),
+    scaffoldBackgroundColor: darkScaffoldColor,
+    canvasColor: darkScaffoldColor,
+    cardColor: darkSurfaceColor,
+    dividerColor: darkBorderColor,
+    cardTheme: const CardThemeData(color: darkSurfaceColor),
+    dialogTheme: const DialogThemeData(backgroundColor: darkSurfaceColor),
+    bottomSheetTheme: const BottomSheetThemeData(
+      backgroundColor: darkSurfaceColor,
+      modalBackgroundColor: darkSurfaceColor,
+    ),
+    bottomNavigationBarTheme: const BottomNavigationBarThemeData(
+      backgroundColor: darkSurfaceColor,
+    ),
+    popupMenuTheme: const PopupMenuThemeData(color: darkSurfaceAltColor),
+    snackBarTheme: const SnackBarThemeData(
+      backgroundColor: darkSurfaceAltColor,
+      contentTextStyle: TextStyle(color: Colors.white),
+    ),
+    chipTheme: const ChipThemeData(
+      backgroundColor: darkSurfaceAltColor,
+      labelStyle: TextStyle(color: Colors.white),
     ),
     appBarTheme: AppBarTheme(
-      color: Colors.black, // Primary color for the app bar
+      color: darkScaffoldColor, // Primary color for the app bar
+      surfaceTintColor: Colors.transparent,
       iconTheme: IconThemeData(
         color: Colors.white,
       ), // White icons in the app bar
@@ -78,6 +103,7 @@ class Themes {
       labelStyle: TextStyle(
         color: primaryColor, // Label text color
       ),
+      hintStyle: TextStyle(color: darkTextSecondaryColor),
     ),
   );
 }

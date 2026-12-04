@@ -1,10 +1,11 @@
+import 'package:deepinheart/views/colors.dart';
 import 'package:deepinheart/views/custom_text.dart';
 import 'package:deepinheart/views/font_constants.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 class PopularLaberView extends StatelessWidget {
-  String text;
+  final String text;
   PopularLaberView({Key? key, required this.text}) : super(key: key);
 
   @override
@@ -17,7 +18,7 @@ class PopularLaberView extends StatelessWidget {
           child: CustomText(
             text: text,
 
-            color: const Color(0xFF1F2937),
+            color: context.themed(const Color(0xFF1F2937), Colors.white),
             fontSize: FontConstants.font_16,
 
             weight: FontWeightConstants.bold,

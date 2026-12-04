@@ -1,5 +1,6 @@
 import 'package:deepinheart/Controller/Viewmodel/notification_provider.dart';
 import 'package:deepinheart/screens_consoler/widgets/notification_dropdown.dart';
+import 'package:deepinheart/views/app_icons.dart';
 import 'package:deepinheart/views/custom_text.dart';
 import 'package:deepinheart/views/font_constants.dart';
 import 'package:flutter/material.dart';
@@ -24,17 +25,31 @@ class NotificationIconWidget extends StatelessWidget {
         final unreadCount = notificationProvider.unreadCount;
 
         return GestureDetector(
-          onTap: () => _showNotificationDropdown(context),
+          onTap: () async {
+            // Always refresh so admin Send Message appears immediately.
+            await notificationProvider.fetchNotifications(
+              context,
+              forceRefresh: true,
+            );
+            if (context.mounted) {
+              _showNotificationDropdown(context);
+            }
+          },
           child: Stack(
             children: [
               Container(
                 width: 32.w,
                 height: 32.h,
                 decoration: BoxDecoration(color: Colors.transparent),
-                child: Icon(
-                  Icons.notifications_outlined,
-                  size: 30.sp,
-                  color: Color(0xFF4A5462),
+                alignment: Alignment.center,
+                child: Image.asset(
+                  AppIcons.notificationPng,
+                  width: 22.w,
+                  height: 22.w,
+                  color:
+                      Theme.of(context).brightness == Brightness.dark
+                          ? Colors.white
+                          : const Color(0xFF4A5462),
                 ),
               ),
               if (unreadCount > 0)

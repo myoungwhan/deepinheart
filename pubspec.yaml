@@ -58,7 +58,7 @@ dependencies:
   fl_chart: 0.68.0
   
   
-  font_awesome_flutter:
+  font_awesome_flutter: ^11.0.0 # 10.x breaks on Flutter 3.47 (IconData is final)
  
  
   cached_network_image: ^3.3.0 
@@ -96,6 +96,9 @@ dependencies:
   audio_waveforms:
   flutter_screenutil:
   url_launcher:
+  webview_flutter: ^4.13.0
+  bootpay: ^5.3.2 # KCP identity (age) verification for Korean sign-ups
+  app_links: ^6.4.0
   flick_video_player:
   dropdown_textfield: ^1.0.8
   status_change: ^2.0.0
@@ -137,27 +140,27 @@ dependencies:
   connectivity_wrapper: ^1.1.1
   percent_indicator: ^4.2.2
   
-  firebase_core: ^2.24.2
+  firebase_core:
   firebase_core_platform_interface:
-  firebase_messaging: ^14.7.8
-  cloud_firestore: ^4.17.5
+  firebase_messaging: 
+  cloud_firestore: ^6.3.0
 
   
   
-  firebase_auth: ^4.15.2
+  firebase_auth: 
   flutter_local_notifications: ^18.0.1
   google_sign_in: ^6.2.0
   flutter_facebook_auth: ^6.0.4
+  flutter_naver_login: ^2.1.0
   flash: ^3.0.5+2
   flutter_easyloading:
-  firebase_dynamic_links:
+  
   share_plus:
   
   
   
   splash_screen_view:
   draggable_home: ^1.0.4
-  lite_rolling_switch:
   icon_badge:
   swipable_stack: ^2.0.0
   # esys_flutter_share_plus: ^2.2.0
@@ -227,6 +230,8 @@ flutter:
 
   # To add assets to your application, add an assets section, like this:
   assets:
+    - assets/images/img_12.png
+    - assets/images/img_6.png
     - images/
     - images/nav/
   #   - images/a_dot_ham.jpeg

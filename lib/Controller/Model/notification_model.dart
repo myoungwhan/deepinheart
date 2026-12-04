@@ -1,4 +1,6 @@
+import 'package:deepinheart/services/kst_date_time_service.dart';
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 
 class NotificationResponse {
   final bool success;
@@ -12,14 +14,22 @@ class NotificationResponse {
   });
 
   factory NotificationResponse.fromJson(Map<String, dynamic> json) {
+    final raw = json['data'];
+    List<dynamic> list = const [];
+    if (raw is List) {
+      list = raw;
+    } else if (raw is Map && raw['data'] is List) {
+      // Nested Resource wrap: { data: { data: [...] } }
+      list = raw['data'] as List<dynamic>;
+    }
+
     return NotificationResponse(
-      success: json['success'] ?? false,
-      message: json['message'] ?? '',
-      data:
-          (json['data'] as List?)
-              ?.map((x) => NotificationItem.fromJson(x))
-              .toList() ??
-          [],
+      success: json['success'] == true || json['success'] == 1,
+      message: json['message']?.toString() ?? '',
+      data: list
+          .whereType<Map>()
+          .map((x) => NotificationItem.fromJson(Map<String, dynamic>.from(x)))
+          .toList(),
     );
   }
 }
@@ -55,9 +65,11 @@ class NotificationItem {
 
   String get formattedDate {
     try {
-      final dateTime = DateTime.parse(createdAt);
-      final now = DateTime.now();
-      final difference = now.difference(dateTime);
+      final dateTime = KstDateTimeService.parseApiDateTime(createdAt);
+      final difference =
+          KstDateTimeService.nowUtc().difference(
+            KstDateTimeService.kstToUtcInstant(dateTime),
+          );
 
       if (difference.inDays == 0) {
         if (difference.inHours == 0) {
@@ -85,7 +97,9 @@ class NotificationData {
   final int? userId;
   final int? counselorId;
   final int? serviceId;
+  final String? userName;
   final String? message;
+  final String? title;
 
   // Message fields
   final int? messageId;
@@ -97,7 +111,9 @@ class NotificationData {
     this.userId,
     this.counselorId,
     this.serviceId,
+    this.userName,
     this.message,
+    this.title,
     this.messageId,
     this.appointmentId,
     this.senderId,
@@ -109,7 +125,9 @@ class NotificationData {
       userId: json['user_id'],
       counselorId: json['counselor_id'],
       serviceId: json['service_id'],
-      message: json['message'],
+      userName: json['user_name']?.toString(),
+      message: json['message']?.toString(),
+      title: json['title']?.toString(),
       messageId: json['message_id'],
       appointmentId: json['appointment_id']?.toString(),
       senderId: json['sender_id'],
@@ -122,9 +140,25 @@ class NotificationData {
 
   bool get isMessage => messageId != null && appointmentId != null;
 
+  bool get isAdminMessage =>
+      (title != null && title!.isNotEmpty) ||
+      (message != null &&
+          message!.isNotEmpty &&
+          !isConsultNowRequest &&
+          !isMessage);
+
   String get displayMessage {
-    if (message != null && message!.isNotEmpty) {
-      return message!;
+    final body = message?.trim() ?? '';
+    final heading = title?.trim() ?? '';
+
+    if (heading.isNotEmpty && body.isNotEmpty) {
+      return '$heading: $body';
+    }
+    if (heading.isNotEmpty) {
+      return heading;
+    }
+    if (body.isNotEmpty) {
+      return body;
     }
     if (isConsultNowRequest) {
       return 'New Consult Now request received.';
@@ -135,12 +169,57 @@ class NotificationData {
     return 'New notification';
   }
 
+  String get localizedMessage {
+    final name = userName?.trim() ?? '';
+    if (isConsultNowRequest && name.isNotEmpty) {
+      return 'New Consult Now request received from @name.'.trParams({
+        'name': name,
+      });
+    }
+
+    final raw = displayMessage;
+    if (raw == 'New Appointment Request') {
+      return 'New Appointment Request'.tr;
+    }
+    if (raw == 'Reservation Canceled') {
+      return 'Reservation Canceled'.tr;
+    }
+    if (raw == 'New Consult Now request received.') {
+      return 'New Consult Now request received.'.tr;
+    }
+    if (raw.startsWith('New Consult Now request received from ') &&
+        raw.endsWith('.')) {
+      final extracted = raw
+          .substring('New Consult Now request received from '.length)
+          .replaceAll(RegExp(r'\.$'), '')
+          .trim();
+      if (extracted.isNotEmpty) {
+        return 'New Consult Now request received from @name.'.trParams({
+          'name': extracted,
+        });
+      }
+    }
+    if (raw == '[SESSION_ENDED_BY_USER]') {
+      return 'SESSION_ENDED_BY_USER'.tr;
+    }
+    if (raw == 'New message received.') {
+      return 'New message received.'.tr;
+    }
+    if (raw == 'New notification') {
+      return 'New notification'.tr;
+    }
+    return raw;
+  }
+
   IconData get notificationIcon {
     if (isConsultNowRequest) {
       return Icons.video_call;
     }
     if (isMessage) {
       return Icons.chat;
+    }
+    if (isAdminMessage) {
+      return Icons.campaign_outlined;
     }
     return Icons.notifications;
   }
@@ -151,6 +230,9 @@ class NotificationData {
     }
     if (isMessage) {
       return Color(0xFF3B82F6); // Blue
+    }
+    if (isAdminMessage) {
+      return Color(0xFF8B5CF6); // Purple
     }
     return Color(0xFF6B7280); // Gray
   }

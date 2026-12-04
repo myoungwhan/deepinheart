@@ -7,6 +7,7 @@ import 'package:deepinheart/views/colors.dart';
 import 'package:deepinheart/views/consuler_custom_nav_bar.dart';
 import 'package:deepinheart/views/custom_appbar.dart';
 import 'package:deepinheart/views/custom_nav_bar.dart';
+import 'package:deepinheart/views/root_tab_exit_scope.dart';
 import 'package:deepinheart/views/custom_text.dart';
 import 'package:deepinheart/views/custom_textfiled.dart';
 import 'package:deepinheart/views/font_constants.dart';
@@ -52,7 +53,9 @@ class _ConversationScreenState extends State<ConversationScreen> {
     }
 
     return conversations.where((conversation) {
-      final name = conversation.clientName.toLowerCase();
+      final name = conversation
+          .partnerName(isCounselorView: widget.isFromConsuler)
+          .toLowerCase();
       final lastMessage = conversation.displayMessage.toLowerCase();
       final query = _searchQuery.toLowerCase();
 
@@ -68,7 +71,8 @@ class _ConversationScreenState extends State<ConversationScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return RootTabExitScope(
+      child: Scaffold(
       appBar: customAppBar(title: "Conversation".tr, action: [Container()]),
       bottomNavigationBar:
           widget.isFromConsuler
@@ -88,7 +92,7 @@ class _ConversationScreenState extends State<ConversationScreen> {
                     required: false,
                     hint: "Search chat rooms".tr,
                     controller: _searchController,
-                    borderColor: borderColor,
+                    borderColor: context.borderThemeColor(borderColor),
                     onChanged: (data) {
                       setState(() {
                         _searchQuery = data;
@@ -111,6 +115,7 @@ class _ConversationScreenState extends State<ConversationScreen> {
           );
         },
       ),
+    ),
     );
   }
 
@@ -163,7 +168,7 @@ class _ConversationScreenState extends State<ConversationScreen> {
             text: 'Failed to load conversations'.tr,
             fontSize: FontConstants.font_16,
             weight: FontWeightConstants.medium,
-            color: lightGREY,
+            color: context.textSecondaryColor(lightGREY),
           ),
           SizedBox(height: 8.h),
           GestureDetector(
@@ -191,14 +196,21 @@ class _ConversationScreenState extends State<ConversationScreen> {
             text: 'No conversations yet'.tr,
             fontSize: FontConstants.font_16,
             weight: FontWeightConstants.medium,
-            color: lightGREY,
+            color: context.textSecondaryColor(lightGREY),
           ),
           SizedBox(height: 8.h),
           CustomText(
             text: 'Your chat conversations will appear here'.tr,
             fontSize: FontConstants.font_14,
             weight: FontWeightConstants.regular,
-            color: lightGREY,
+            color: context.textSecondaryColor(lightGREY),
+          ),
+          SizedBox(height: 8.h),
+          CustomText(
+            text: 'You can message after your first booking together'.tr,
+            fontSize: FontConstants.font_12,
+            weight: FontWeightConstants.regular,
+            color: context.textSecondaryColor(lightGREY),
           ),
         ],
       ),
@@ -206,8 +218,12 @@ class _ConversationScreenState extends State<ConversationScreen> {
   }
 
   Widget _buildConversationTile(ConversationData conversation) {
-    // Generate avatar colors based on client name
-    final colorIndex = conversation.clientName.hashCode % _avatarColors.length;
+    final isCounselorView = widget.isFromConsuler;
+    final partnerName =
+        conversation.partnerName(isCounselorView: isCounselorView);
+
+    // Generate avatar colors based on partner name
+    final colorIndex = partnerName.hashCode % _avatarColors.length;
     final avatarColor = _avatarColors[colorIndex]['background']!;
     final initialColor = _avatarColors[colorIndex]['text']!;
 
@@ -217,9 +233,12 @@ class _ConversationScreenState extends State<ConversationScreen> {
         margin: EdgeInsets.only(bottom: 12.h),
         padding: EdgeInsets.all(16.w),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.surfaceColor,
           borderRadius: BorderRadius.circular(12.r),
-          border: Border.all(color: borderColor, width: 1),
+          border: Border.all(
+            color: context.borderThemeColor(borderColor),
+            width: 1,
+          ),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withOpacity(0.05),
@@ -233,7 +252,7 @@ class _ConversationScreenState extends State<ConversationScreen> {
             // Avatar with online status
             Stack(
               children: [
-                _buildAvatar(conversation, avatarColor, initialColor),
+                _buildAvatar(conversation, avatarColor, initialColor, isCounselorView),
                 // Online status indicator
                 Positioned(
                   right: 0,
@@ -243,11 +262,13 @@ class _ConversationScreenState extends State<ConversationScreen> {
                     height: 14.w,
                     decoration: BoxDecoration(
                       color:
-                          conversation.appointment.user?.isOnline ?? false
+                          conversation.partnerIsOnline(
+                                isCounselorView: isCounselorView,
+                              )
                               ? greenColor
                               : greyColor,
                       shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 2),
+                      border: Border.all(color: context.surfaceColor, width: 2),
                     ),
                   ),
                 ),
@@ -264,17 +285,20 @@ class _ConversationScreenState extends State<ConversationScreen> {
                     children: [
                       Expanded(
                         child: CustomText(
-                          text: conversation.clientName,
+                          text: partnerName,
                           fontSize: FontConstants.font_16,
                           weight: FontWeightConstants.semiBold,
-                          color: Color(0xFF111726),
+                          color: context.themed(
+                            Color(0xFF111726),
+                            Colors.white,
+                          ),
                         ),
                       ),
                       CustomText(
                         text: conversation.formattedTime,
                         fontSize: FontConstants.font_12,
                         weight: FontWeightConstants.regular,
-                        color: lightGREY,
+                        color: context.textSecondaryColor(lightGREY),
                       ),
                     ],
                   ),
@@ -292,8 +316,11 @@ class _ConversationScreenState extends State<ConversationScreen> {
                                     : FontWeight.w400,
                             color:
                                 conversation.hasUnread
-                                    ? Color(0xFF111726)
-                                    : lightGREY,
+                                    ? context.themed(
+                                      Color(0xFF111726),
+                                      Colors.white,
+                                    )
+                                    : context.textSecondaryColor(lightGREY),
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -325,15 +352,19 @@ class _ConversationScreenState extends State<ConversationScreen> {
     ConversationData conversation,
     Color backgroundColor,
     Color textColor,
+    bool isCounselorView,
   ) {
-    final hasImage =
-        conversation.clientImage != null &&
-        conversation.clientImage!.isNotEmpty;
+    final partnerImage =
+        conversation.partnerImage(isCounselorView: isCounselorView);
+    final partnerInitial =
+        conversation.partnerInitial(isCounselorView: isCounselorView);
+
+    final hasImage = partnerImage != null && partnerImage.isNotEmpty;
 
     if (hasImage) {
       return ClipOval(
         child: CachedNetworkImage(
-          imageUrl: conversation.clientImage!,
+          imageUrl: partnerImage,
           width: 50.w,
           height: 50.w,
           fit: BoxFit.cover,
@@ -358,7 +389,7 @@ class _ConversationScreenState extends State<ConversationScreen> {
               ),
           errorWidget:
               (context, url, error) => _buildInitialAvatar(
-                conversation.clientInitial,
+                partnerInitial,
                 backgroundColor,
                 textColor,
               ),
@@ -367,7 +398,7 @@ class _ConversationScreenState extends State<ConversationScreen> {
     }
 
     return _buildInitialAvatar(
-      conversation.clientInitial,
+      partnerInitial,
       backgroundColor,
       textColor,
     );
@@ -404,14 +435,14 @@ class _ConversationScreenState extends State<ConversationScreen> {
             text: 'No conversations found'.tr,
             fontSize: FontConstants.font_16,
             weight: FontWeightConstants.medium,
-            color: lightGREY,
+            color: context.textSecondaryColor(lightGREY),
           ),
           SizedBox(height: 8.h),
           CustomText(
             text: 'Try searching with a different keyword'.tr,
             fontSize: FontConstants.font_14,
             weight: FontWeightConstants.regular,
-            color: lightGREY,
+            color: context.textSecondaryColor(lightGREY),
           ),
         ],
       ),
@@ -419,21 +450,19 @@ class _ConversationScreenState extends State<ConversationScreen> {
   }
 
   void _navigateToChat(ConversationData conversation) {
-    final appointment = conversation.appointment;
+    final isCounselorView = widget.isFromConsuler;
 
-    // Navigate to chat screen with appointment details
-    print(appointment.isCompleted.toString());
     Get.to(
       () => ChatScreen(
-        counselorName: conversation.clientName,
-        channelName: appointment.chanelId,
-        userId: appointment.user?.id ?? 0,
-        counselorRate: appointment.methodCoins.toDouble(),
-        appointmentId: appointment.id,
-        counselorId: appointment.counselor?.id,
-        isCounselor: true, // Counselor is viewing the chat
-        isViewOnly: appointment.isCompleted, // View only if session completed
-        isTroat: appointment.isTroat,
+        mode: ChatMode.inbox,
+        conversationId: conversation.id,
+        counselorName:
+            conversation.partnerName(isCounselorView: isCounselorView),
+        channelName: '',
+        userId: conversation.userId,
+        counselorId: conversation.counselorId,
+        isCounselor: isCounselorView,
+        isTroat: false,
       ),
     );
   }

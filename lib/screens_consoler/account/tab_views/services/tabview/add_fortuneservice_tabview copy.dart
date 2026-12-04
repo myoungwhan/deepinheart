@@ -558,10 +558,10 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
     return Container(
       padding: EdgeInsets.all(16),
       decoration: ShapeDecoration(
-        color: Colors.white,
+        color: context.surfaceColor,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(8),
-          side: BorderSide(color: borderColor),
+          side: BorderSide(color: context.borderThemeColor(borderColor)),
         ),
 
         shadows: [boxShadow()],
@@ -622,9 +622,9 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.surfaceColor,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: borderColor),
+        border: Border.all(color: context.borderThemeColor(borderColor)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -641,9 +641,9 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
             height: 45.h,
             margin: const EdgeInsets.only(bottom: 12),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: context.surfaceColor,
               borderRadius: BorderRadius.circular(6),
-              border: Border.all(color: borderColor),
+              border: Border.all(color: context.borderThemeColor(borderColor)),
             ),
             child: InkWell(
               onTap: () {
@@ -670,7 +670,9 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
                     Checkbox(
                       value: allItemsSelected,
                       activeColor: primaryColorConsulor,
-                      side: BorderSide(color: borderColor),
+                      side: BorderSide(
+                        color: context.themed(borderColor, darkTextSecondaryColor),
+                      ),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(8),
                       ),
@@ -697,7 +699,7 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
                       child: CustomText(
                         text: 'Select All'.tr,
                         fontSize: 14,
-                        color: Colors.black,
+                        color: context.textPrimaryColor,
                         weight: FontWeightConstants.regular,
                         maxlines: 1,
                         align: TextAlign.left,
@@ -826,10 +828,10 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
     return Container(
       padding: EdgeInsets.all(16),
       decoration: ShapeDecoration(
-        color: Colors.white,
+        color: context.surfaceColor,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(8),
-          side: BorderSide(color: borderColor),
+          side: BorderSide(color: context.borderThemeColor(borderColor)),
         ),
         shadows: [boxShadow()],
       ),
@@ -1016,9 +1018,9 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
           decoration: ShapeDecoration(
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(8),
-              side: BorderSide(color: borderColor),
+              side: BorderSide(color: context.borderThemeColor(borderColor)),
             ),
-            color: Colors.white,
+            color: context.surfaceColor,
 
             shadows: [boxShadow()],
           ),
@@ -1053,10 +1055,10 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
           padding: EdgeInsets.all(16),
           decoration: ShapeDecoration(
             shadows: [boxShadow()],
-            color: Colors.white,
+            color: context.surfaceColor,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(8),
-              side: BorderSide(color: borderColor),
+              side: BorderSide(color: context.borderThemeColor(borderColor)),
             ),
           ),
           child: Column(
@@ -1099,13 +1101,16 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
+                FaIcon(
                   FontAwesomeIcons.eye,
-                  color: Color(0xff6B7280),
+                  color: context.textSecondaryColor(Color(0xff6B7280)),
                   size: 14.0,
                 ),
                 UIHelper.horizontalSpaceSm5,
-                CustomText(text: 'Preview'.tr, color: Color(0xff6B7280)),
+                CustomText(
+                  text: 'Preview'.tr,
+                  color: context.textSecondaryColor(Color(0xff6B7280)),
+                ),
               ],
             ),
           ),
@@ -1134,10 +1139,10 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
       decoration: ShapeDecoration(
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(8),
-          side: BorderSide(color: borderColor),
+          side: BorderSide(color: context.borderThemeColor(borderColor)),
         ),
         shadows: [boxShadow()],
-        color: whiteColor,
+        color: context.surfaceColor,
       ),
       child: Row(
         children: [
@@ -1149,7 +1154,10 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
           Switch(
             value: timeInputEnabled,
             activeColor: primaryColorConsulor,
-            inactiveTrackColor: Colors.grey.shade300,
+            inactiveTrackColor: context.themed(
+              Colors.grey.shade300,
+              darkBorderColor,
+            ),
             inactiveThumbColor: Colors.white,
             trackOutlineColor: MaterialStateProperty.all(Colors.transparent),
             overlayColor: MaterialStateProperty.all(Colors.transparent),
@@ -1175,10 +1183,10 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
       decoration: ShapeDecoration(
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(8),
-          side: BorderSide(color: borderColor),
+          side: BorderSide(color: context.borderThemeColor(borderColor)),
         ),
         shadows: [boxShadow()],
-        color: whiteColor,
+        color: context.surfaceColor,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1303,10 +1311,10 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
       decoration: ShapeDecoration(
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(8),
-          side: BorderSide(color: borderColor),
+          side: BorderSide(color: context.borderThemeColor(borderColor)),
         ),
         shadows: [boxShadow()],
-        color: whiteColor,
+        color: context.surfaceColor,
       ),
       child: Row(
         children: [
@@ -1339,7 +1347,7 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
                 controller: controller,
                 style: textStyleRobotoRegular(
                   fontSize: 12,
-                  color: Colors.black,
+                  color: context.textPrimaryColor,
                   weight: FontWeightConstants.black,
                 ),
                 decoration: InputDecoration(
@@ -1350,7 +1358,7 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
                     weight: FontWeightConstants.regular,
                   ),
                   border: OutlineInputBorder(
-                    borderSide: BorderSide(color: borderColor),
+                    borderSide: BorderSide(color: context.borderThemeColor(borderColor)),
                   ),
                   contentPadding: EdgeInsets.symmetric(
                     horizontal: 8,
@@ -1395,10 +1403,10 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
       decoration: ShapeDecoration(
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(8),
-          side: BorderSide(color: borderColor),
+          side: BorderSide(color: context.borderThemeColor(borderColor)),
         ),
         shadows: [boxShadow()],
-        color: whiteColor,
+        color: context.surfaceColor,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1513,12 +1521,15 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
             color:
                 (isActive || isSelected)
                     ? primaryColorConsulor.withOpacity(0.05)
-                    : Colors.white,
+                    : context.surfaceColor,
             borderRadius: BorderRadius.circular(8),
             border:
                 isSelected
                     ? Border.all(color: primaryColorConsulor, width: 1.5)
-                    : Border.all(color: Colors.grey.shade300, width: 1.5),
+                    : Border.all(
+                      color: context.borderThemeColor(Colors.grey.shade300),
+                      width: 1.5,
+                    ),
           ),
           child: Center(
             child: CustomText(
@@ -1526,7 +1537,7 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
               color:
                   (isActive || isSelected)
                       ? primaryColorConsulor
-                      : Colors.black87,
+                      : context.themed(Colors.black87, Colors.white),
               weight:
                   (isActive || isSelected)
                       ? FontWeight.bold
@@ -1545,7 +1556,7 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
               decoration: BoxDecoration(
                 color: primaryColorConsulor,
                 shape: BoxShape.circle,
-                border: Border.all(color: Colors.white, width: 1.5),
+                border: Border.all(color: context.surfaceColor, width: 1.5),
               ),
             ),
           ),
@@ -1666,7 +1677,9 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
                             (label) => CustomText(
                               text: label,
                               fontSize: 12,
-                              color: Colors.grey.shade700,
+                              color: context.textSecondaryColor(
+                                Colors.grey.shade700,
+                              ),
                             ),
                           )
                           .toList(),
@@ -1685,10 +1698,10 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
       decoration: ShapeDecoration(
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(8),
-          side: BorderSide(color: borderColor),
+          side: BorderSide(color: context.borderThemeColor(borderColor)),
         ),
         shadows: [boxShadow()],
-        color: whiteColor,
+        color: context.surfaceColor,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1824,12 +1837,20 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
-            colorScheme: ColorScheme.light(
-              primary: primaryColorConsulor,
-              onPrimary: Colors.white,
-              surface: Colors.white,
-              onSurface: Colors.black,
-            ),
+            colorScheme:
+                context.isDark
+                    ? ColorScheme.dark(
+                      primary: primaryColorConsulor,
+                      onPrimary: Colors.white,
+                      surface: darkSurfaceColor,
+                      onSurface: Colors.white,
+                    )
+                    : ColorScheme.light(
+                      primary: primaryColorConsulor,
+                      onPrimary: Colors.white,
+                      surface: Colors.white,
+                      onSurface: Colors.black,
+                    ),
           ),
           child: child!,
         );
@@ -1892,10 +1913,10 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
       decoration: ShapeDecoration(
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(8),
-          side: BorderSide(color: borderColor),
+          side: BorderSide(color: context.borderThemeColor(borderColor)),
         ),
         shadows: [boxShadow()],
-        color: whiteColor,
+        color: context.surfaceColor,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2045,11 +2066,11 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
       decoration: ShapeDecoration(
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(8),
-          side: BorderSide(color: borderColor),
+          side: BorderSide(color: context.borderThemeColor(borderColor)),
         ),
         shadows: [boxShadow()],
 
-        color: Colors.white,
+        color: context.surfaceColor,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2072,7 +2093,7 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 border: Border.all(
-                  color: borderColor,
+                  color: context.borderThemeColor(borderColor),
                   style: BorderStyle.solid,
                 ),
                 borderRadius: BorderRadius.circular(8),
@@ -2096,9 +2117,9 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: whiteColor,
+        color: context.surfaceColor,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: borderColor),
+        border: Border.all(color: context.borderThemeColor(borderColor)),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.1),
@@ -2121,7 +2142,7 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
                       text: package['name'] ?? 'Package Name'.tr,
                       fontSize: 16,
                       weight: FontWeightConstants.semiBold,
-                      color: Colors.black,
+                      color: context.textPrimaryColor,
                     ),
                   ),
                   Container(
@@ -2173,14 +2194,14 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
                 text: 'Package'.tr,
                 fontSize: 14,
                 weight: FontWeightConstants.regular,
-                color: Colors.black,
+                color: context.textPrimaryColor,
               ),
               const SizedBox(height: 4),
               CustomText(
                 text: package['description'] ?? 'Package description'.tr,
                 fontSize: 12,
                 weight: FontWeightConstants.regular,
-                color: Colors.black,
+                color: context.textPrimaryColor,
               ),
               const SizedBox(height: 12),
 
@@ -2198,7 +2219,7 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
                     text: '${package['original_price'] ?? 0}',
                     fontSize: 14,
                     weight: FontWeightConstants.regular,
-                    color: Colors.black,
+                    color: context.textPrimaryColor,
                     decoration: TextDecoration.lineThrough,
                   ),
                   const SizedBox(width: 8),
@@ -2208,7 +2229,7 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
                     text: '${package['new_price'] ?? 0}',
                     fontSize: 16,
                     weight: FontWeightConstants.semiBold,
-                    color: Colors.black,
+                    color: context.textPrimaryColor,
                   ),
                 ],
               ),
@@ -2291,16 +2312,20 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
                       Container(
                         padding: EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          border: Border.all(color: borderColor),
+                          border: Border.all(
+                            color: context.borderThemeColor(borderColor),
+                          ),
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Column(
                           children: [
                             ToolBar(
                               controller: quillController,
-                              toolBarColor: Colors.white,
+                              toolBarColor: context.surfaceColor,
                               iconSize: 20,
-                              iconColor: Colors.grey.shade700,
+                              iconColor: context.textSecondaryColor(
+                                Colors.grey.shade700,
+                              ),
                               activeIconColor: primaryColorConsulor,
                               toolBarConfig: [
                                 ToolBarStyle.bold,
@@ -2325,7 +2350,10 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
                               controller: quillController,
                               isEnabled: true,
                               minHeight: 200.h,
-                              textStyle: const TextStyle(fontSize: 14),
+                              textStyle: TextStyle(
+                                fontSize: 14,
+                                color: context.isDark ? Colors.white : null,
+                              ),
                               hintTextStyle: TextStyle(
                                 fontSize: 14,
                                 color: Colors.grey[500],
@@ -2333,7 +2361,7 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
                               hintTextAlign: TextAlign.start,
                               padding: const EdgeInsets.symmetric(vertical: 10),
                               hintTextPadding: const EdgeInsets.only(left: 20),
-                              backgroundColor: Colors.white,
+                              backgroundColor: context.surfaceColor,
                               onFocusChanged: (hasFocus) {
                                 debugPrint('has focus $hasFocus');
                               },
@@ -2373,14 +2401,14 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
                                 padding: const EdgeInsets.symmetric(
                                   vertical: 12,
                                 ),
-                                side: BorderSide(color: Colors.grey[300]!),
+                                side: BorderSide(color: context.borderThemeColor(Colors.grey[300]!)),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                               ),
                               child: CustomText(
                                 text: 'Cancel'.tr,
-                                color: Colors.black,
+                                color: context.textPrimaryColor,
                                 weight: FontWeightConstants.medium,
                               ),
                             ),
@@ -2458,9 +2486,11 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
                   width: double.infinity,
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: Colors.grey[50],
+                    color: context.surfaceAltColor(Colors.grey[50]!),
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.grey[200]!),
+                    border: Border.all(
+                      color: context.borderThemeColor(Colors.grey[200]!),
+                    ),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -2469,7 +2499,7 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
                         text: title,
                         fontSize: 16,
                         weight: FontWeightConstants.semiBold,
-                        color: Colors.black,
+                        color: context.textPrimaryColor,
                       ),
                       const SizedBox(height: 12),
                       if (controller.text.isNotEmpty)
@@ -2479,7 +2509,7 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
                           text: 'No content available'.tr,
                           fontSize: 14,
                           weight: FontWeightConstants.regular,
-                          color: Colors.grey[600],
+                          color: context.textSecondaryColor(Colors.grey[600]!),
                         ),
                     ],
                   ),
@@ -2527,7 +2557,7 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
             text: 'Add Package'.tr,
             fontSize: 18,
             weight: FontWeightConstants.semiBold,
-            color: Colors.grey[800],
+            color: context.themed(Colors.grey[800]!, Colors.white),
           ),
           content: Container(
             width: MediaQuery.of(context).size.width * 0.9,
@@ -2540,7 +2570,7 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
                   text: 'Package Name'.tr,
                   fontSize: 14,
                   weight: FontWeightConstants.medium,
-                  color: Colors.grey[800],
+                  color: context.themed(Colors.grey[800]!, Colors.white),
                 ),
                 const SizedBox(height: 8),
                 TextField(
@@ -2550,18 +2580,18 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
                     hintStyle: TextStyle(color: Colors.grey[400], fontSize: 14),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
-                      borderSide: BorderSide(color: Colors.grey[300]!),
+                      borderSide: BorderSide(color: context.borderThemeColor(Colors.grey[300]!)),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
-                      borderSide: BorderSide(color: Colors.grey[300]!),
+                      borderSide: BorderSide(color: context.borderThemeColor(Colors.grey[300]!)),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
                       borderSide: BorderSide(color: primaryColorConsulor),
                     ),
                     filled: true,
-                    fillColor: Colors.white,
+                    fillColor: context.surfaceAltColor(Colors.white),
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: 12,
                       vertical: 12,
@@ -2575,7 +2605,7 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
                   text: 'Discount Rate (%)'.tr,
                   fontSize: 14,
                   weight: FontWeightConstants.medium,
-                  color: Colors.grey[800],
+                  color: context.themed(Colors.grey[800]!, Colors.white),
                 ),
                 const SizedBox(height: 8),
                 TextField(
@@ -2586,18 +2616,18 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
                     hintStyle: TextStyle(color: Colors.grey[400], fontSize: 14),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
-                      borderSide: BorderSide(color: Colors.grey[300]!),
+                      borderSide: BorderSide(color: context.borderThemeColor(Colors.grey[300]!)),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
-                      borderSide: BorderSide(color: Colors.grey[300]!),
+                      borderSide: BorderSide(color: context.borderThemeColor(Colors.grey[300]!)),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
                       borderSide: BorderSide(color: primaryColorConsulor),
                     ),
                     filled: true,
-                    fillColor: Colors.white,
+                    fillColor: context.surfaceAltColor(Colors.white),
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: 12,
                       vertical: 12,
@@ -2617,7 +2647,7 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
                             text: 'Duration (minutes)'.tr,
                             fontSize: 14,
                             weight: FontWeightConstants.medium,
-                            color: Colors.grey[800],
+                            color: context.themed(Colors.grey[800]!, Colors.white),
                           ),
                           const SizedBox(height: 8),
                           TextField(
@@ -2632,13 +2662,13 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(8),
                                 borderSide: BorderSide(
-                                  color: Colors.grey[300]!,
+                                  color: context.borderThemeColor(Colors.grey[300]!),
                                 ),
                               ),
                               enabledBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(8),
                                 borderSide: BorderSide(
-                                  color: Colors.grey[300]!,
+                                  color: context.borderThemeColor(Colors.grey[300]!),
                                 ),
                               ),
                               focusedBorder: OutlineInputBorder(
@@ -2648,7 +2678,7 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
                                 ),
                               ),
                               filled: true,
-                              fillColor: Colors.white,
+                              fillColor: context.surfaceAltColor(Colors.white),
                               contentPadding: const EdgeInsets.symmetric(
                                 horizontal: 12,
                                 vertical: 12,
@@ -2667,7 +2697,7 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
                             text: 'Sessions'.tr,
                             fontSize: 14,
                             weight: FontWeightConstants.medium,
-                            color: Colors.grey[800],
+                            color: context.themed(Colors.grey[800]!, Colors.white),
                           ),
                           const SizedBox(height: 8),
                           TextField(
@@ -2682,13 +2712,13 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(8),
                                 borderSide: BorderSide(
-                                  color: Colors.grey[300]!,
+                                  color: context.borderThemeColor(Colors.grey[300]!),
                                 ),
                               ),
                               enabledBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(8),
                                 borderSide: BorderSide(
-                                  color: Colors.grey[300]!,
+                                  color: context.borderThemeColor(Colors.grey[300]!),
                                 ),
                               ),
                               focusedBorder: OutlineInputBorder(
@@ -2698,7 +2728,7 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
                                 ),
                               ),
                               filled: true,
-                              fillColor: Colors.white,
+                              fillColor: context.surfaceAltColor(Colors.white),
                               contentPadding: const EdgeInsets.symmetric(
                                 horizontal: 12,
                                 vertical: 12,
@@ -2717,7 +2747,7 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
                   text: 'Original Price (coins)'.tr,
                   fontSize: 14,
                   weight: FontWeightConstants.medium,
-                  color: Colors.grey[800],
+                  color: context.themed(Colors.grey[800]!, Colors.white),
                 ),
                 const SizedBox(height: 8),
                 TextField(
@@ -2728,18 +2758,18 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
                     hintStyle: TextStyle(color: Colors.grey[400], fontSize: 14),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
-                      borderSide: BorderSide(color: Colors.grey[300]!),
+                      borderSide: BorderSide(color: context.borderThemeColor(Colors.grey[300]!)),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
-                      borderSide: BorderSide(color: Colors.grey[300]!),
+                      borderSide: BorderSide(color: context.borderThemeColor(Colors.grey[300]!)),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
                       borderSide: BorderSide(color: primaryColorConsulor),
                     ),
                     filled: true,
-                    fillColor: Colors.white,
+                    fillColor: context.surfaceAltColor(Colors.white),
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: 12,
                       vertical: 12,
@@ -2762,12 +2792,12 @@ class _AddFortuneserviceTabviewState extends State<AddFortuneserviceTabview> {
                     ),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(8),
-                      side: BorderSide(color: Colors.grey[300]!),
+                      side: BorderSide(color: context.borderThemeColor(Colors.grey[300]!)),
                     ),
                   ),
                   child: CustomText(
                     text: 'Cancel'.tr,
-                    color: Colors.grey[700],
+                    color: context.textSecondaryColor(Colors.grey[700]!),
                     weight: FontWeightConstants.medium,
                   ),
                 ),
@@ -3006,17 +3036,20 @@ class _CategoryItem extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected ? primaryColorConsulor : Colors.white,
+          color: isSelected ? primaryColorConsulor : context.surfaceColor,
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
-            color: isSelected ? primaryColorConsulor : borderColor,
+            color:
+                isSelected
+                    ? primaryColorConsulor
+                    : context.borderThemeColor(borderColor),
             width: 1,
           ),
         ),
         child: Center(
           child: CustomText(
             text: category.name,
-            color: isSelected ? Colors.white : Colors.black,
+            color: isSelected ? Colors.white : context.textPrimaryColor,
             weight:
                 isSelected
                     ? FontWeightConstants.medium
@@ -3049,9 +3082,9 @@ class _TaxonomyItem extends StatelessWidget {
     return Container(
       height: 45.h,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.surfaceColor,
         borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: borderColor),
+        border: Border.all(color: context.borderThemeColor(borderColor)),
       ),
       child: InkWell(
         onTap: onTap,
@@ -3062,7 +3095,9 @@ class _TaxonomyItem extends StatelessWidget {
               Checkbox(
                 value: isSelected,
                 activeColor: primaryColorConsulor,
-                side: BorderSide(color: borderColor),
+                side: BorderSide(
+                  color: context.themed(borderColor, darkTextSecondaryColor),
+                ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8),
                 ),
@@ -3109,17 +3144,23 @@ class _TimeSlotItem extends StatelessWidget {
           color:
               isSelected
                   ? primaryColorConsulor.withOpacity(0.05)
-                  : Colors.white,
+                  : context.surfaceColor,
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: isSelected ? primaryColorConsulor : borderColor,
+            color:
+                isSelected
+                    ? primaryColorConsulor
+                    : context.borderThemeColor(borderColor),
             width: isSelected ? 1.2 : 1,
           ),
         ),
         child: Center(
           child: CustomText(
             text: slot.displayTime,
-            color: isSelected ? primaryColorConsulor : Colors.black87,
+            color:
+                isSelected
+                    ? primaryColorConsulor
+                    : context.themed(Colors.black87, Colors.white),
             fontSize: 12,
             weight: isSelected ? FontWeight.bold : FontWeight.normal,
             maxlines: 1,

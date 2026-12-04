@@ -1,4 +1,6 @@
 import 'package:deepinheart/Controller/Model/counselor_model.dart';
+import 'package:deepinheart/Controller/Model/hashtag_model.dart';
+import 'package:deepinheart/Controller/locale_controller.dart';
 import 'package:deepinheart/Controller/Viewmodel/service_provider.dart';
 import 'package:deepinheart/Controller/Viewmodel/userviewmodel.dart';
 import 'package:deepinheart/Controller/theme_controller.dart';
@@ -33,17 +35,23 @@ class _SearchScreenState extends State<SearchScreen> {
   final ThemeController themeController = Get.find<ThemeController>();
 
   List<String> _popularSearches = [];
+  bool _popularSearchesAreFromApi = false;
   List<String> _recentSearches = [];
   List<CounselorData> _filteredCounselors = [];
   List<CounselorData> _allCounselors = [];
 
   String _selectedTab = 'Recommended'; // Recommended, Popular, Rating
-  bool _isSearching = false;
   bool _isLoading = true;
+  ServiceProvider? _serviceProvider;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _serviceProvider = context.read<ServiceProvider>();
+      _serviceProvider!.startCounselorStatusPolling();
+    });
     _loadRecentSearches();
     _loadPopularSearches();
     _loadCounselors();
@@ -86,27 +94,125 @@ class _SearchScreenState extends State<SearchScreen> {
     setState(() {});
   }
 
-  void _loadPopularSearches() {
-    // Load popular searches from categories/taxonomies
+  Future<void> _loadPopularSearches() async {
+    List<String>? apiNames;
+
+    try {
+      final response = await http.get(
+        Uri.parse(ApiEndPoints.POPULAR_HASHTAGS),
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept-Language': LocalizationService.getApiLanguageCode(),
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        if (data['success'] == true && data['data'] != null) {
+          final rawList = _extractHashtagJsonList(data['data']);
+          if (rawList != null && rawList.isNotEmpty) {
+            final hashtags = rawList
+                .whereType<Map>()
+                .map((x) => HashTagData.fromJson(Map<String, dynamic>.from(x)))
+                .toList();
+            apiNames =
+                hashtags
+                    .map((tag) => tag.name.trim())
+                    .where((name) => name.isNotEmpty)
+                    .take(10)
+                    .toList();
+          }
+        } else {
+          debugPrint(
+            'Popular hashtags API: success=false or empty data — ${data['message']}',
+          );
+        }
+      } else {
+        debugPrint(
+          'Popular hashtags API failed: ${response.statusCode} ${response.body}',
+        );
+      }
+    } catch (e) {
+      debugPrint('Error loading popular hashtags: $e');
+    }
+
+    if (!mounted) return;
+
+    if (apiNames != null && apiNames.isNotEmpty) {
+      setState(() {
+        _popularSearches = apiNames!;
+        _popularSearchesAreFromApi = true;
+      });
+      return;
+    }
+
+    final fallback = await _loadTaxonomyFallbackPopularSearches();
+    if (!mounted) return;
+
+    setState(() {
+      _popularSearches = fallback;
+      _popularSearchesAreFromApi = false;
+    });
+  }
+
+  List<dynamic>? _extractHashtagJsonList(dynamic data) {
+    if (data is List) return data;
+    if (data is Map && data['data'] is List) return data['data'] as List;
+    return null;
+  }
+
+  Future<List<String>> _loadTaxonomyFallbackPopularSearches() async {
     final userViewModel = Provider.of<UserViewModel>(context, listen: false);
 
-    if (userViewModel.texnomyData != null) {
-      Set<String> popular = {};
-
-      // Add fortune categories
-      for (var category in userViewModel.texnomyData!.fortune.categories) {
-        popular.add(category.name);
-      }
-
-      // Add counseling categories
-      for (var category in userViewModel.texnomyData!.counseling.categories) {
-        popular.add(category.name);
-      }
-
-      setState(() {
-        _popularSearches = popular.take(5).toList();
-      });
+    if (userViewModel.texnomyData == null) {
+      await userViewModel.fetchtaxonomie();
     }
+
+    if (userViewModel.texnomyData == null) {
+      debugPrint('Popular hashtags fallback: taxonomy unavailable');
+      return [];
+    }
+
+    final popular = <String>{};
+    for (final category in userViewModel.texnomyData!.fortune.categories) {
+      popular.add(category.name);
+    }
+    for (final category in userViewModel.texnomyData!.counseling.categories) {
+      popular.add(category.name);
+    }
+
+    return popular.take(10).toList();
+  }
+
+  String _popularSearchLabel(int index) {
+    final name = _popularSearches[index];
+    final displayName = _popularSearchesAreFromApi ? name : name.tr;
+    return _formatHashtagLabel(displayName);
+  }
+
+  String _popularSearchTerm(int index) {
+    final name = _popularSearches[index];
+    final displayName = _popularSearchesAreFromApi ? name : name.tr;
+    return _searchTermFromHashtag(displayName);
+  }
+
+  String _formatHashtagLabel(String name) {
+    final trimmed = name.trim();
+    if (trimmed.startsWith('#')) return trimmed;
+    return '#$trimmed';
+  }
+
+  /// Aligns with backend HashTagService::normalizeName (# + whitespace stripped).
+  String _normalizeHashtagTerm(String name) {
+    return name
+        .trim()
+        .replaceFirst(RegExp(r'^#+'), '')
+        .replaceAll(RegExp(r'\s+'), '')
+        .toLowerCase();
+  }
+
+  String _searchTermFromHashtag(String name) {
+    return _normalizeHashtagTerm(name);
   }
 
   Future<void> _loadCounselors() async {
@@ -154,7 +260,6 @@ class _SearchScreenState extends State<SearchScreen> {
     if (query.trim().isEmpty) {
       setState(() {
         _filteredCounselors = List.from(_allCounselors);
-        _isSearching = false;
       });
       _sortCounselors();
       return;
@@ -165,12 +270,13 @@ class _SearchScreenState extends State<SearchScreen> {
     }
 
     setState(() {
-      _isSearching = true;
       _isLoading = true;
     });
 
-    // Call API for search
-    await _searchFromApi(query);
+    // Strip leading # only; backend normalizes spaces for hashtag matching.
+    // Keep spaces so name search (e.g. "Kim Lee") still works.
+    final apiQuery = query.trim().replaceFirst(RegExp(r'^#+'), '');
+    await _searchFromApi(apiQuery);
   }
 
   // Search counselors from API
@@ -233,12 +339,13 @@ class _SearchScreenState extends State<SearchScreen> {
   // Fallback local search (original logic)
   void _performLocalSearch(String query) {
     final lowerQuery = query.toLowerCase();
+    final normalizedQuery = _normalizeHashtagTerm(query);
     setState(() {
-      _isSearching = true;
       _filteredCounselors =
           _allCounselors.where((counselor) {
             // Search by name
-            if (counselor.name.toLowerCase().contains(lowerQuery) ||
+            if (counselor.displayName.toLowerCase().contains(lowerQuery) ||
+                counselor.name.toLowerCase().contains(lowerQuery) ||
                 counselor.nickName.toLowerCase().contains(lowerQuery)) {
               return true;
             }
@@ -271,6 +378,17 @@ class _SearchScreenState extends State<SearchScreen> {
               }
             }
 
+            // Search by counselor hashtags (# / spaces normalized)
+            if (normalizedQuery.isNotEmpty) {
+              for (var tag in counselor.hashtags) {
+                final normalizedTag = _normalizeHashtagTerm(tag);
+                if (normalizedTag.contains(normalizedQuery) ||
+                    tag.toLowerCase().contains(lowerQuery)) {
+                  return true;
+                }
+              }
+            }
+
             return false;
           }).toList();
       _isLoading = false;
@@ -295,8 +413,7 @@ class _SearchScreenState extends State<SearchScreen> {
           child: searchField(),
         ),
       ),
-      backgroundColor:
-          themeController.isDarkMode.value ? Colors.grey[900] : Colors.white,
+      backgroundColor: context.themed(Colors.white, darkScaffoldColor),
       body: Container(
         height: Get.height,
         child: Column(
@@ -311,32 +428,6 @@ class _SearchScreenState extends State<SearchScreen> {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildSearchBar() {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 6.h),
-      decoration: BoxDecoration(
-        color: primaryColor,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.1),
-            blurRadius: 4,
-            offset: Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          IconButton(
-            icon: Icon(Icons.arrow_back, color: Colors.white),
-            onPressed: () => Get.back(),
-          ),
-          UIHelper.horizontalSpaceSm,
-          Expanded(child: searchField()),
-        ],
       ),
     );
   }
@@ -396,10 +487,7 @@ class _SearchScreenState extends State<SearchScreen> {
                 text: 'Popular Searches'.tr,
                 fontSize: FontConstants.font_16,
                 weight: FontWeightConstants.bold,
-                color:
-                    themeController.isDarkMode.value
-                        ? Colors.white
-                        : Colors.black,
+                color: context.textPrimaryColor,
               ),
             ),
             UIHelper.verticalSpaceSm,
@@ -427,11 +515,12 @@ class _SearchScreenState extends State<SearchScreen> {
                         ),
                         child: GestureDetector(
                           onTap: () {
-                            _searchController.text = _popularSearches[index];
-                            _performSearch(_popularSearches[index]);
+                            final searchTerm = _popularSearchTerm(index);
+                            _searchController.text = searchTerm;
+                            _performSearch(searchTerm);
                           },
                           child: SubCategoryChip(
-                            text: "#" + _popularSearches[index].tr,
+                            text: _popularSearchLabel(index),
                             color: primaryColor,
                             fontSize: FontConstants.font_14,
                           ),
@@ -454,17 +543,14 @@ class _SearchScreenState extends State<SearchScreen> {
                     text: 'Recent Searches'.tr,
                     fontSize: FontConstants.font_16,
                     weight: FontWeightConstants.bold,
-                    color:
-                        themeController.isDarkMode.value
-                            ? Colors.white
-                            : Colors.black,
+                    color: context.textPrimaryColor,
                   ),
                   TextButton(
                     onPressed: _clearRecentSearches,
                     child: CustomText(
                       text: 'Clear All'.tr,
                       fontSize: FontConstants.font_14,
-                      color: Colors.grey,
+                      color: context.textSecondaryColor(Colors.grey),
                     ),
                   ),
                 ],
@@ -489,18 +575,17 @@ class _SearchScreenState extends State<SearchScreen> {
     return ListTile(
       leading: Icon(
         Icons.history,
-        color: themeController.isDarkMode.value ? Colors.white54 : Colors.grey,
+        color: context.themed(Colors.grey, Colors.white54),
       ),
       title: CustomText(
         text: search.tr,
         fontSize: FontConstants.font_14,
-        color: themeController.isDarkMode.value ? Colors.white : Colors.black,
+        color: context.textPrimaryColor,
       ),
       trailing: IconButton(
         icon: Icon(
           Icons.close,
-          color:
-              themeController.isDarkMode.value ? Colors.white54 : Colors.grey,
+          color: context.themed(Colors.grey, Colors.white54),
         ),
         onPressed: () => _removeRecentSearch(search),
       ),
@@ -527,14 +612,10 @@ class _SearchScreenState extends State<SearchScreen> {
   Widget _buildFilterTabs() {
     return Container(
       decoration: BoxDecoration(
-        color:
-            themeController.isDarkMode.value ? Colors.grey[850] : Colors.white,
+        color: context.surfaceColor,
         border: Border(
           bottom: BorderSide(
-            color:
-                themeController.isDarkMode.value
-                    ? Colors.grey[700]!
-                    : Color(0xFFE0E0E0),
+            color: context.borderThemeColor(const Color(0xFFE0E0E0)),
           ),
         ),
       ),
@@ -598,9 +679,7 @@ class _SearchScreenState extends State<SearchScreen> {
               color:
                   isSelected
                       ? primaryColor
-                      : (themeController.isDarkMode.value
-                          ? Colors.white70
-                          : Colors.black54),
+                      : context.themed(Colors.black54, Colors.white70),
             ),
           ),
         ),
@@ -618,13 +697,13 @@ class _SearchScreenState extends State<SearchScreen> {
           CustomText(
             text: 'No counselors found'.tr,
             fontSize: FontConstants.font_16,
-            color: Colors.grey,
+            color: context.textSecondaryColor(Colors.grey),
           ),
           UIHelper.verticalSpaceSm,
           CustomText(
             text: 'Try a different search term'.tr,
             fontSize: FontConstants.font_14,
-            color: Colors.grey,
+            color: context.textSecondaryColor(Colors.grey),
           ),
         ],
       ),
@@ -644,85 +723,77 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 
   Widget _buildCounselorCard(CounselorData counselor) {
-    // Determine section ID based on counselor's specialties
-    int sectionId = 1; // Default to fortune
-    if (counselor.specialties.isNotEmpty) {
-      sectionId = counselor.specialties.first.id;
-    }
+    return Consumer<ServiceProvider>(
+      builder: (context, provider, _) {
+        final currentCounselor =
+            provider.findCounselorById(counselor.id) ?? counselor;
 
-    return InkWell(
-      onTap: () {
-        Get.to(
-          () => CounselorDetailScreen(model: counselor, sectionId: sectionId),
-        );
-      },
-      child: Container(
-        margin: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
-        padding: EdgeInsets.all(16.w),
-        decoration: BoxDecoration(
-          color:
-              themeController.isDarkMode.value
-                  ? Colors.grey[850]
-                  : Colors.white,
-          borderRadius: BorderRadius.circular(12.r),
-          border: Border.all(
-            color:
-                themeController.isDarkMode.value
-                    ? Colors.grey[700]!
-                    : Color(0xFFE0E0E0),
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.05),
-              blurRadius: 8,
-              offset: Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Profile Image
-            Stack(
-              children: [
-                Container(
-                  width: 60.w,
-                  height: 60.w,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    image: DecorationImage(
-                      image: NetworkImage(counselor.profileImage),
-                      fit: BoxFit.cover,
-                    ),
-                  ),
-                ),
-                // Status indicator
-                Positioned(
-                  bottom: 0,
-                  right: 0,
-                  child: Container(
-                    width: 16.w,
-                    height: 16.w,
-                    decoration: BoxDecoration(
-                      color:
-                          counselor.isOnline
-                              ? Colors.green
-                              : (counselor.isAvailable
-                                  ? Colors.orange
-                                  : Colors.grey),
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color:
-                            themeController.isDarkMode.value
-                                ? Colors.grey[850]!
-                                : Colors.white,
-                        width: 2,
-                      ),
-                    ),
-                  ),
+        // Determine section ID based on counselor's specialties
+        int sectionId = 1; // Default to fortune
+        if (currentCounselor.specialties.isNotEmpty) {
+          sectionId = currentCounselor.specialties.first.id;
+        }
+
+        return InkWell(
+          onTap: () {
+            Get.to(
+              () => CounselorDetailScreen(
+                model: currentCounselor,
+                sectionId: sectionId,
+              ),
+            );
+          },
+          child: Container(
+            margin: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+            padding: EdgeInsets.all(16.w),
+            decoration: BoxDecoration(
+              color: context.surfaceColor,
+              borderRadius: BorderRadius.circular(12.r),
+              border: Border.all(
+                color: context.borderThemeColor(const Color(0xFFE0E0E0)),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.05),
+                  blurRadius: 8,
+                  offset: Offset(0, 2),
                 ),
               ],
             ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Stack(
+                  children: [
+                    Container(
+                      width: 60.w,
+                      height: 60.w,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        image: DecorationImage(
+                          image: NetworkImage(currentCounselor.profileImage),
+                          fit: BoxFit.cover,
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      bottom: 0,
+                      right: 0,
+                      child: Container(
+                        width: 16.w,
+                        height: 16.w,
+                        decoration: BoxDecoration(
+                          color: getAvailabilityColor(currentCounselor),
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: context.surfaceColor,
+                            width: 2,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
             UIHelper.horizontalSpaceMd,
             // Counselor Info
             Expanded(
@@ -733,13 +804,10 @@ class _SearchScreenState extends State<SearchScreen> {
                     children: [
                       Expanded(
                         child: CustomText(
-                          text: counselor.name,
+                          text: currentCounselor.displayName,
                           fontSize: FontConstants.font_16,
                           weight: FontWeightConstants.semiBold,
-                          color:
-                              themeController.isDarkMode.value
-                                  ? Colors.white
-                                  : Colors.black,
+                          color: context.textPrimaryColor,
                         ),
                       ),
                       SvgPicture.asset(
@@ -752,7 +820,7 @@ class _SearchScreenState extends State<SearchScreen> {
                       CustomText(
                         text:
                             getPrimaryConsultationPrice(
-                              counselor.consultationMethod,
+                              currentCounselor.consultationMethod,
                             ) +
                             "/" +
                             "min".tr,
@@ -763,12 +831,12 @@ class _SearchScreenState extends State<SearchScreen> {
                   ),
                   UIHelper.verticalSpaceSm5,
                   // Specialties tags
-                  if (counselor.specialties.isNotEmpty)
+                  if (currentCounselor.specialties.isNotEmpty)
                     Wrap(
                       spacing: 4.w,
                       runSpacing: 4.h,
                       children:
-                          counselor.specialties
+                          currentCounselor.specialties
                               .take(2)
                               .expand(
                                 (specialty) => specialty.taxonomies.take(2),
@@ -799,9 +867,9 @@ class _SearchScreenState extends State<SearchScreen> {
                       ...List.generate(
                         5,
                         (index) => Icon(
-                          index < counselor.rating.floor()
+                          index < currentCounselor.rating.floor()
                               ? Icons.star
-                              : (index < counselor.rating
+                              : (index < currentCounselor.rating
                                   ? Icons.star_half
                                   : Icons.star_border),
                           color: Color(0xFFFFA000),
@@ -811,25 +879,25 @@ class _SearchScreenState extends State<SearchScreen> {
                       SizedBox(width: 4.w),
                       CustomText(
                         text:
-                            '${counselor.rating.toStringAsFixed(1)} (${counselor.ratingCount})',
+                            '${currentCounselor.rating.toStringAsFixed(1)} (${currentCounselor.ratingCount})',
                         fontSize: FontConstants.font_12,
-                        color: Colors.grey,
+                        color: context.textSecondaryColor(Colors.grey),
                       ),
                     ],
                   ),
                   UIHelper.verticalSpaceSm5,
                   // Status
                   SubCategoryChip(
-                    text: getAvailabilityText(counselor),
-                    color: getAvailabilityColor(counselor),
+                    text: getAvailabilityText(currentCounselor),
+                    color: getAvailabilityColor(currentCounselor),
                     isHaveCircle: true,
                   ),
-                  if (counselor.introduction.isNotEmpty) ...[
+                  if (currentCounselor.introduction.isNotEmpty) ...[
                     UIHelper.verticalSpaceSm5,
                     CustomText(
-                      text: counselor.introduction,
+                      text: currentCounselor.introduction,
                       fontSize: FontConstants.font_12,
-                      color: Colors.grey,
+                      color: context.textSecondaryColor(Colors.grey),
                       maxlines: 2,
                     ),
                   ],
@@ -839,11 +907,14 @@ class _SearchScreenState extends State<SearchScreen> {
           ],
         ),
       ),
+        );
+      },
     );
   }
 
   @override
   void dispose() {
+    _serviceProvider?.stopCounselorStatusPolling();
     _searchController.dispose();
     super.dispose();
   }

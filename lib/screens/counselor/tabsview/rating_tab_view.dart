@@ -2,7 +2,7 @@ import 'package:deepinheart/Controller/Model/counselor_reviews_model.dart';
 import 'package:deepinheart/Controller/Model/faq_and_reviews_model.dart'
     as faq_model;
 import 'package:deepinheart/Controller/Viewmodel/service_provider.dart';
-import 'package:deepinheart/Views/text_styles.dart';
+import 'package:deepinheart/views/text_styles.dart';
 import 'package:deepinheart/main.dart';
 import 'package:deepinheart/screens/counselor/starreviews/starreviews.dart';
 import 'package:deepinheart/screens/home/widget/custom_titlewithbutton.dart';
@@ -225,6 +225,12 @@ class _RatingTabViewState extends State<RatingTabView> {
 
   // Convert CounselorReview to ReviewItem format for RatingTileview
   faq_model.ReviewItem _convertToReviewItem(CounselorReview review) {
+    // API returns replies in review_replies; reply_content is often null.
+    final latestReply =
+        review.reviewReplies.isNotEmpty
+            ? review.reviewReplies.last.reply
+            : review.replyContent;
+
     return faq_model.ReviewItem(
       id: review.id,
       counselorId: review.counselorId,
@@ -233,7 +239,7 @@ class _RatingTabViewState extends State<RatingTabView> {
       rating: review.rating,
       content: review.content,
       replyStatus: review.replyStatus,
-      replyContent: review.replyContent,
+      replyContent: latestReply,
       repliedAt: review.repliedAt,
       isReported: review.isReported,
       reportReason: review.reportReason,
@@ -241,6 +247,7 @@ class _RatingTabViewState extends State<RatingTabView> {
       users: faq_model.ReviewUser(
         id: review.users.id,
         name: review.users.name,
+        nickName: review.users.nickName,
         email: review.users.email,
         profileImage: review.users.profileImage,
       ),

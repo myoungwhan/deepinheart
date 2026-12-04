@@ -1,6 +1,5 @@
-import 'package:deepinheart/screens/calls/video_call_screen.dart';
-import 'package:deepinheart/screens/calls/voice_call_screen.dart';
 import 'package:deepinheart/services/call_state_manager.dart';
+import 'package:deepinheart/utils/call_engine_selector.dart';
 import 'package:deepinheart/views/colors.dart';
 import 'package:deepinheart/views/custom_text.dart';
 import 'package:deepinheart/views/font_constants.dart';
@@ -62,7 +61,7 @@ class RejoinCallDialog extends StatelessWidget {
               text: "Rejoin Call?".tr,
               fontSize: FontConstants.font_20,
               weight: FontWeightConstants.bold,
-              color: Colors.black87,
+              color: context.themed(Colors.black87, Colors.white),
             ),
             UIHelper.verticalSpaceSm,
 
@@ -71,7 +70,7 @@ class RejoinCallDialog extends StatelessWidget {
               text: "${'You have an active call with'.tr} $counselorName.",
               fontSize: FontConstants.font_14,
               weight: FontWeightConstants.regular,
-              color: Colors.black54,
+              color: context.textSecondaryColor(Colors.black54),
               align: TextAlign.center,
             ),
             UIHelper.verticalSpaceSm5,
@@ -80,7 +79,7 @@ class RejoinCallDialog extends StatelessWidget {
             Container(
               padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
               decoration: BoxDecoration(
-                color: Colors.grey[100],
+                color: context.surfaceAltColor(Colors.grey[100]!),
                 borderRadius: BorderRadius.circular(10.r),
               ),
               child: Row(
@@ -92,7 +91,7 @@ class RejoinCallDialog extends StatelessWidget {
                     text: "${'Duration:'.tr} ${formatDuration(callDuration)}",
                     fontSize: FontConstants.font_13,
                     weight: FontWeightConstants.medium,
-                    color: Colors.black87,
+                    color: context.themed(Colors.black87, Colors.white),
                   ),
                 ],
               ),
@@ -114,14 +113,16 @@ class RejoinCallDialog extends StatelessWidget {
                       padding: EdgeInsets.symmetric(vertical: 12.h),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10.r),
-                        side: BorderSide(color: Colors.grey[300]!),
+                        side: BorderSide(
+                          color: context.borderThemeColor(Colors.grey[300]!),
+                        ),
                       ),
                     ),
                     child: CustomText(
                       text: "End Call".tr,
                       fontSize: FontConstants.font_14,
                       weight: FontWeightConstants.medium,
-                      color: Colors.black54,
+                      color: context.textSecondaryColor(Colors.black54),
                     ),
                   ),
                 ),
@@ -172,34 +173,30 @@ class RejoinCallDialog extends StatelessWidget {
     final bool isCounselor = callState['isCounselor'] ?? false;
     final bool isTroat = callState['isTroat'] ?? false;
 
-    // Navigate to appropriate call screen
+    // Navigate to appropriate call screen (Agora vs WebRTC from settings)
     if (callType == 'video') {
-      Get.to(
-        () => VideoCallScreen(
-          counslername: counselorName,
-          channelName: channelName,
-          userId: userId,
-          counselorRate: counselorRate,
-          appointmentId: appointmentId,
-          counselorId: counselorId,
-          counselorImage: counselorImage,
-          isCounsler: isCounselor,
-          isTroat: isTroat,
-        ),
+      CallEngineSelector.navigateToVideoCall(
+        counselorName: counselorName,
+        channelName: channelName,
+        userId: userId,
+        counselorRate: counselorRate > 0 ? counselorRate : 50.0,
+        appointmentId: appointmentId,
+        counselorId: counselorId,
+        counselorImage: counselorImage,
+        isCounselor: isCounselor,
+        isTroat: isTroat,
       );
     } else {
-      Get.to(
-        () => VoiceCallScreen(
-          counslername: counselorName,
-          channelName: channelName,
-          userId: userId,
-          counselorRate: counselorRate,
-          appointmentId: appointmentId,
-          counselorId: counselorId,
-          counselorImage: counselorImage,
-          isCounselor: isCounselor,
-          isTroat: isTroat,
-        ),
+      CallEngineSelector.navigateToVoiceCall(
+        counselorName: counselorName,
+        channelName: channelName,
+        userId: userId,
+        counselorRate: counselorRate,
+        appointmentId: appointmentId,
+        counselorId: counselorId,
+        counselorImage: counselorImage,
+        isCounselor: isCounselor,
+        isTroat: isTroat,
       );
     }
 

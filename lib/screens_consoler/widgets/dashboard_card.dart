@@ -1,3 +1,4 @@
+import 'package:deepinheart/views/colors.dart';
 import 'package:deepinheart/views/rating_view.dart';
 import 'package:deepinheart/views/ui_helpers.dart';
 import 'package:flutter/material.dart';
@@ -40,9 +41,12 @@ class DashboardCard extends StatelessWidget {
         height: 150.h,
         padding: EdgeInsets.symmetric(vertical: 12, horizontal: 12),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.surfaceColor,
           borderRadius: BorderRadius.circular(16.r),
-          border: Border.all(width: 1, color: Color(0xFFE4E7EB)),
+          border: Border.all(
+            width: 1,
+            color: context.borderThemeColor(Color(0xFFE4E7EB)),
+          ),
           boxShadow: [
             BoxShadow(
               color: Color(0x0C000000),
@@ -60,7 +64,7 @@ class DashboardCard extends StatelessWidget {
             // Header with icon and status/custom widget
             Container(
               padding: EdgeInsets.only(bottom: 8.h),
-              child: customHeader ?? _buildDefaultHeader(),
+              child: customHeader ?? _buildDefaultHeader(context),
             ),
 
             // Content
@@ -82,7 +86,10 @@ class DashboardCard extends StatelessWidget {
                           text: value,
                           fontSize: FontConstants.font_22,
                           weight: FontWeightConstants.bold,
-                          color: Color(0xFF111726),
+                          color: context.themed(
+                            Color(0xFF111726),
+                            Colors.white,
+                          ),
                         ),
                       ),
                       UIHelper.horizontalSpaceSm5,
@@ -108,7 +115,7 @@ class DashboardCard extends StatelessWidget {
                       maxlines: 2,
                       fontSize: FontConstants.font_14,
                       weight: FontWeightConstants.regular,
-                      color: Color(0xFF4A5462),
+                      color: context.textSecondaryColor(Color(0xFF4A5462)),
                     ),
                   ),
 
@@ -120,7 +127,9 @@ class DashboardCard extends StatelessWidget {
                         text: additionalInfo!,
                         fontSize: FontConstants.font_12,
                         weight: FontWeightConstants.regular,
-                        color: additionalInfoColor ?? Color(0xFF6A7280),
+                        color:
+                            additionalInfoColor ??
+                            context.textSecondaryColor(Color(0xFF6A7280)),
                       ),
                     ),
                 ],
@@ -132,7 +141,7 @@ class DashboardCard extends StatelessWidget {
     );
   }
 
-  Widget _buildDefaultHeader() {
+  Widget _buildDefaultHeader(BuildContext context) {
     return Container(
       // width: 129.5.w,
       height: 32.h,
@@ -158,7 +167,7 @@ class DashboardCard extends StatelessWidget {
               text: title,
               fontSize: FontConstants.font_12,
               weight: FontWeightConstants.regular,
-              color: Color(0xFF6A7280),
+              color: context.textSecondaryColor(Color(0xFF6A7280)),
               align: TextAlign.end,
             ),
           ),

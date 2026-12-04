@@ -1,6 +1,8 @@
 import 'package:deepinheart/Controller/Model/counselor_model.dart';
+import 'package:deepinheart/Controller/Model/texnomy_model.dart';
 import 'package:deepinheart/Controller/Viewmodel/favorite_provider.dart';
-import 'package:deepinheart/Views/colors.dart';
+import 'package:deepinheart/Controller/Viewmodel/userviewmodel.dart';
+import 'package:deepinheart/views/colors.dart';
 import 'package:deepinheart/config/string_constants.dart';
 import 'package:deepinheart/screens/counselor/counselor_detail_screen.dart';
 import 'package:deepinheart/screens/home/widget/sub_category_chip.dart';
@@ -18,6 +20,14 @@ import 'package:get/get.dart';
 import 'package:provider/provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 
+/// Admin category option shown in Favorite Counselors filter chips/dialog.
+class _FavCategoryOption {
+  final int id;
+  final String label;
+
+  const _FavCategoryOption({required this.id, required this.label});
+}
+
 class FavoriteCounselorsScreen extends StatefulWidget {
   @override
   State<FavoriteCounselorsScreen> createState() =>
@@ -25,10 +35,11 @@ class FavoriteCounselorsScreen extends StatefulWidget {
 }
 
 class _FavoriteCounselorsScreenState extends State<FavoriteCounselorsScreen> {
-  List<String> availableFilters = [];
+  /// Admin Categories present on favorite counselors (not taxonomies).
+  List<_FavCategoryOption> availableCategoryOptions = [];
 
   // Filter state
-  List<String> selectedCategories = [];
+  List<int> selectedCategoryIds = [];
   double? selectedRating;
   String selectedSort = 'Highest Rating'.tr;
 
@@ -54,30 +65,53 @@ class _FavoriteCounselorsScreenState extends State<FavoriteCounselorsScreen> {
     _updateAvailableFilters();
   }
 
+  /// Prefer Admin/Home category label from [texnomyData] when available.
+  String _resolveCategoryName(UserViewModel userVm, Category category) {
+    final data = userVm.texnomyData;
+    if (data != null) {
+      for (final section in [data.fortune, data.counseling]) {
+        for (final adminCategory in section.categories) {
+          if (adminCategory.id == category.id) {
+            final translated = adminCategory.nameTranslated;
+            if (translated != null && translated.isNotEmpty) {
+              return translated;
+            }
+            return adminCategory.name;
+          }
+        }
+      }
+    }
+    return category.name;
+  }
+
   void _updateAvailableFilters() {
     final favoriteProvider = Provider.of<FavoriteProvider>(
       context,
       listen: false,
     );
+    final userVm = Provider.of<UserViewModel>(context, listen: false);
 
-    Set<String> filterSet = {};
+    final Map<int, String> categoryLabels = {};
 
-    // Get categories and taxonomies only from favorite counselors
+    // Admin Categories only (exclude taxonomies), scoped to favorites.
     for (var counselor in favoriteProvider.favoriteCounselors) {
       for (var specialty in counselor.specialties) {
-        // Add categories from this counselor
         for (var category in specialty.categories) {
-          filterSet.add(category.name);
-        }
-        // Add taxonomies from this counselor
-        for (var taxonomy in specialty.taxonomies) {
-          filterSet.add(taxonomy.name);
+          if (category.id <= 0) continue;
+          categoryLabels.putIfAbsent(
+            category.id,
+            () => _resolveCategoryName(userVm, category),
+          );
         }
       }
     }
 
     setState(() {
-      availableFilters = filterSet.toList();
+      availableCategoryOptions =
+          categoryLabels.entries
+              .map((e) => _FavCategoryOption(id: e.key, label: e.value))
+              .toList();
+      selectedCategoryIds.removeWhere((id) => !categoryLabels.containsKey(id));
     });
   }
 
@@ -86,19 +120,22 @@ class _FavoriteCounselorsScreenState extends State<FavoriteCounselorsScreen> {
       context,
       listen: false,
     );
+    final selectedLabels =
+        availableCategoryOptions
+            .where((o) => selectedCategoryIds.contains(o.id))
+            .map((o) => o.label)
+            .toSet();
 
     List<dynamic> counselors = List.from(favoriteProvider.favoriteCounselors);
 
-    // Apply category filters
-    if (selectedCategories.isNotEmpty) {
+    // Apply Admin category filters only (match by id, name fallback).
+    if (selectedCategoryIds.isNotEmpty) {
       counselors =
           counselors.where((counselor) {
             for (var specialty in counselor.specialties) {
               for (var category in specialty.categories) {
-                if (selectedCategories.contains(category.name)) return true;
-              }
-              for (var taxonomy in specialty.taxonomies) {
-                if (selectedCategories.contains(taxonomy.name)) return true;
+                if (selectedCategoryIds.contains(category.id)) return true;
+                if (selectedLabels.contains(category.name)) return true;
               }
             }
             return false;
@@ -133,7 +170,7 @@ class _FavoriteCounselorsScreenState extends State<FavoriteCounselorsScreen> {
   Widget build(BuildContext context) {
     // Check if any filter is applied
     bool isFilterApplied =
-        selectedCategories.isNotEmpty ||
+        selectedCategoryIds.isNotEmpty ||
         selectedRating != null ||
         (selectedSort != 'Highest Rating'.tr &&
             selectedSort != 'Highest Rating');
@@ -149,6 +186,13 @@ class _FavoriteCounselorsScreenState extends State<FavoriteCounselorsScreen> {
               IconButton(
                 icon: Icon(Icons.filter_list),
                 onPressed: () {
+                  final availableLabels =
+                      availableCategoryOptions.map((o) => o.label).toList();
+                  final initialLabels =
+                      availableCategoryOptions
+                          .where((o) => selectedCategoryIds.contains(o.id))
+                          .map((o) => o.label)
+                          .toList();
                   showModalBottomSheet(
                     context: context,
                     isScrollControlled: true,
@@ -159,14 +203,17 @@ class _FavoriteCounselorsScreenState extends State<FavoriteCounselorsScreen> {
                     ),
                     builder: (context) {
                       return FavoriteFilterDialog(
-                        availableCategories:
-                            availableFilters.where((f) => f != "All").toList(),
-                        initialCategories: selectedCategories,
+                        availableCategories: availableLabels,
+                        initialCategories: initialLabels,
                         initialRating: selectedRating,
                         initialSort: selectedSort,
                         onApply: (categories, rating, sort) {
                           setState(() {
-                            selectedCategories = categories;
+                            selectedCategoryIds =
+                                availableCategoryOptions
+                                    .where((o) => categories.contains(o.label))
+                                    .map((o) => o.id)
+                                    .toList();
                             selectedRating = rating;
                             selectedSort = sort;
                           });
@@ -235,8 +282,8 @@ class _FavoriteCounselorsScreenState extends State<FavoriteCounselorsScreen> {
 
           return Column(
             children: [
-              // Filter Chips Section
-              if (availableFilters.isNotEmpty) ...[
+              // Filter Chips Section (Admin Categories only)
+              if (availableCategoryOptions.isNotEmpty) ...[
                 UIHelper.verticalSpaceMd,
                 SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
@@ -252,19 +299,24 @@ class _FavoriteCounselorsScreenState extends State<FavoriteCounselorsScreen> {
                             fontSize: FontConstants.font_12,
                             weight: FontWeightConstants.medium,
                             color:
-                                selectedCategories.isEmpty
+                                selectedCategoryIds.isEmpty
                                     ? Colors.white
-                                    : Colors.black87,
+                                    : context.themed(
+                                      Colors.black87,
+                                      Colors.white,
+                                    ),
                           ),
-                          selected: selectedCategories.isEmpty,
+                          selected: selectedCategoryIds.isEmpty,
                           onSelected: (selected) {
                             if (selected) {
                               setState(() {
-                                selectedCategories.clear();
+                                selectedCategoryIds.clear();
                               });
                             }
                           },
-                          backgroundColor: Colors.grey[200],
+                          backgroundColor: context.surfaceAltColor(
+                            Colors.grey[200]!,
+                          ),
                           selectedColor: primaryColor,
                           checkmarkColor: Colors.white,
                           padding: EdgeInsets.symmetric(
@@ -275,34 +327,43 @@ class _FavoriteCounselorsScreenState extends State<FavoriteCounselorsScreen> {
                             borderRadius: BorderRadius.circular(20),
                             side: BorderSide(
                               color:
-                                  selectedCategories.isEmpty
+                                  selectedCategoryIds.isEmpty
                                       ? primaryColor
-                                      : Colors.grey[300]!,
+                                      : context.borderThemeColor(
+                                        Colors.grey[300]!,
+                                      ),
                               width: 1,
                             ),
                           ),
                         ),
                       ),
                       // Category chips
-                      ...availableFilters.map((filter) {
-                        final isSelected = selectedCategories.contains(filter);
+                      ...availableCategoryOptions.map((option) {
+                        final isSelected = selectedCategoryIds.contains(
+                          option.id,
+                        );
                         return Padding(
                           padding: EdgeInsets.only(right: 8),
                           child: FilterChip(
                             label: FutureBuilder<String>(
-                              future: translationService.translate(filter),
+                              future: translationService.translate(
+                                option.label,
+                              ),
                               builder: (context, snapshot) {
                                 return CustomText(
                                   text:
                                       snapshot.hasData
                                           ? snapshot.data!
-                                          : filter,
+                                          : option.label,
                                   fontSize: FontConstants.font_12,
                                   weight: FontWeightConstants.medium,
                                   color:
                                       isSelected
                                           ? Colors.white
-                                          : Colors.black87,
+                                          : context.themed(
+                                            Colors.black87,
+                                            Colors.white,
+                                          ),
                                 );
                               },
                             ),
@@ -310,13 +371,15 @@ class _FavoriteCounselorsScreenState extends State<FavoriteCounselorsScreen> {
                             onSelected: (selected) {
                               setState(() {
                                 if (selected) {
-                                  selectedCategories.add(filter);
+                                  selectedCategoryIds.add(option.id);
                                 } else {
-                                  selectedCategories.remove(filter);
+                                  selectedCategoryIds.remove(option.id);
                                 }
                               });
                             },
-                            backgroundColor: Colors.grey[200],
+                            backgroundColor: context.surfaceAltColor(
+                              Colors.grey[200]!,
+                            ),
                             selectedColor: primaryColor,
                             checkmarkColor: Colors.white,
                             padding: EdgeInsets.symmetric(
@@ -329,13 +392,15 @@ class _FavoriteCounselorsScreenState extends State<FavoriteCounselorsScreen> {
                                 color:
                                     isSelected
                                         ? primaryColor
-                                        : Colors.grey[300]!,
+                                        : context.borderThemeColor(
+                                          Colors.grey[300]!,
+                                        ),
                                 width: 1,
                               ),
                             ),
                           ),
                         );
-                      }).toList(),
+                      }),
                     ],
                   ),
                 ),
@@ -425,7 +490,7 @@ class CounselorCard extends StatelessWidget {
                       Row(
                         children: [
                           CustomText(
-                            text: counselor.name,
+                            text: counselor.displayName,
                             fontSize: FontConstants.font_14,
                             weight: FontWeightConstants.medium,
                           ),
@@ -436,7 +501,7 @@ class CounselorCard extends StatelessWidget {
                             onRatingUpdate: (va) {},
                             isAllowRating: false,
                             startQuantity: 1,
-                            text: counselor.rating.toString(),
+                            text: counselor.rating.toStringAsFixed(1),
                           ),
                         ],
                       ),
@@ -518,7 +583,7 @@ class CounselorCard extends StatelessWidget {
                         text: counselor.introduction,
                         fontSize: 12,
                         weight: FontWeight.w300,
-                        color: Colors.grey[600]!,
+                        color: context.textSecondaryColor(Colors.grey[600]!),
                       ),
                       UIHelper.verticalSpaceSm,
                     ],
@@ -556,7 +621,7 @@ class CounselorCard extends StatelessWidget {
               child: CustomButton(text: 'Book Consultation'.tr, () {
                 Get.to(
                   CounselorDetailScreen(
-                    sectionId: counselor.specialties.first.id ?? 1,
+                    sectionId: counselor.specialties.first.id,
                     model: counselor,
                   ),
                 );

@@ -1,6 +1,7 @@
 import 'package:deepinheart/Controller/Viewmodel/userviewmodel.dart';
 import 'package:deepinheart/main.dart';
 import 'package:deepinheart/screens/mypage/my_page_screen.dart';
+import 'package:deepinheart/views/colors.dart';
 import 'package:deepinheart/views/custom_text.dart';
 import 'package:deepinheart/views/font_constants.dart';
 import 'package:deepinheart/views/ui_helpers.dart';
@@ -25,7 +26,7 @@ class UserMenuDropdown extends StatelessWidget {
       child: Container(
         width: 180.w,
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.surfaceColor,
           borderRadius: BorderRadius.circular(12.r),
           boxShadow: [
             BoxShadow(
@@ -50,7 +51,7 @@ class UserMenuDropdown extends StatelessWidget {
             ),
 
             // Divider
-            Divider(height: 1, color: Colors.grey[200]),
+            Divider(height: 1, color: context.borderThemeColor(Colors.grey[200])),
 
             // Logout Option
             _buildMenuItem(
@@ -84,14 +85,17 @@ class UserMenuDropdown extends StatelessWidget {
         padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
         child: Row(
           children: [
-            Icon(icon, size: 20.w, color: iconColor ?? Colors.black87),
+            Icon(icon,
+                size: 20.w,
+                color:
+                    iconColor ?? context.themed(Colors.black87, Colors.white)),
             SizedBox(width: 12.w),
             Expanded(
               child: CustomText(
                 text: title,
                 fontSize: FontConstants.font_14,
                 weight: FontWeightConstants.medium,
-                color: textColor ?? Colors.black87,
+                color: textColor ?? context.themed(Colors.black87, Colors.white),
               ),
             ),
           ],

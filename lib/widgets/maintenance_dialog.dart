@@ -83,7 +83,7 @@ class MaintenanceDialog extends StatelessWidget {
         width: double.infinity,
         constraints: BoxConstraints(maxWidth: 400.w),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.surfaceColor,
           borderRadius: BorderRadius.circular(24.r),
           boxShadow: [
             BoxShadow(
@@ -216,21 +216,27 @@ class MaintenanceDialog extends StatelessWidget {
                               : "Scheduled Maintenance".tr,
                       fontSize: FontConstants.font_16,
                       weight: FontWeightConstants.semiBold,
-                      color: const Color(0xFF111726),
+                      color: context.themed(
+                        const Color(0xFF111726),
+                        Colors.white,
+                      ),
                     ),
                     SizedBox(height: 8.h),
                     Container(
                       width: double.infinity,
                       padding: EdgeInsets.all(16.w),
                       decoration: BoxDecoration(
-                        color: Colors.grey.shade50,
+                        color: context.surfaceAltColor(Colors.grey.shade50),
                         borderRadius: BorderRadius.circular(12.r),
-                        border: Border.all(color: borderColor),
+                        border: Border.all(color: context.borderThemeColor()),
                       ),
                       child: CustomText(
                         text: message,
                         fontSize: FontConstants.font_14,
-                        color: const Color(0xFF374151),
+                        color: context.themed(
+                          const Color(0xFF374151),
+                          Colors.white,
+                        ),
                         height: 1.6,
                       ),
                     ),
@@ -305,14 +311,19 @@ class MaintenanceDialog extends StatelessWidget {
                             text: "Need Help?".tr,
                             fontSize: FontConstants.font_13,
                             weight: FontWeightConstants.semiBold,
-                            color: primaryColor,
+                            color: context.themed(
+                              primaryColor,
+                              const Color(0xFF8EC5EE),
+                            ),
                           ),
                           if (phone.isNotEmpty) ...[
                             SizedBox(height: 4.h),
                             CustomText(
                               text: "${"Phone".tr}: $phone",
                               fontSize: FontConstants.font_12,
-                              color: const Color(0xFF374151),
+                              color: context.textSecondaryColor(
+                                const Color(0xFF374151),
+                              ),
                             ),
                           ],
                           if (email.isNotEmpty) ...[
@@ -320,7 +331,9 @@ class MaintenanceDialog extends StatelessWidget {
                             CustomText(
                               text: "${"Email".tr}: $email",
                               fontSize: FontConstants.font_12,
-                              color: const Color(0xFF374151),
+                              color: context.textSecondaryColor(
+                                const Color(0xFF374151),
+                              ),
                             ),
                           ],
                         ],

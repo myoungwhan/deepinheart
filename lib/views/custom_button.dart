@@ -60,7 +60,7 @@ class CustomButton extends StatelessWidget {
       ),
       minWidth: width != null ? width : MediaQuery.of(context).size.width,
       //= height: 45,
-      color: color ?? (isCancelButton ? Colors.white : primaryColor),
+      color: color ?? (isCancelButton ? context.surfaceColor : primaryColor),
       child:
           child ??
           (text == "loading"

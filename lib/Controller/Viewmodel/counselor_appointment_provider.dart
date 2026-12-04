@@ -1,8 +1,10 @@
+import 'package:deepinheart/Controller/Model/client_details_model.dart';
 import 'package:deepinheart/Controller/Model/favorite_client_model.dart';
 import 'package:deepinheart/Controller/Model/revenue_statements_model.dart';
 import 'package:deepinheart/Controller/Viewmodel/api_client.dart';
 import 'package:deepinheart/Controller/Viewmodel/userviewmodel.dart';
 import 'package:deepinheart/config/api_endpoints.dart';
+import 'package:deepinheart/main.dart';
 import 'package:deepinheart/screens_consoler/models/appointment_model.dart';
 import 'package:deepinheart/views/ui_helpers.dart';
 import 'package:flutter/material.dart';
@@ -110,6 +112,10 @@ class CounselorAppointmentProvider extends ChangeNotifier {
       if (appointmentResponse.success) {
         _appointments = appointmentResponse.data;
         _error = null;
+      } else if (_isNotFoundMessage(appointmentResponse.message)) {
+        // New counselor / empty list — API returns 404 "Not Found".
+        _appointments = [];
+        _error = null;
       } else {
         _error = appointmentResponse.message;
       }
@@ -147,6 +153,10 @@ class CounselorAppointmentProvider extends ChangeNotifier {
         _appointments = appointmentResponse.data;
         _error = null;
         notifyListeners(); // Update UI without loading state
+      } else if (_isNotFoundMessage(appointmentResponse.message)) {
+        _appointments = [];
+        _error = null;
+        notifyListeners();
       }
     } catch (e) {
       // Silently handle errors for background refresh
@@ -154,11 +164,90 @@ class CounselorAppointmentProvider extends ChangeNotifier {
     }
   }
 
+  /// Backend returns 404 "Not Found" when the counselor has zero appointments.
+  bool _isNotFoundMessage(String message) {
+    return message.toLowerCase().contains('not found');
+  }
+
+  AppointmentData? findById(int appointmentId) {
+    for (final appointment in _appointments) {
+      if (appointment.id == appointmentId) return appointment;
+    }
+    return null;
+  }
+
+  Future<AppointmentData?> fetchAppointmentById(
+    int appointmentId,
+    String token, {
+    BuildContext? context,
+  }) async {
+    final local = findById(appointmentId);
+    if (local != null) return local;
+    if (token.isEmpty) return null;
+
+    if (context != null && context.mounted) {
+      await fetchAppointmentsSilently(context);
+      final refreshed = findById(appointmentId);
+      if (refreshed != null) return refreshed;
+    }
+
+    try {
+      final response = await _apiClient.request(
+        url: '${ApiEndPoints.BASE_URL}appointment/$appointmentId',
+        method: 'GET',
+        headers: {'Authorization': 'Bearer $token'},
+      );
+      if (response != null &&
+          response['success'] == true &&
+          response['data'] != null) {
+        return AppointmentData.fromJson(
+          Map<String, dynamic>.from(response['data'] as Map),
+        );
+      }
+    } catch (e) {
+      debugPrint('Error fetching counselor appointment $appointmentId: $e');
+    }
+    return null;
+  }
+
+  void _applyApprovalResponseToLocalList(
+    int appointmentId,
+    dynamic responseData,
+  ) {
+    if (responseData is! Map<String, dynamic>) {
+      return;
+    }
+
+    try {
+      final updated = AppointmentData.fromJson(responseData);
+      final index = _appointments.indexWhere((a) => a.id == appointmentId);
+      if (index >= 0) {
+        _appointments[index] = updated;
+      }
+      notifyListeners();
+    } catch (e) {
+      debugPrint('Failed to apply approval response locally: $e');
+    }
+  }
+
+  BuildContext? _stableOverlayContext(BuildContext? preferred) {
+    if (preferred != null && preferred.mounted) {
+      return preferred;
+    }
+    final root = navigatorKey.currentContext;
+    if (root != null && root.mounted) {
+      return root;
+    }
+    return null;
+  }
+
   /// Accept or decline an appointment
   Future<bool> updateAppointmentStatus({
     required BuildContext context,
     required int appointmentId,
     required String status, // 'accept' or 'decline'
+    int? estimatedDurationMinutes,
+    String? declineReason,
   }) async {
     try {
       final userViewModel = Provider.of<UserViewModel>(context, listen: false);
@@ -171,8 +260,11 @@ class CounselorAppointmentProvider extends ChangeNotifier {
       final request = CounselorApprovalRequest(
         appointmentId: appointmentId,
         status: status,
+        estimatedDurationMinutes: estimatedDurationMinutes,
+        declineReason: declineReason,
       );
 
+      // Do not pass dialog context — avoids auth redirect side-effects on refresh.
       final response = await _apiClient.request(
         url: '${ApiEndPoints.BASE_URL}counselor-approval',
         method: 'POST',
@@ -181,42 +273,51 @@ class CounselorAppointmentProvider extends ChangeNotifier {
           'Authorization': 'Bearer $token',
           'Content-Type': 'application/json',
         },
-        context: context,
       );
+
+      if (response == null || response is! Map<String, dynamic>) {
+        throw Exception('Invalid counselor approval response');
+      }
 
       final approvalResponse = CounselorApprovalResponse.fromJson(response);
 
-      if (approvalResponse.success) {
-        // Show success message
-        UIHelper.showBottomFlash(
-          context,
-          title: 'Success',
-          message: approvalResponse.message,
-          isError: false,
-        );
+      final overlayContext = _stableOverlayContext(context);
 
-        // Refresh the appointments list
-        await fetchAppointments(context);
+      if (approvalResponse.success) {
+        _applyApprovalResponseToLocalList(appointmentId, approvalResponse.data);
+
+        if (overlayContext != null) {
+          UIHelper.showBottomFlash(
+            overlayContext,
+            title: 'Success',
+            message: approvalResponse.message,
+            isError: false,
+          );
+        }
 
         return true;
       } else {
-        // Show error message
-        UIHelper.showBottomFlash(
-          context,
-          title: 'Error',
-          message: approvalResponse.message,
-          isError: true,
-        );
+        if (overlayContext != null) {
+          UIHelper.showBottomFlash(
+            overlayContext,
+            title: 'Error',
+            message: approvalResponse.message,
+            isError: true,
+          );
+        }
         return false;
       }
     } catch (e) {
       debugPrint('Error updating appointment status: $e');
-      UIHelper.showBottomFlash(
-        context,
-        title: 'Error',
-        message: 'Failed to update appointment status',
-        isError: true,
-      );
+      final overlayContext = _stableOverlayContext(context);
+      if (overlayContext != null) {
+        UIHelper.showBottomFlash(
+          overlayContext,
+          title: 'Error',
+          message: 'Failed to update appointment status',
+          isError: true,
+        );
+      }
       return false;
     }
   }
@@ -225,11 +326,13 @@ class CounselorAppointmentProvider extends ChangeNotifier {
   Future<bool> acceptAppointment({
     required BuildContext context,
     required int appointmentId,
+    int? estimatedDurationMinutes,
   }) async {
     return await updateAppointmentStatus(
       context: context,
       appointmentId: appointmentId,
       status: 'accept',
+      estimatedDurationMinutes: estimatedDurationMinutes,
     );
   }
 
@@ -237,12 +340,82 @@ class CounselorAppointmentProvider extends ChangeNotifier {
   Future<bool> declineAppointment({
     required BuildContext context,
     required int appointmentId,
+    required String declineReason,
   }) async {
     return await updateAppointmentStatus(
       context: context,
       appointmentId: appointmentId,
       status: 'decline',
+      declineReason: declineReason,
     );
+  }
+
+  /// Cancel a scheduled reservation as counselor (refunds member coins).
+  Future<bool> cancelCounselorAppointment({
+    required BuildContext context,
+    required int appointmentId,
+  }) async {
+    try {
+      final userViewModel = Provider.of<UserViewModel>(context, listen: false);
+      final token = userViewModel.userModel?.data.token;
+
+      if (token == null || token.isEmpty) {
+        throw Exception('User not authenticated');
+      }
+
+      final response = await _apiClient.request(
+        url: ApiEndPoints.counselorAppointmentCancel(appointmentId),
+        method: 'GET',
+        headers: {'Authorization': 'Bearer $token'},
+      );
+
+      final overlayContext = _stableOverlayContext(context);
+
+      if (response != null &&
+          response is Map<String, dynamic> &&
+          response['success'] == true) {
+        _appointments.removeWhere((a) => a.id == appointmentId);
+        notifyListeners();
+
+        if (overlayContext != null) {
+          UIHelper.showBottomFlash(
+            overlayContext,
+            title: 'Success',
+            message:
+                response['message']?.toString() ??
+                'Appointment canceled successfully.',
+            isError: false,
+          );
+        }
+
+        return true;
+      }
+
+      if (overlayContext != null) {
+        UIHelper.showBottomFlash(
+          overlayContext,
+          title: 'Error',
+          message:
+              response?['message']?.toString() ??
+              'Failed to cancel appointment',
+          isError: true,
+        );
+      }
+
+      return false;
+    } catch (e) {
+      debugPrint('Error canceling counselor appointment: $e');
+      final overlayContext = _stableOverlayContext(context);
+      if (overlayContext != null) {
+        UIHelper.showBottomFlash(
+          overlayContext,
+          title: 'Error',
+          message: 'Failed to cancel appointment',
+          isError: true,
+        );
+      }
+      return false;
+    }
   }
 
   /// Start immediate consultation (consult-now)
@@ -289,10 +462,14 @@ class CounselorAppointmentProvider extends ChangeNotifier {
       } else {
         userViewModel.setLoading(false);
 
+        final apiMessage = response['message']?.toString().trim();
         UIHelper.showBottomFlash(
           context,
           title: 'Error',
-          message: response['message'] ?? 'Failed to start consultation',
+          message:
+              (apiMessage != null && apiMessage.isNotEmpty)
+                  ? apiMessage
+                  : 'Failed to start consultation',
           isError: true,
         );
         return null;
@@ -301,10 +478,18 @@ class CounselorAppointmentProvider extends ChangeNotifier {
       debugPrint('Error starting consult now: $e');
       userViewModel.setLoading(false);
 
+      var message = e.toString().trim();
+      if (message.startsWith('Exception: ')) {
+        message = message.substring('Exception: '.length).trim();
+      }
+      if (message.isEmpty) {
+        message = 'Failed to start consultation';
+      }
+
       UIHelper.showBottomFlash(
         context,
         title: 'Error',
-        message: 'Failed to start consultation',
+        message: message,
         isError: true,
       );
       return null;
@@ -406,6 +591,99 @@ class CounselorAppointmentProvider extends ChangeNotifier {
     } finally {
       _isFavoriteClientsLoading = false;
       notifyListeners();
+    }
+  }
+
+  /// Fetch client details for counselor client-details dialog
+  Future<ClientDetailsData?> fetchClientDetails({
+    required BuildContext context,
+    required int userId,
+  }) async {
+    try {
+      final userViewModel = Provider.of<UserViewModel>(context, listen: false);
+      final token = userViewModel.userModel?.data.token;
+
+      if (token == null || token.isEmpty) {
+        throw Exception('User not authenticated');
+      }
+
+      final response = await _apiClient.request(
+        url: ApiEndPoints.counselorClientDetails(userId),
+        method: 'GET',
+        headers: {'Authorization': 'Bearer $token'},
+        context: context,
+      );
+
+      final parsed = ClientDetailsResponse.fromJson(response);
+      if (parsed.success && parsed.data != null) {
+        return parsed.data;
+      }
+      throw Exception(parsed.message.isNotEmpty ? parsed.message : 'Failed to load client details');
+    } catch (e) {
+      debugPrint('Error fetching client details: $e');
+      rethrow;
+    }
+  }
+
+  /// Block a client from future bookings with this counselor
+  Future<bool> blockClient({
+    required BuildContext context,
+    required int clientId,
+  }) async {
+    try {
+      final userViewModel = Provider.of<UserViewModel>(context, listen: false);
+      final token = userViewModel.userModel?.data.token;
+
+      if (token == null || token.isEmpty) {
+        throw Exception('User not authenticated');
+      }
+
+      final response = await _apiClient.request(
+        url: ApiEndPoints.COUNSELOR_BLOCK_CLIENT,
+        method: 'POST',
+        body: {'client_id': clientId},
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+        context: context,
+      );
+
+      return response['success'] == true;
+    } catch (e) {
+      debugPrint('Error blocking client: $e');
+      return false;
+    }
+  }
+
+  /// Remove a client from this counselor's blacklist
+  Future<bool> unblockClient({
+    required BuildContext context,
+    required int clientId,
+  }) async {
+    try {
+      final userViewModel = Provider.of<UserViewModel>(context, listen: false);
+      final token = userViewModel.userModel?.data.token;
+
+      if (token == null || token.isEmpty) {
+        throw Exception('User not authenticated');
+      }
+
+      final response = await _apiClient.request(
+        url: ApiEndPoints.COUNSELOR_UNBLOCK_CLIENT,
+        method: 'POST',
+        body: {'client_id': clientId},
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+        context: context,
+      );
+
+      return response['success'] == true;
+    } catch (e) {
+      debugPrint('Error unblocking client: $e');
+      return false;
     }
   }
 

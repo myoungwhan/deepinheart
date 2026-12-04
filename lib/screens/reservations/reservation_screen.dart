@@ -5,6 +5,7 @@ import 'package:deepinheart/screens/reservations/views/upcomming_reservations_vi
 import 'package:deepinheart/views/colors.dart';
 import 'package:deepinheart/views/custom_appbar.dart';
 import 'package:deepinheart/views/custom_nav_bar.dart';
+import 'package:deepinheart/views/root_tab_exit_scope.dart';
 import 'package:deepinheart/views/font_constants.dart';
 import 'package:deepinheart/views/text_styles.dart';
 import 'package:deepinheart/views/ui_helpers.dart';
@@ -34,6 +35,7 @@ class _ReservationScreenState extends State<ReservationScreen>
       vsync: this,
       initialIndex: 0,
     );
+    _tabController!.addListener(_onTabChanged);
 
     // Fetch reservations data when screen loads
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -45,19 +47,31 @@ class _ReservationScreenState extends State<ReservationScreen>
   @override
   void dispose() {
     _autoRefreshTimer?.cancel();
+    _tabController?.removeListener(_onTabChanged);
     _tabController?.dispose();
     super.dispose();
   }
 
-  void _fetchReservations() {
+  /// When user opens Past, refetch so just-completed sessions appear without app kill.
+  void _onTabChanged() {
+    if (_tabController == null || _tabController!.indexIsChanging) return;
+    if (_tabController!.index != 1 || !mounted) return;
+    final bookingViewModel = Provider.of<BookingViewmodel>(
+      context,
+      listen: false,
+    );
+    bookingViewModel.fetchReservations(status: 'past');
+  }
+
+  Future<void> _fetchReservations() async {
     final bookingViewModel = Provider.of<BookingViewmodel>(
       context,
       listen: false,
     );
 
-    // Fetch both upcoming and past reservations
-    bookingViewModel.fetchReservations(status: 'upcoming');
-    bookingViewModel.fetchReservations(status: 'past');
+    // Sequential to avoid racing shared isLoadingReservations.
+    await bookingViewModel.fetchReservations(status: 'upcoming');
+    await bookingViewModel.fetchReservations(status: 'past');
   }
 
   /// Start auto-refresh timer (every 1 minute)
@@ -74,14 +88,13 @@ class _ReservationScreenState extends State<ReservationScreen>
 
   /// Handle pull-to-refresh
   Future<void> _onRefresh() async {
-    _fetchReservations();
-    // Wait a bit to show refresh indicator
-    await Future.delayed(Duration(milliseconds: 500));
+    await _fetchReservations();
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return RootTabExitScope(
+      child: Scaffold(
       appBar: customAppBar(title: "Reservations".tr, centerTitle: false),
       bottomNavigationBar: CustomBottomNav(1),
       body: Container(
@@ -122,6 +135,7 @@ class _ReservationScreenState extends State<ReservationScreen>
           ],
         ),
       ).paddingSymmetric(horizontal: 15.r),
+    ),
     );
   }
 }

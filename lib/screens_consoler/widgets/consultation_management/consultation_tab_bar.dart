@@ -22,20 +22,20 @@ class ConsultationTabBar extends StatelessWidget {
     return Container(
       height: 35.h,
       decoration: BoxDecoration(
-        color: Color(0xFFF3F4F6),
+        color: context.surfaceAltColor(Color(0xFFF3F4F6)),
         borderRadius: BorderRadius.circular(20.r),
       ),
       child: Row(
         children: [
-          _buildTab(ConsultationTab.reservation, 'Reservation'.tr),
-          _buildTab(ConsultationTab.completed, 'Completed'.tr),
-          _buildTab(ConsultationTab.schedule, 'Schedule'.tr),
+          _buildTab(context, ConsultationTab.reservation, 'Reservation'.tr),
+          _buildTab(context, ConsultationTab.completed, 'Completed'.tr),
+          _buildTab(context, ConsultationTab.schedule, 'Schedule'.tr),
         ],
       ),
     );
   }
 
-  Widget _buildTab(ConsultationTab tab, String label) {
+  Widget _buildTab(BuildContext context, ConsultationTab tab, String label) {
     final isSelected = selectedTab == tab;
 
     return Expanded(
@@ -61,7 +61,10 @@ class ConsultationTabBar extends StatelessWidget {
                         ? FontConstants.font_13
                         : FontConstants.font_12,
                 weight: isSelected ? FontWeight.w600 : FontWeight.w400,
-                color: isSelected ? Colors.white : Color(0xFF6B7280),
+                color:
+                    isSelected
+                        ? Colors.white
+                        : context.textSecondaryColor(Color(0xFF6B7280)),
               ),
             ),
           ),

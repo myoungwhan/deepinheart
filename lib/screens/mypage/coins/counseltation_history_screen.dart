@@ -4,6 +4,8 @@ import 'package:deepinheart/config/string_constants.dart';
 import 'package:deepinheart/screens/mypage/views/custom_chip_selection.dart';
 import 'package:deepinheart/screens/mypage/views/custom_filter_sheet.dart';
 import 'package:deepinheart/screens/mypage/views/session_tile.dart';
+import 'package:deepinheart/screens/reservations/views/user_reservation_details_screen.dart';
+import 'package:deepinheart/views/colors.dart';
 import 'package:deepinheart/views/custom_appbar.dart';
 import 'package:deepinheart/views/custom_textfiled.dart';
 import 'package:deepinheart/views/font_constants.dart';
@@ -47,7 +49,7 @@ class _ConsultationHistoryPageState extends State<ConsultationHistoryPage> {
   void _initializeFilter() {
     final uniqueCounselors = <String>{};
     for (var appointment in _all) {
-      uniqueCounselors.add(appointment.counselor.name);
+      uniqueCounselors.add(appointment.counselor.displayName);
     }
 
     _filterConfig = FilterConfig(
@@ -197,7 +199,7 @@ class _ConsultationHistoryPageState extends State<ConsultationHistoryPage> {
           // Search filter: check counselor name and consultation content
           if (_search.isNotEmpty) {
             final searchLower = _search.toLowerCase();
-            final nameMatch = appointment.counselor.name.toLowerCase().contains(
+            final nameMatch = appointment.counselor.displayName.toLowerCase().contains(
               searchLower,
             );
             final contentMatch =
@@ -230,7 +232,7 @@ class _ConsultationHistoryPageState extends State<ConsultationHistoryPage> {
                     .toList();
 
             if (selectedCounselors.isNotEmpty &&
-                !selectedCounselors.contains(appointment.counselor.name)) {
+                !selectedCounselors.contains(appointment.counselor.displayName)) {
               return false;
             }
           }
@@ -404,7 +406,7 @@ class _ConsultationHistoryPageState extends State<ConsultationHistoryPage> {
                         text: entry.key,
                         fontSize: 14,
                         weight: FontWeight.w500,
-                        color: Colors.black87,
+                        color: context.themed(Colors.black87, Colors.white),
                       ),
                       UIHelper.horizontalSpaceSm,
                       CustomText(
@@ -426,7 +428,7 @@ class _ConsultationHistoryPageState extends State<ConsultationHistoryPage> {
                           appointment.counselor.image.isNotEmpty
                               ? appointment.counselor.image
                               : testuserprofile,
-                      name: appointment.counselor.name,
+                      name: appointment.counselor.displayName,
                       category:
                           (appointment.category.isNotEmpty
                                   ? appointment.category
@@ -435,6 +437,14 @@ class _ConsultationHistoryPageState extends State<ConsultationHistoryPage> {
                       date: appointment.date ?? '',
                       duration: '${appointment.reservedCoins} ' + 'Coins'.tr,
                       description: appointment.consultationContent ?? ''.tr,
+                      onTap: () {
+                        Get.to(
+                          () => UserReservationDetailsScreen(
+                            reservation: appointment.toLegacyReservation(),
+                            appointment: appointment,
+                          ),
+                        );
+                      },
                     ),
                   );
                 }).toList(),

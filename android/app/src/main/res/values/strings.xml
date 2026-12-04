@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Sync with lib/config/social_auth_config.dart -->
+    <string name="facebook_app_id">YOUR_FACEBOOK_APP_ID</string>
+    <string name="facebook_client_token">YOUR_FACEBOOK_CLIENT_TOKEN</string>
+    <string name="fb_login_protocol_scheme">fbYOUR_FACEBOOK_APP_ID</string>
+
+    <string name="client_id">YOUR_NAVER_CLIENT_ID</string>
+    <string name="client_secret">YOUR_NAVER_CLIENT_SECRET</string>
+    <string name="client_name">Deepinheart</string>
+</resources>

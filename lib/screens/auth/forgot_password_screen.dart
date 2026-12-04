@@ -25,6 +25,22 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   TextEditingController emailController = TextEditingController();
   GlobalKey<FormState> formKey = GlobalKey<FormState>();
 
+  String _mapApiErrorMessage(String message) {
+    const knownKeys = {
+      'No account found with this email address.',
+      'Please enter a valid email address.',
+      'Please enter your email address.',
+      'Unable to send password reset email. Please try again later.',
+      'Password reset link sent successfully.',
+    };
+
+    if (knownKeys.contains(message)) {
+      return message.tr;
+    }
+
+    return message;
+  }
+
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
@@ -32,7 +48,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         UIHelper.hideKeyboard(context);
       },
       child: Scaffold(
-        backgroundColor: whiteColor,
+        backgroundColor: context.themed(whiteColor, darkScaffoldColor),
         appBar: customAppBar(
           title: "Forgot password".tr,
           isLogo: false,
@@ -62,12 +78,16 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     text: "Your Email".tr,
                     hint: "Enter your email".tr,
                     controller: emailController,
+                    keyboard: TextInputType.emailAddress,
                     validator: (value) {
-                      if (value!.isEmpty) {
+                      final email = value?.trim() ?? '';
+                      if (email.isEmpty) {
                         return "Please insert email".tr;
-                      } else {
-                        return null;
                       }
+                      if (!GetUtils.isEmail(email)) {
+                        return "Please enter a valid email".tr;
+                      }
+                      return null;
                     },
                   ),
                   UIHelper.verticalSpaceMd,
@@ -79,6 +99,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                         if (!formKey.currentState!.validate()) {
                           return;
                         }
+
+                        final email = emailController.text.trim();
                         LoadingProvider provider =
                             context.read<LoadingProvider>();
                         provider.showLoading();
@@ -87,31 +109,28 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                           final response = await ApiClient().request(
                             url: ApiEndPoints.FORGOT_PASSWORD,
                             method: "POST",
-                            body: {"email": emailController.text},
+                            body: {"email": email},
                             context: context,
                           );
 
-                          final success = response['success'] == true;
-                          final message =
-                              response['message']?.toString() ??
-                              "Password reset link sent successfully.";
                           provider.hideLoading();
 
+                          final success = response['success'] == true;
                           if (success) {
-                            // Show success dialog and navigate to login
-                            Get.back();
                             UIHelper.showDialogOk(
                               context,
                               title: "Success".tr,
                               message:
                                   "Password reset link sent successfully.".tr,
                               onOk: () {
-                                // Navigate to login screen
-                                Get.offAll(SignInScreen());
+                                Get.offAll(() => SignInScreen());
                               },
                             );
                           } else {
-                            // Show error flash for failures
+                            final message = _mapApiErrorMessage(
+                              response['message']?.toString() ??
+                                  "Something went wrong. Please try again.",
+                            );
                             UIHelper.showBottomFlash(
                               context,
                               title: "Error".tr,
@@ -120,35 +139,54 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                             );
                           }
                         } on ValidationException catch (e) {
-                          // Show first email validation error if present
+                          provider.hideLoading();
+
                           final emailErrors = e.errors['email'];
                           String errorMessage;
                           if (emailErrors is List && emailErrors.isNotEmpty) {
-                            errorMessage = emailErrors.first.toString();
+                            errorMessage = _mapApiErrorMessage(
+                              emailErrors.first.toString(),
+                            );
                           } else {
-                            errorMessage = e.message;
+                            errorMessage = "Something went wrong. Please try again.".tr;
                           }
-                          provider.hideLoading();
 
                           UIHelper.showBottomFlash(
                             context,
-                            title: "Error",
+                            title: "Error".tr,
                             message: errorMessage,
                             isError: true,
                           );
                         } catch (e) {
                           provider.hideLoading();
 
+                          // ApiClient throws Exception(apiMessage) on 500 — surface it.
+                          String errorMessage =
+                              "Something went wrong. Please try again.".tr;
+                          final raw = e.toString();
+                          const mailFail =
+                              'Unable to send password reset email. Please try again later.';
+                          if (raw.contains(mailFail)) {
+                            errorMessage = mailFail.tr;
+                          } else if (e is Exception) {
+                            final cleaned = raw
+                                .replaceFirst(RegExp(r'^Exception:\s*'), '')
+                                .trim();
+                            if (cleaned.isNotEmpty &&
+                                cleaned != 'Unknown error') {
+                              errorMessage = _mapApiErrorMessage(cleaned);
+                            }
+                          }
+
                           UIHelper.showBottomFlash(
                             context,
-                            title: "Error",
-                            message: "Something went wrong. Please try again.",
+                            title: "Error".tr,
+                            message: errorMessage,
                             isError: true,
                           );
                         }
                       },
                       text: "Reset Password".tr,
-
                       textcolor: whiteColor,
                     ),
                   ),

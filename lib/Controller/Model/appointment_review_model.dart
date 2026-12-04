@@ -229,27 +229,39 @@ class ReviewReply {
 class ReviewUser {
   final int id;
   final String name;
+  final String nickName;
   final String email;
   final String? profileImage;
 
   ReviewUser({
     required this.id,
     required this.name,
+    this.nickName = '',
     required this.email,
     this.profileImage,
   });
+
+  String get displayName {
+    final nick = nickName.trim();
+    if (nick.isNotEmpty) return nick;
+    return name.trim();
+  }
 
   factory ReviewUser.fromJson(Map<String, dynamic> json) {
     return ReviewUser(
       id: json['id'] ?? 0,
       name: json['name'] ?? '',
+      nickName: json['nick_name']?.toString() ?? '',
       email: json['email'] ?? '',
       profileImage: json['profile_image'],
     );
   }
 
   /// Get initial for avatar
-  String get initial => name.isNotEmpty ? name[0].toUpperCase() : '?';
+  String get initial {
+    final label = displayName;
+    return label.isNotEmpty ? label[0].toUpperCase() : '?';
+  }
 
   /// Check if has profile image
   bool get hasProfileImage =>

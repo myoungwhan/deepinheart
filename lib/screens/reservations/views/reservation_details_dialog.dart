@@ -4,8 +4,10 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:deepinheart/Controller/Model/reservation_model.dart';
 import 'package:deepinheart/config/agora_config.dart';
 import 'package:deepinheart/screens/calls/chat_screen.dart';
-import 'package:deepinheart/screens/calls/video_call_screen.dart';
-import 'package:deepinheart/screens/calls/voice_call_screen.dart';
+import 'package:deepinheart/screens/reservations/user_reservation_ui_helpers.dart';
+import 'package:deepinheart/utils/call_channel_helper.dart';
+import 'package:deepinheart/utils/call_engine_selector.dart';
+import 'package:deepinheart/services/kst_date_time_service.dart';
 import 'package:deepinheart/views/colors.dart';
 import 'package:deepinheart/views/custom_text.dart';
 import 'package:deepinheart/views/font_constants.dart';
@@ -17,6 +19,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:deepinheart/Controller/Viewmodel/booking_viewmodel.dart';
 
+/// @deprecated Use [UserReservationDetailsScreen] instead (Figma 510:1193).
 class ReservationDetailsDialog extends StatefulWidget {
   final Reservation reservation;
   final Appointment? appointment;
@@ -88,40 +91,13 @@ class _ReservationDetailsDialogState extends State<ReservationDetailsDialog> {
     }
 
     try {
-      final dateParts = appointment!.date!.split('-');
-      if (dateParts.length != 3) return appointment!.statusText;
+      final kst = KstDateTimeService.appointmentKstFromSlot(
+        appointment!.date!,
+        appointment!.timeSlot!.displayTime,
+      );
+      if (kst == null) return appointment!.statusText;
 
-      final year = int.parse(dateParts[0]);
-      final month = int.parse(dateParts[1]);
-      final day = int.parse(dateParts[2]);
-
-      final displayTime = appointment!.timeSlot!.displayTime;
-      final timeParts = displayTime.split(' - ');
-      if (timeParts.isEmpty) return appointment!.statusText;
-
-      final startTimeStr = timeParts[0].trim();
-
-      int hour = 0;
-      int minute = 0;
-
-      if (startTimeStr.contains('AM') || startTimeStr.contains('PM')) {
-        final isPM = startTimeStr.contains('PM');
-        final timeOnly = startTimeStr.replaceAll(RegExp(r'[APM\s]'), '');
-        final hm = timeOnly.split(':');
-        hour = int.parse(hm[0]);
-        minute = hm.length > 1 ? int.parse(hm[1]) : 0;
-
-        if (isPM && hour != 12) hour += 12;
-        if (!isPM && hour == 12) hour = 0;
-      } else {
-        final hm = startTimeStr.split(':');
-        hour = int.parse(hm[0]);
-        minute = hm.length > 1 ? int.parse(hm[1]) : 0;
-      }
-
-      final appointmentDateTime = DateTime(year, month, day, hour, minute);
-      final now = DateTime.now();
-      final difference = appointmentDateTime.difference(now);
+      final difference = KstDateTimeService.remainingUntilKst(kst);
 
       if (difference.isNegative) {
         return "Ready to Join".tr;
@@ -161,40 +137,13 @@ class _ReservationDetailsDialogState extends State<ReservationDetailsDialog> {
     }
 
     try {
-      final dateParts = appointment!.date!.split('-');
-      if (dateParts.length != 3) return Colors.grey;
+      final kst = KstDateTimeService.appointmentKstFromSlot(
+        appointment!.date!,
+        appointment!.timeSlot!.displayTime,
+      );
+      if (kst == null) return Colors.grey;
 
-      final year = int.parse(dateParts[0]);
-      final month = int.parse(dateParts[1]);
-      final day = int.parse(dateParts[2]);
-
-      final displayTime = appointment!.timeSlot!.displayTime;
-      final timeParts = displayTime.split(' - ');
-      if (timeParts.isEmpty) return Colors.grey;
-
-      final startTimeStr = timeParts[0].trim();
-
-      int hour = 0;
-      int minute = 0;
-
-      if (startTimeStr.contains('AM') || startTimeStr.contains('PM')) {
-        final isPM = startTimeStr.contains('PM');
-        final timeOnly = startTimeStr.replaceAll(RegExp(r'[APM\s]'), '');
-        final hm = timeOnly.split(':');
-        hour = int.parse(hm[0]);
-        minute = hm.length > 1 ? int.parse(hm[1]) : 0;
-
-        if (isPM && hour != 12) hour += 12;
-        if (!isPM && hour == 12) hour = 0;
-      } else {
-        final hm = startTimeStr.split(':');
-        hour = int.parse(hm[0]);
-        minute = hm.length > 1 ? int.parse(hm[1]) : 0;
-      }
-
-      final appointmentDateTime = DateTime(year, month, day, hour, minute);
-      final now = DateTime.now();
-      final difference = appointmentDateTime.difference(now);
+      final difference = KstDateTimeService.remainingUntilKst(kst);
 
       if (difference.isNegative) {
         return Colors.green; // Ready to join
@@ -218,42 +167,14 @@ class _ReservationDetailsDialogState extends State<ReservationDetailsDialog> {
     }
 
     try {
-      final dateParts = appointment!.date!.split('-');
-      if (dateParts.length != 3) return false;
+      final kst = KstDateTimeService.appointmentKstFromSlot(
+        appointment!.date!,
+        appointment!.timeSlot!.displayTime,
+      );
+      if (kst == null) return false;
 
-      final year = int.parse(dateParts[0]);
-      final month = int.parse(dateParts[1]);
-      final day = int.parse(dateParts[2]);
-
-      final displayTime = appointment!.timeSlot!.displayTime;
-      final timeParts = displayTime.split(' - ');
-      if (timeParts.isEmpty) return false;
-
-      final startTimeStr = timeParts[0].trim();
-
-      int hour = 0;
-      int minute = 0;
-
-      if (startTimeStr.contains('AM') || startTimeStr.contains('PM')) {
-        final isPM = startTimeStr.contains('PM');
-        final timeOnly = startTimeStr.replaceAll(RegExp(r'[APM\s]'), '');
-        final hm = timeOnly.split(':');
-        hour = int.parse(hm[0]);
-        minute = hm.length > 1 ? int.parse(hm[1]) : 0;
-
-        if (isPM && hour != 12) hour += 12;
-        if (!isPM && hour == 12) hour = 0;
-      } else {
-        final hm = startTimeStr.split(':');
-        hour = int.parse(hm[0]);
-        minute = hm.length > 1 ? int.parse(hm[1]) : 0;
-      }
-
-      final appointmentDateTime = DateTime(year, month, day, hour, minute);
-      final now = DateTime.now();
-
-      return now.isAfter(appointmentDateTime) ||
-          now.isAtSameMomentAs(appointmentDateTime);
+      // Join when start is now or past (remaining <= 0).
+      return KstDateTimeService.remainingUntilKst(kst).inMicroseconds <= 0;
     } catch (e) {
       return false;
     }
@@ -263,11 +184,11 @@ class _ReservationDetailsDialogState extends State<ReservationDetailsDialog> {
   bool _canUserJoin() {
     if (appointment == null) return false;
 
-    // For scheduled appointments: time reached + status confirmed
+    // For scheduled appointments: time reached + counselor accepted
     final isScheduledAppointmentReady =
         appointment!.isAppointment &&
         _isAppointmentTimeReached() &&
-        appointment!.statusText == "Confirmed";
+        (appointment!.isAccepted || appointment!.isConfirmed);
 
     // For consult_now: counselor accepted + status upcoming
     final isConsultNowReady =
@@ -289,10 +210,25 @@ class _ReservationDetailsDialogState extends State<ReservationDetailsDialog> {
         Get.locale != null && Get.locale!.languageCode == 'ko'
             ? 'ko_KR'
             : 'en_US';
-    final dateFmt = DateFormat(
-      'EEEE, MMMM d, yyyy',
-      localeString,
-    ).format(reservation.start);
+    final dateFmt =
+        appointment != null
+            ? UserReservationUiHelpers.formatDate(appointment!, reservation)
+            : DateFormat(
+              'EEEE, MMMM d, yyyy',
+              localeString,
+            ).format(reservation.start);
+
+    final timeValue =
+        appointment != null
+            ? UserReservationUiHelpers.formatTimeRange(
+              appointment!,
+              reservation,
+            )
+            : '$startFmt - $endFmt';
+    final spentCallTime =
+        appointment != null
+            ? UserReservationUiHelpers.formatSpentCallTime(appointment!)
+            : null;
 
     // Check if this is a consult_now appointment
     final isConsultNow = appointment?.isConsultNow ?? false;
@@ -306,7 +242,7 @@ class _ReservationDetailsDialogState extends State<ReservationDetailsDialog> {
         constraints: BoxConstraints(maxHeight: Get.height * 0.9),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(20.r),
-          color: Colors.white,
+          color: context.surfaceColor,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -464,14 +400,18 @@ class _ReservationDetailsDialogState extends State<ReservationDetailsDialog> {
                       children: [
                         if (!isConsultNow) ...[
                           _buildInfoRow("Date".tr, dateFmt),
-                          _buildInfoRow("Time".tr, "$startFmt - $endFmt"),
+                          _buildInfoRow("Time".tr, timeValue),
                           _buildInfoRow(
                             "Duration".tr,
-                            "${reservation.duration.inMinutes} ${"min".tr}",
+                            spentCallTime ??
+                                "${reservation.duration.inMinutes} ${"min".tr}",
                           ),
                         ] else ...[
                           _buildInfoRow("Type".tr, "Immediate Consultation".tr),
-                          _buildInfoRow("Started".tr, startFmt),
+                          if (spentCallTime != null)
+                            _buildInfoRow("Time".tr, spentCallTime)
+                          else
+                            _buildInfoRow("Started".tr, startFmt),
                         ],
                       ],
                     ),
@@ -573,7 +513,7 @@ class _ReservationDetailsDialogState extends State<ReservationDetailsDialog> {
                 text: title,
                 fontSize: FontConstants.font_16,
                 weight: FontWeightConstants.bold,
-                color: Color(0xff1F2937),
+                color: context.themed(Color(0xff1F2937), Colors.white),
               ),
             ],
           ),
@@ -596,7 +536,7 @@ class _ReservationDetailsDialogState extends State<ReservationDetailsDialog> {
               text: label,
               fontSize: FontConstants.font_14,
               weight: FontWeightConstants.medium,
-              color: Color(0xff6B7280),
+              color: context.textSecondaryColor(Color(0xff6B7280)),
             ),
           ),
           Expanded(
@@ -604,7 +544,7 @@ class _ReservationDetailsDialogState extends State<ReservationDetailsDialog> {
               text: value,
               fontSize: FontConstants.font_14,
               weight: FontWeightConstants.regular,
-              color: Color(0xff1F2937),
+              color: context.themed(Color(0xff1F2937), Colors.white),
             ),
           ),
         ],
@@ -651,7 +591,10 @@ class _ReservationDetailsDialogState extends State<ReservationDetailsDialog> {
           child: ElevatedButton(
             onPressed: _canJoin ? () => _handleJoinConsultation(context) : null,
             style: ElevatedButton.styleFrom(
-              backgroundColor: _canJoin ? primaryColor : Colors.grey[300],
+              backgroundColor:
+                  _canJoin
+                      ? primaryColor
+                      : context.surfaceAltColor(Colors.grey[300]!),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12.r),
               ),
@@ -698,41 +641,44 @@ class _ReservationDetailsDialogState extends State<ReservationDetailsDialog> {
       return;
     }
 
-    // Generate channel name and user ID
-    final channelName = AgoraConfig.generateChannelName(appointment!.id);
+    await UserReservationUiHelpers.notifyCounselorUserIsWaiting(appointment!);
+
+    // Prefer API chanel_id; typed fallback avoids wrong consultnow_/appointment_ prefix.
+    final channelName = resolveCallChannelName(
+      chanelId: appointment!.chanelId,
+      appointmentId: appointment!.id,
+      type: appointment!.type,
+    );
     final userId = AgoraConfig.generateUserId();
 
-    // Navigate to appropriate call screen based on method
+    // Navigate to appropriate call screen based on method (Agora vs WebRTC from settings)
     if (reservation.method.contains('Video')) {
-      Get.to(
-        () => VideoCallScreen(
-          counslername: appointment!.counselor.name,
-          channelName: channelName,
-          userId: userId,
-          appointmentId: appointment!.id,
-          counselorId: appointment!.counselor.id,
-          counselorImage: appointment!.counselor.image,
-          isCounsler: false,
-          isTroat: appointment!.isTroat,
-        ),
+      await CallEngineSelector.navigateToVideoCall(
+        counselorName: UserReservationUiHelpers.counselorDisplayName(appointment!),
+        channelName: channelName,
+        userId: userId,
+        appointmentId: appointment!.id,
+        counselorId: appointment!.counselor.id,
+        counselorImage: appointment!.counselor.image,
+        isCounselor: false,
+        isTroat: appointment!.isTroat,
       );
-    } else if (reservation.method.contains('Phone')) {
-      Get.to(
-        () => VoiceCallScreen(
-          isCounselor: false,
-          counslername: appointment!.counselor.name,
-          channelName: channelName,
-          userId: userId,
-          appointmentId: appointment!.id,
-          counselorId: appointment!.counselor.id,
-          counselorImage: appointment!.counselor.image,
-          isTroat: appointment!.isTroat,
-        ),
+    } else if (reservation.method.contains('Phone') ||
+        reservation.method.contains('Voice')) {
+      await CallEngineSelector.navigateToVoiceCall(
+        counselorName: UserReservationUiHelpers.counselorDisplayName(appointment!),
+        channelName: channelName,
+        userId: userId,
+        appointmentId: appointment!.id,
+        counselorId: appointment!.counselor.id,
+        counselorImage: appointment!.counselor.image,
+        isCounselor: false,
+        isTroat: appointment!.isTroat,
       );
     } else if (reservation.method.contains('Chat')) {
       await Get.to(
         () => ChatScreen(
-          counselorName: appointment!.counselor.name,
+          counselorName: UserReservationUiHelpers.counselorDisplayName(appointment!),
           channelName: channelName,
           userId: userId,
           appointmentId: appointment!.id,
@@ -754,17 +700,15 @@ class _ReservationDetailsDialogState extends State<ReservationDetailsDialog> {
       }
     } else {
       // Default to video call
-      Get.to(
-        () => VideoCallScreen(
-          counslername: appointment!.counselor.name,
-          channelName: channelName,
-          userId: userId,
-          appointmentId: appointment!.id,
-          counselorId: appointment!.counselor.id,
-          counselorImage: appointment!.counselor.image,
-          isCounsler: false,
-          isTroat: appointment!.isTroat,
-        ),
+      await CallEngineSelector.navigateToVideoCall(
+        counselorName: UserReservationUiHelpers.counselorDisplayName(appointment!),
+        channelName: channelName,
+        userId: userId,
+        appointmentId: appointment!.id,
+        counselorId: appointment!.counselor.id,
+        counselorImage: appointment!.counselor.image,
+        isCounselor: false,
+        isTroat: appointment!.isTroat,
       );
     }
   }

@@ -96,7 +96,7 @@ class _CustomFeednackState extends State<CustomFeednack> {
     return Card(
       elevation: 2,
       shape: RoundedRectangleBorder(
-        side: BorderSide(width: 1, color: borderColor),
+        side: BorderSide(width: 1, color: context.borderThemeColor()),
         borderRadius: BorderRadius.circular(16.r),
       ),
       child: SizedBox(
@@ -118,7 +118,7 @@ class _CustomFeednackState extends State<CustomFeednack> {
                       fontSize: FontConstants.font_18,
                       height: 1.3,
                       weight: FontWeightConstants.semiBold,
-                      color: Color(0xFF111726),
+                      color: context.themed(Color(0xFF111726), Colors.white),
                     ),
                   ),
                   feedbacks.length > 3
@@ -135,7 +135,7 @@ class _CustomFeednackState extends State<CustomFeednack> {
                 ],
               ),
             ),
-            Divider(thickness: 1, color: borderColor),
+            Divider(thickness: 1, color: context.borderThemeColor()),
             UIHelper.verticalSpaceSm,
 
             // Loading state

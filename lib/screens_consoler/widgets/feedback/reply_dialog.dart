@@ -165,7 +165,7 @@ class _ReplyDialogState extends State<ReplyDialog>
           width: Get.width,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(24.r),
-            color: Colors.white,
+            color: context.surfaceColor,
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -235,9 +235,11 @@ class _ReplyDialogState extends State<ReplyDialog>
                 margin: EdgeInsets.all(16.w),
                 padding: EdgeInsets.all(16.w),
                 decoration: BoxDecoration(
-                  color: Colors.grey[50],
+                  color: context.surfaceAltColor(Colors.grey[50]!),
                   borderRadius: BorderRadius.circular(16.r),
-                  border: Border.all(color: Colors.grey[200]!),
+                  border: Border.all(
+                    color: context.borderThemeColor(Colors.grey[200]),
+                  ),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -273,7 +275,10 @@ class _ReplyDialogState extends State<ReplyDialog>
                                 text: widget.feedback.clientName,
                                 fontSize: FontConstants.font_14,
                                 weight: FontWeightConstants.semiBold,
-                                color: Color(0xFF111726),
+                                color: context.themed(
+                                  Color(0xFF111726),
+                                  Colors.white,
+                                ),
                               ),
                               SizedBox(height: 4.h),
                               Row(
@@ -288,7 +293,9 @@ class _ReplyDialogState extends State<ReplyDialog>
                                     text: widget.feedback.timeAgo,
                                     fontSize: FontConstants.font_11,
                                     weight: FontWeight.w400,
-                                    color: Color(0xFF6B7280),
+                                    color: context.textSecondaryColor(
+                                      Color(0xFF6B7280),
+                                    ),
                                   ),
                                 ],
                               ),
@@ -304,7 +311,7 @@ class _ReplyDialogState extends State<ReplyDialog>
                     Container(
                       padding: EdgeInsets.all(12.w),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: context.surfaceColor,
                         borderRadius: BorderRadius.circular(12.r),
                       ),
                       child: Row(
@@ -320,7 +327,10 @@ class _ReplyDialogState extends State<ReplyDialog>
                             child: CustomText(
                               text: widget.feedback.reviewText,
                               fontSize: FontConstants.font_13,
-                              color: Color(0xFF374151),
+                              color: context.themed(
+                                Color(0xFF374151),
+                                Colors.white,
+                              ),
                               maxlines: 4,
                             ),
                           ),
@@ -341,15 +351,15 @@ class _ReplyDialogState extends State<ReplyDialog>
                       text: "Your Reply".tr,
                       fontSize: FontConstants.font_14,
                       weight: FontWeightConstants.semiBold,
-                      color: Color(0xFF374151),
+                      color: context.themed(Color(0xFF374151), Colors.white),
                     ),
                     SizedBox(height: 8.h),
                     Container(
                       decoration: BoxDecoration(
-                        color: Colors.grey[50],
+                        color: context.surfaceAltColor(Colors.grey[50]!),
                         borderRadius: BorderRadius.circular(16.r),
                         border: Border.all(
-                          color: Colors.grey[200]!,
+                          color: context.borderThemeColor(Colors.grey[200]),
                           width: 1,
                         ),
                       ),
@@ -359,7 +369,7 @@ class _ReplyDialogState extends State<ReplyDialog>
                         maxLength: 500,
                         style: TextStyle(
                           fontSize: 14.sp,
-                          color: Colors.black87,
+                          color: context.themed(Colors.black87, Colors.white),
                         ),
                         decoration: InputDecoration(
                           hintText: "Write a thoughtful reply to your client...".tr,
@@ -392,7 +402,10 @@ class _ReplyDialogState extends State<ReplyDialog>
                     onPressed: _isSubmitting ? null : _submitReply,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: primaryColorConsulor,
-                      disabledBackgroundColor: Colors.grey[300],
+                      disabledBackgroundColor: context.themed(
+                        Colors.grey[300]!,
+                        darkBorderColor,
+                      ),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12.r),
                       ),

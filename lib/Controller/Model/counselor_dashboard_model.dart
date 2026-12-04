@@ -50,6 +50,47 @@ class CounselorDashboardData {
     );
   }
 
+  CounselorDashboardData copyWith({
+    int? todaySession,
+    String? todaySessionTime,
+    int? weeklySession,
+    RevenueData? revenue,
+    num? rating,
+    num? rating_count,
+  }) {
+    return CounselorDashboardData(
+      todaySession: todaySession ?? this.todaySession,
+      todaySessionTime: todaySessionTime ?? this.todaySessionTime,
+      weeklySession: weeklySession ?? this.weeklySession,
+      revenue: revenue ?? this.revenue,
+      rating: rating ?? this.rating,
+      rating_count: rating_count ?? this.rating_count,
+    );
+  }
+
+  /// Parses `"X hrs Y mins"` into total minutes.
+  static int parseSessionTimeToMinutes(String value) {
+    final hoursMatch = RegExp(
+      r'(\d+)\s*hrs?',
+      caseSensitive: false,
+    ).firstMatch(value);
+    final minsMatch = RegExp(
+      r'(\d+)\s*mins?',
+      caseSensitive: false,
+    ).firstMatch(value);
+    final hours = int.tryParse(hoursMatch?.group(1) ?? '') ?? 0;
+    final mins = int.tryParse(minsMatch?.group(1) ?? '') ?? 0;
+    return hours * 60 + mins;
+  }
+
+  /// Formats total minutes as `"X hrs Y mins"`.
+  static String formatSessionTimeFromMinutes(int totalMinutes) {
+    final safe = totalMinutes < 0 ? 0 : totalMinutes;
+    final hours = safe ~/ 60;
+    final mins = safe % 60;
+    return '$hours hrs $mins mins';
+  }
+
   Map<String, dynamic> toJson() {
     return {
       'today_session': todaySession,
@@ -57,6 +98,7 @@ class CounselorDashboardData {
       'weekly_session': weeklySession,
       'revenue': revenue.toJson(),
       'rating': rating,
+      'rating_count': rating_count,
     };
   }
 }
@@ -86,6 +128,24 @@ class RevenueData {
       dailyVsYesterday: _parseToNum(json['daily_vs_yesterday']),
       weeklyVsLastWeek: _parseToNum(json['weekly_vs_last_week']),
       monthlyVsLastMonth: _parseToNum(json['monthly_vs_last_month']),
+    );
+  }
+
+  RevenueData copyWith({
+    num? daily,
+    num? weekly,
+    num? monthly,
+    num? dailyVsYesterday,
+    num? weeklyVsLastWeek,
+    num? monthlyVsLastMonth,
+  }) {
+    return RevenueData(
+      daily: daily ?? this.daily,
+      weekly: weekly ?? this.weekly,
+      monthly: monthly ?? this.monthly,
+      dailyVsYesterday: dailyVsYesterday ?? this.dailyVsYesterday,
+      weeklyVsLastWeek: weeklyVsLastWeek ?? this.weeklyVsLastWeek,
+      monthlyVsLastMonth: monthlyVsLastMonth ?? this.monthlyVsLastMonth,
     );
   }
 

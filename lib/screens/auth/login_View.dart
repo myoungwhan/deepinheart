@@ -1,33 +1,23 @@
-import 'dart:io';
-
 import 'package:deepinheart/screens/auth/register_screen.dart';
 import 'package:deepinheart/screens/auth/widget/custom_socialbuttons.dart';
-import 'package:deepinheart/screens/home/home_screen.dart';
+import 'package:deepinheart/screens/mypage/views/language_settings_dialog.dart';
 import 'package:deepinheart/views/custom_appbar.dart';
 import 'package:deepinheart/views/logo_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
-import 'package:intl_phone_field/countries.dart';
-import 'package:intl_phone_field/phone_number.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:deepinheart/Controller/Viewmodel/loading_provider.dart';
 import 'package:deepinheart/Controller/Viewmodel/userviewmodel.dart';
 import 'package:deepinheart/Controller/Viewmodel/setting_provider.dart';
-import 'package:deepinheart/Controller/firebasehelper.dart';
-import 'package:deepinheart/main.dart';
 import 'package:deepinheart/screens/auth/forgot_password_screen.dart';
 
-import 'package:deepinheart/views/app_icons.dart';
 import 'package:deepinheart/views/colors.dart';
 import 'package:deepinheart/views/custom_button.dart';
 import 'package:deepinheart/views/custom_text.dart';
-import 'package:deepinheart/views/custom_textfieldphone.dart';
 import 'package:deepinheart/views/custom_textfiled.dart';
-import 'package:deepinheart/views/custom_viewpager.dart';
 import 'package:deepinheart/views/font_constants.dart';
-import 'package:deepinheart/views/logo_view.dart';
 import 'package:deepinheart/views/text_styles.dart';
 import 'package:deepinheart/views/ui_helpers.dart';
 
@@ -49,10 +39,9 @@ class _SignInScreenState extends State<SignInScreen>
   Color suffixIconColor = Colors.transparent;
 
   bool isPasswordVisible = false;
-  bool _isChecked = false;
+  bool _isChecked = true;
   bool isRegularUser = true;
   GlobalKey<FormState> formKey = GlobalKey<FormState>();
-  final _phoneFieldKey = GlobalKey<FormFieldState<PhoneNumber>>();
 
   String usermaneError = "";
   String passwordError = "";
@@ -75,31 +64,50 @@ class _SignInScreenState extends State<SignInScreen>
     super.initState();
   }
 
-  // Load saved credentials if "Remember Me" was checked
+  // Load saved credentials if auto-login was enabled
   Future<void> _loadRememberMe() async {
     SharedPreferences prefs = await SharedPreferences.getInstance();
     bool? rememberMe = prefs.getBool('remember_me');
 
-    if (rememberMe == true) {
-      String? savedEmail = prefs.getString('saved_email');
-      String? savedPassword = prefs.getString('saved_password');
-      bool? savedIsRegularUser = prefs.getBool('saved_is_regular_user');
+    if (rememberMe == false) {
+      if (mounted) setState(() => _isChecked = false);
+      return;
+    }
 
-      if (savedEmail != null && savedPassword != null) {
-        setState(() {
-          _isChecked = true;
-          email.text = savedEmail;
-          password.text = savedPassword;
-          if (savedIsRegularUser != null) {
-            isRegularUser = savedIsRegularUser;
-            _tabController?.index = isRegularUser ? 0 : 1;
-          }
-        });
-      }
+    if (rememberMe != true) return;
+
+    String? savedEmail = prefs.getString('saved_email');
+    String? savedPassword = prefs.getString('saved_password');
+    bool? savedIsRegularUser = prefs.getBool('saved_is_regular_user');
+
+    if (savedEmail != null && savedPassword != null && mounted) {
+      setState(() {
+        _isChecked = true;
+        email.text = savedEmail;
+        password.text = savedPassword;
+        if (savedIsRegularUser != null) {
+          isRegularUser = savedIsRegularUser;
+          _tabController?.index = isRegularUser ? 0 : 1;
+        }
+      });
     }
   }
 
-  // Save credentials when "Remember Me" is checked
+  Future<void> _toggleAutoLogin() async {
+    setState(() => _isChecked = !_isChecked);
+
+    SharedPreferences prefs = await SharedPreferences.getInstance();
+    if (_isChecked) {
+      await prefs.setBool('remember_me', true);
+    } else {
+      await prefs.setBool('remember_me', false);
+      await prefs.remove('saved_email');
+      await prefs.remove('saved_password');
+      await prefs.remove('saved_is_regular_user');
+    }
+  }
+
+  // Save credentials when auto-login is checked (after successful login)
   Future<void> _saveRememberMe() async {
     SharedPreferences prefs = await SharedPreferences.getInstance();
 
@@ -109,8 +117,7 @@ class _SignInScreenState extends State<SignInScreen>
       await prefs.setString('saved_password', password.text);
       await prefs.setBool('saved_is_regular_user', isRegularUser);
     } else {
-      // Clear saved credentials if unchecked
-      await prefs.remove('remember_me');
+      await prefs.setBool('remember_me', false);
       await prefs.remove('saved_email');
       await prefs.remove('saved_password');
       await prefs.remove('saved_is_regular_user');
@@ -131,9 +138,6 @@ class _SignInScreenState extends State<SignInScreen>
 
     loadingProvider.showLoading();
 
-    // Save credentials if "Remember Me" is checked
-    await _saveRememberMe();
-
     // Determine role based on tab selection
     String role = isRegularUser ? 'user' : 'counselor';
 
@@ -148,6 +152,12 @@ class _SignInScreenState extends State<SignInScreen>
       email: email.text.trim(),
       password: password.text,
     );
+
+    if (!_isChecked) {
+      await _saveRememberMe();
+    } else if (userViewModel.userModel != null) {
+      await _saveRememberMe();
+    }
 
     loadingProvider.hideLoading();
     // } catch (e) {
@@ -166,7 +176,6 @@ class _SignInScreenState extends State<SignInScreen>
 
   @override
   Widget build(BuildContext context) {
-    final topPadding = MediaQuery.of(context).padding.top;
     return GestureDetector(
       onTap: () {
         UIHelper.hideKeyboard(context);
@@ -175,7 +184,26 @@ class _SignInScreenState extends State<SignInScreen>
         appBar: customAppBar(
           title: "Login".tr,
           leading: Container(width: 0.0),
-          action: [Container(width: 0.0)],
+          action: [
+            IconButton(
+              icon: Icon(
+                Icons.language,
+                color:
+                    Theme.of(context).brightness == Brightness.dark
+                        ? Colors.white
+                        : Colors.black,
+              ),
+              onPressed: () async {
+                await showDialog(
+                  context: context,
+                  builder: (_) => LanguageDialog(),
+                );
+                if (mounted) {
+                  setState(() {});
+                }
+              },
+            ),
+          ],
         ),
         body: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 21),
@@ -198,7 +226,7 @@ class _SignInScreenState extends State<SignInScreen>
                   Container(
                     height: 44.h,
                     decoration: BoxDecoration(
-                      color: Color(0xffEFF0F6),
+                      color: context.surfaceAltColor(Color(0xffEFF0F6)),
                       borderRadius: BorderRadius.circular(25),
                     ),
                     child: TabBar(
@@ -239,7 +267,9 @@ class _SignInScreenState extends State<SignInScreen>
                         fontSize: FontConstants.font_14,
                         weight: FontWeightConstants.medium,
                       ),
-                      unselectedLabelColor: lightGREY,
+                      unselectedLabelColor: context.textSecondaryColor(
+                        lightGREY,
+                      ),
                       unselectedLabelStyle: textStyleRobotoRegular(
                         fontSize: FontConstants.font_14,
                         weight: FontWeightConstants.medium,
@@ -317,7 +347,7 @@ class _SignInScreenState extends State<SignInScreen>
                             ? Icons.visibility
                             : Icons.visibility_off,
                         size: 20,
-                        color: Colors.black,
+                        color: context.textPrimaryColor,
                       ),
                     ),
                   ),
@@ -327,16 +357,13 @@ class _SignInScreenState extends State<SignInScreen>
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.start,
-                        children: [
-                          GestureDetector(
-                            onTap: () {
-                              setState(() {
-                                _isChecked = !_isChecked;
-                              });
-                            },
-                            child: Container(
+                      GestureDetector(
+                        onTap: _toggleAutoLogin,
+                        behavior: HitTestBehavior.opaque,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.start,
+                          children: [
+                            Container(
                               width: 22.0.h,
                               height: 22.0.h,
                               decoration: BoxDecoration(
@@ -349,20 +376,20 @@ class _SignInScreenState extends State<SignInScreen>
                                         child: Icon(
                                           Icons.check,
                                           size: 15.0,
-                                          color: Colors.black,
+                                          color: context.textPrimaryColor,
                                         ),
                                       )
                                       : null,
                             ),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.all(8.0),
-                            child: CustomText(
-                              text: "Automatic login".tr,
-                              isSemibold: true,
+                            Padding(
+                              padding: const EdgeInsets.all(8.0),
+                              child: CustomText(
+                                text: "Automatic login".tr,
+                                isSemibold: true,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                       GestureDetector(
                         onTap: () {
@@ -438,11 +465,7 @@ class _SignInScreenState extends State<SignInScreen>
                   // Only show social login if at least one integration is enabled
                   Consumer<SettingProvider>(
                     builder: (context, settingProvider, child) {
-                      final hasAnySocialLogin =
-                          settingProvider.isKakaoIntegrationEnabled ||
-                          settingProvider.isAppleIntegrationEnabled;
-
-                      if (!hasAnySocialLogin) {
+                      if (!settingProvider.hasAnySocialLogin) {
                         return SizedBox.shrink();
                       }
 
@@ -470,12 +493,25 @@ Row orDivider(text) {
   return Row(
     mainAxisAlignment: MainAxisAlignment.center,
     children: [
-      Expanded(child: Divider(thickness: 1, color: Colors.black)),
+      Expanded(
+        child: Divider(
+          thickness: 1,
+          color: appIsDark ? darkBorderColor : Colors.black,
+        ),
+      ),
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8.0),
-        child: CustomText(text: text, color: Color(0xff6B7280)),
+        child: CustomText(
+          text: text,
+          color: appIsDark ? darkTextSecondaryColor : Color(0xff6B7280),
+        ),
       ),
-      Expanded(child: Divider(thickness: 1, color: Colors.black)),
+      Expanded(
+        child: Divider(
+          thickness: 1,
+          color: appIsDark ? darkBorderColor : Colors.black,
+        ),
+      ),
     ],
   );
 }

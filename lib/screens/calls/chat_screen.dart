@@ -1,12 +1,17 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:deepinheart/Controller/Model/settings_model.dart';
 import 'package:deepinheart/Controller/Viewmodel/setting_provider.dart';
 import 'package:deepinheart/Controller/Viewmodel/userviewmodel.dart';
 import 'package:deepinheart/config/api_endpoints.dart';
 import 'package:deepinheart/screens_consoler/chat/providers/chat_provider.dart';
+import 'package:deepinheart/services/call_state_manager.dart';
+import 'package:deepinheart/services/kst_date_time_service.dart';
+import 'package:deepinheart/services/session_duration_sync.dart';
+import 'package:deepinheart/services/consult_now_coin_ui.dart';
+import 'package:deepinheart/utils/coin_balance_helper.dart';
+import 'package:deepinheart/views/app_icons.dart';
 import 'package:deepinheart/views/colors.dart';
 import 'package:deepinheart/views/custom_text.dart';
 import 'package:deepinheart/views/font_constants.dart';
@@ -17,11 +22,15 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import 'package:deepinheart/screens/calls/models/chat_message.dart';
+import 'package:deepinheart/screens/calls/widgets/chat_ended_footer.dart';
+import 'package:deepinheart/screens/calls/widgets/chat_messages_list.dart';
 import 'package:deepinheart/screens/calls/widgets/call_rating_dialog.dart';
 import 'package:deepinheart/screens/calls/widgets/coin_balance_widget.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+
+enum ChatMode { consultation, inbox }
 
 class ChatScreen extends StatefulWidget {
   final String counselorName;
@@ -29,10 +38,11 @@ class ChatScreen extends StatefulWidget {
   final int userId;
   final double counselorRate;
   final int? appointmentId;
+  final int? conversationId;
   final int? counselorId;
   final bool isCounselor;
-  final bool isViewOnly; // View chat history only, no coin deduction
   final bool isTroat;
+  final ChatMode mode;
 
   const ChatScreen({
     Key? key,
@@ -41,10 +51,11 @@ class ChatScreen extends StatefulWidget {
     required this.userId,
     this.counselorRate = 50.0,
     this.appointmentId,
+    this.conversationId,
     this.counselorId,
     required this.isCounselor,
-    this.isViewOnly = false, // Default to active chat
     required this.isTroat,
+    this.mode = ChatMode.consultation,
   }) : super(key: key);
 
   @override
@@ -91,16 +102,28 @@ class _ChatScreenState extends State<ChatScreen> {
   // Session ended tracking (for counselor side)
   Timer? _sessionEndedPollingTimer;
   bool _sessionEndedByUser = false;
+  Timer? _counselorEndedPollingTimer;
+  bool _sessionEndedHandled = false;
+  bool _allowPopAfterHangup = false;
+  bool _endTimeSent = false;
   DateTime? _sessionStartTime; // Track when current session started
+  DateTime? _sessionStartDateTime; // Local anchor from API start_time
+  String? _appointmentStartTime; // Cached HH:mm:ss from appointment
+  DateTime? _coinBillingStartedAt;
 
   // Appointment type tracking
   // "consult_now" = real-time coin deduction
   // "appointment" = coins already deducted at booking
   String _appointmentType = "";
 
+  bool get _isInbox => widget.mode == ChatMode.inbox;
+
   @override
   void initState() {
     super.initState();
+    if (!_isInbox) {
+      CallStateManager.enterCallUi(widget.appointmentId);
+    }
     coinsPerMinute = widget.counselorRate;
     coinsPerSecond = coinsPerMinute / 60.0;
     _isCounselor = widget.isCounselor;
@@ -116,6 +139,9 @@ class _ChatScreenState extends State<ChatScreen> {
 
   @override
   void dispose() {
+    if (!_isInbox) {
+      CallStateManager.leaveCallUi();
+    }
     _messageController.dispose();
     _scrollController.dispose();
     _chatTimer?.cancel();
@@ -124,26 +150,31 @@ class _ChatScreenState extends State<ChatScreen> {
     _messageFetchTimer?.cancel();
     _appointmentStatusTimer?.cancel();
     _sessionEndedPollingTimer?.cancel();
+    _counselorEndedPollingTimer?.cancel();
     super.dispose();
   }
 
   Future<void> _initializeChat() async {
     try {
-      // VIEW ONLY MODE - Just fetch chat history, no timers or coin deduction
-      if (widget.isViewOnly) {
-        debugPrint('📖 VIEW ONLY MODE - Loading chat history');
+      if (_isInbox) {
         setState(() {
           _isInitialized = true;
           _counselorHasJoined = true;
-          _counselorStatus = "Chat History".tr;
+          _chatStarted = true;
+          _counselorStatus = 'Messages'.tr;
         });
 
-        // Fetch messages only
         await _fetchMessages();
 
-        setState(() {
-          _isLoading = false;
+        _messageFetchTimer = Timer.periodic(const Duration(seconds: 2), (timer) {
+          _fetchMessages();
         });
+
+        if (mounted) {
+          setState(() {
+            _isLoading = false;
+          });
+        }
         return;
       }
 
@@ -183,10 +214,16 @@ class _ChatScreenState extends State<ChatScreen> {
           _counselorStatus = "Online".tr;
         });
 
-        // Fetch appointment details to get the type
+        // Fetch appointment details to get the type and start_time
         await _fetchAppointmentType();
 
-        // Start chat session (this will call _sendStartTimeApi if consult_now)
+        final synced = await _syncChatDurationFromBackend();
+        if (!synced) {
+          await _sendStartTimeApi();
+          await _syncChatDurationFromBackend();
+        }
+
+        // Start chat session (timers, coins; start_time already handled above)
         _startChatSession();
 
         // COUNSELOR: Start polling to detect when user ends the session
@@ -219,7 +256,8 @@ class _ChatScreenState extends State<ChatScreen> {
       return;
     }
     _chatStarted = true;
-    _sessionStartTime = DateTime.now(); // Record session start time
+    _sessionStartTime = _sessionStartDateTime?.toUtc() ??
+        KstDateTimeService.nowUtc(); // Record session start time
 
     debugPrint('═══════════════════════════════════════');
     debugPrint('💬💬💬 STARTING CHAT SESSION 💬💬💬');
@@ -237,30 +275,16 @@ class _ChatScreenState extends State<ChatScreen> {
     debugPrint('✅ Chat timer started');
 
     if (_isCounselor) {
-      // COUNSELOR: Send start_time API only for consult_now type
-      if (_appointmentType == 'consult_now') {
-        debugPrint(
-          '👨‍⚕️ COUNSELOR: consult_now type - sending start_time API',
-        );
-        _sendStartTimeApi();
-      } else {
-        debugPrint(
-          '👨‍⚕️ COUNSELOR: appointment type - no start_time API needed',
-        );
-      }
+      debugPrint('👨‍⚕️ COUNSELOR: chat session active (start_time synced)');
     } else {
-      // USER: Only start coin deduction for consult_now type
-      // For appointment type, coins are already deducted at booking
-      if (_appointmentType == 'consult_now') {
-        debugPrint(
-          '💰 USER: consult_now type - starting real-time coin deduction',
-        );
+      if (CoinBalanceHelper.shouldBillSessionLive(_appointmentType)) {
+        debugPrint('💰 USER: starting real-time coin deduction');
         _startCoinDeduction();
         _startCoinUpdateApiTimer();
         debugPrint('✅ Coin deduction and update API timers started');
       } else {
         debugPrint(
-          '📅 USER: appointment type - coins already paid at booking, no real-time deduction',
+          '📅 USER: skipping live coin deduction for type=$_appointmentType',
         );
       }
     }
@@ -268,6 +292,10 @@ class _ChatScreenState extends State<ChatScreen> {
     debugPrint('═══════════════════════════════════════');
     debugPrint('✅✅✅ CHAT SESSION FULLY STARTED ✅✅✅');
     debugPrint('═══════════════════════════════════════');
+
+    if (!_isCounselor) {
+      _startCounselorEndedPolling();
+    }
   }
 
   // ==================== FETCH APPOINTMENT TYPE (FOR COUNSELOR) ====================
@@ -297,6 +325,12 @@ class _ChatScreenState extends State<ChatScreen> {
         if (data['success'] == true && data['data'] != null) {
           final appointmentData = data['data'];
           _appointmentType = appointmentData['type']?.toString() ?? '';
+          final rawStartTime = appointmentData['start_time']?.toString();
+          if (rawStartTime != null &&
+              rawStartTime.isNotEmpty &&
+              rawStartTime != 'null') {
+            _appointmentStartTime = rawStartTime;
+          }
           debugPrint(
             '📋 Counselor: Fetched appointment type: $_appointmentType',
           );
@@ -307,10 +341,84 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
+  /// Sync chat duration from backend `start_time` so user and counselor match.
+  Future<bool> _syncChatDurationFromBackend() async {
+    if (widget.appointmentId == null) return false;
+
+    try {
+      final userViewModel = Provider.of<UserViewModel>(context, listen: false);
+      final token = userViewModel.userModel?.data.token;
+      if (token == null || token.isEmpty) return false;
+
+      final result = await SessionDurationSync.fetchFromAppointment(
+        widget.appointmentId!,
+        token,
+      );
+      if (result == null) return false;
+
+      if (result.appointmentType.isNotEmpty) {
+        _appointmentType = result.appointmentType;
+      }
+
+      if (!result.hasStartTime ||
+          result.elapsed == null ||
+          result.startDateTime == null) {
+        return false;
+      }
+
+      _appointmentStartTime = result.startTime;
+      _sessionStartDateTime = result.startDateTime;
+      _sessionStartTime = result.startDateTime!.toUtc();
+
+      if (mounted) {
+        setState(() {
+          _chatDuration = result.elapsed!;
+        });
+      }
+
+      debugPrint('✅ Chat duration synced: ${_formatDuration(result.elapsed!)}');
+      debugPrint('   Start time from API: ${result.startTime}');
+      return true;
+    } catch (e) {
+      debugPrint('❌ Error syncing chat duration: $e');
+      return false;
+    }
+  }
+
   // ==================== MARK MESSAGES AS READ ====================
 
   /// Mark all messages in this chat as read
   Future<void> _markAsReadApi() async {
+    if (_isInbox) {
+      if (widget.conversationId == null) return;
+
+      try {
+        final userViewModel =
+            Provider.of<UserViewModel>(context, listen: false);
+        final token = userViewModel.userModel?.data.token;
+        if (token == null || token.isEmpty) return;
+
+        final response = await http.post(
+          Uri.parse(ApiEndPoints.markInboxAsRead(widget.conversationId!)),
+          headers: {
+            'Authorization': 'Bearer $token',
+            'Content-Type': 'application/json',
+          },
+        );
+
+        if (response.statusCode == 200 || response.statusCode == 201) {
+          try {
+            final chatProvider =
+                Provider.of<ChatProvider>(context, listen: false);
+            await chatProvider.refreshConversations(context);
+          } catch (_) {}
+        }
+      } catch (e) {
+        debugPrint('❌ Error marking inbox as read: $e');
+      }
+      return;
+    }
+
     if (widget.appointmentId == null) {
       debugPrint('⚠️ Cannot mark as read: appointmentId is null');
       return;
@@ -455,13 +563,110 @@ class _ChatScreenState extends State<ChatScreen> {
     _sessionEndedPollingTimer = null;
   }
 
+  /// Start polling to detect when counselor ends the session (USER side)
+  void _startCounselorEndedPolling() {
+    if (_isCounselor || widget.appointmentId == null) {
+      return;
+    }
+
+    debugPrint('🔄 USER: Starting counselor-ended polling (every 2 seconds)');
+
+    _checkIfCounselorEndedSession();
+
+    _counselorEndedPollingTimer?.cancel();
+    _counselorEndedPollingTimer = Timer.periodic(Duration(seconds: 2), (timer) {
+      if (mounted) {
+        _checkIfCounselorEndedSession();
+      }
+    });
+  }
+
+  void _stopCounselorEndedPolling() {
+    _counselorEndedPollingTimer?.cancel();
+    _counselorEndedPollingTimer = null;
+  }
+
+  /// Check if counselor has ended the chat session (USER side)
+  Future<void> _checkIfCounselorEndedSession() async {
+    if (widget.appointmentId == null ||
+        _isCounselor ||
+        _sessionEndedHandled ||
+        !_counselorHasJoined ||
+        !_chatStarted) {
+      return;
+    }
+
+    try {
+      final userViewModel = Provider.of<UserViewModel>(context, listen: false);
+      final token = userViewModel.userModel?.data.token;
+
+      if (token == null || token.isEmpty) return;
+
+      final response = await http.get(
+        Uri.parse(
+          '${ApiEndPoints.BASE_URL}appointment/${widget.appointmentId}',
+        ),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+      );
+
+      if (response.statusCode != 200) return;
+
+      final data = jsonDecode(response.body);
+      if (data['success'] != true || data['data'] == null) return;
+
+      dynamic appointmentData;
+      if (data['data'] is List) {
+        final appointments = data['data'] as List;
+        appointmentData = appointments.firstWhere(
+          (apt) => apt['id'] == widget.appointmentId,
+          orElse: () => null,
+        );
+        if (appointmentData == null) return;
+      } else {
+        appointmentData = data['data'];
+      }
+
+      final status = appointmentData['status']?.toString().toLowerCase();
+      final endTime = appointmentData['end_time'];
+      final appointmentType =
+          appointmentData['type']?.toString() ?? _appointmentType;
+
+      final bool statusEnded =
+          status == 'completed' ||
+          status == 'ended' ||
+          status == 'finished' ||
+          status == 'done' ||
+          status == 'complete';
+
+      final bool hasEndTime =
+          endTime != null &&
+          endTime.toString().isNotEmpty &&
+          endTime.toString() != 'null';
+
+      final bool counselorEnded =
+          (CoinBalanceHelper.shouldBillSessionLive(appointmentType) &&
+              hasEndTime) ||
+          statusEnded;
+
+      if (counselorEnded) {
+        debugPrint('✅ USER: Counselor has ended the chat session');
+        _stopCounselorEndedPolling();
+        await _handleSessionEnded();
+      }
+    } catch (e) {
+      debugPrint('❌ Error checking if counselor ended session: $e');
+    }
+  }
+
   /// Check if the user has ended the session (for COUNSELOR side)
   Future<void> _checkIfUserEndedSession() async {
-    // Skip in view-only mode (viewing chat history)
+    // Skip when viewing is not applicable for live session checks
     if (widget.appointmentId == null ||
         !_isCounselor ||
-        _sessionEndedByUser ||
-        widget.isViewOnly) {
+        _sessionEndedByUser) {
       return;
     }
 
@@ -587,6 +792,16 @@ class _ChatScreenState extends State<ChatScreen> {
 
           // Save appointment type for use in other methods
           _appointmentType = appointmentType;
+          final rawStartTime = appointmentData['start_time']?.toString();
+          if (rawStartTime != null &&
+              rawStartTime.isNotEmpty &&
+              rawStartTime != 'null') {
+            _appointmentStartTime = rawStartTime;
+          }
+
+          if (_chatStarted) {
+            await _syncChatDurationFromBackend();
+          }
 
           debugPrint('📋 Appointment Status Check:');
           debugPrint('   ID: ${appointmentData['id']}');
@@ -635,6 +850,8 @@ class _ChatScreenState extends State<ChatScreen> {
             // Stop polling since counselor has joined
             _stopAppointmentStatusPolling();
 
+            await _syncChatDurationFromBackend();
+
             // Start chat session IMMEDIATELY (coin deduction, timers)
             _startChatSession();
 
@@ -661,6 +878,49 @@ class _ChatScreenState extends State<ChatScreen> {
   // ==================== API CALLS ====================
 
   Future<void> _fetchMessages() async {
+    if (_isInbox) {
+      if (widget.conversationId == null) return;
+
+      try {
+        final userViewModel =
+            Provider.of<UserViewModel>(context, listen: false);
+        final token = userViewModel.userModel?.data.token;
+        if (token == null || token.isEmpty) return;
+
+        final response = await http.get(
+          Uri.parse(
+            ApiEndPoints.conversationMessages(widget.conversationId!),
+          ),
+          headers: {
+            'Authorization': 'Bearer $token',
+            'Content-Type': 'application/json',
+          },
+        );
+
+        if (response.statusCode == 200) {
+          final data = jsonDecode(response.body);
+          if (data['success'] == true && data['data'] != null) {
+            final List<dynamic> messagesData = data['data'] as List<dynamic>;
+            final currentUserId = userViewModel.userModel?.data.id;
+
+            if (mounted) {
+              setState(() {
+                _messages = ChatMessageParser.fromApiData(
+                  messagesData,
+                  isCounselor: _isCounselor,
+                  currentUserId: currentUserId,
+                );
+              });
+              _scrollToBottom();
+            }
+          }
+        }
+      } catch (e) {
+        debugPrint('❌ Error fetching inbox messages: $e');
+      }
+      return;
+    }
+
     if (widget.appointmentId == null) return;
 
     try {
@@ -684,19 +944,20 @@ class _ChatScreenState extends State<ChatScreen> {
           final currentUserId = userViewModel.userModel?.data.id;
 
           // COUNSELOR: Check if user has sent session ended message
-          // Skip this check in view-only mode (viewing chat history)
           // IMPORTANT: Only check messages sent AFTER current session started
           if (_isCounselor &&
               !_sessionEndedByUser &&
-              !widget.isViewOnly &&
               _chatStarted &&
               _sessionStartTime != null) {
             for (var msg in messagesData) {
               final messageText = msg['message']?.toString() ?? '';
               final senderId = msg['sender_id'];
-              final messageTimestamp = DateTime.tryParse(
-                msg['created_at'] ?? '',
-              );
+              final messageTimestampRaw = msg['created_at']?.toString() ?? '';
+              final messageTimestamp = messageTimestampRaw.isNotEmpty
+                  ? KstDateTimeService.kstToUtcInstant(
+                      KstDateTimeService.parseApiDateTime(messageTimestampRaw),
+                    )
+                  : null;
 
               // Check if this is a session ended message from the user (not counselor)
               // AND it was sent AFTER the current session started
@@ -726,34 +987,11 @@ class _ChatScreenState extends State<ChatScreen> {
           }
 
           setState(() {
-            _messages =
-                messagesData
-                    .where((msg) {
-                      // Filter out system messages
-                      final messageText = msg['message']?.toString() ?? '';
-                      return messageText != '[SESSION_ENDED_BY_USER]';
-                    })
-                    .map((msg) {
-                      final senderId = msg['sender_id'];
-                      final messageIsFromCounselor =
-                          _isCounselor
-                              ? senderId == currentUserId
-                              : senderId != currentUserId;
-
-                      return ChatMessage(
-                        id: msg['id'],
-                        text: msg['message'] ?? '',
-                        isFromCounselor: messageIsFromCounselor,
-                        timestamp:
-                            DateTime.tryParse(msg['created_at'] ?? '') ??
-                            DateTime.now(),
-                        senderName: msg['sender']?['name'] ?? '',
-                        senderImage: msg['sender']?['image'] ?? '',
-                        isRead: msg['read_at'] != null,
-                        fileUrl: msg['file'],
-                      );
-                    })
-                    .toList();
+            _messages = ChatMessageParser.fromApiData(
+              messagesData,
+              isCounselor: _isCounselor,
+              currentUserId: currentUserId,
+            );
           });
 
           _scrollToBottom();
@@ -765,6 +1003,42 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Future<void> _sendMessageApi(String message, {File? attachment}) async {
+    if (_isInbox) {
+      if (widget.conversationId == null) return;
+
+      try {
+        final userViewModel =
+            Provider.of<UserViewModel>(context, listen: false);
+        final token = userViewModel.userModel?.data.token;
+        if (token == null || token.isEmpty) return;
+
+        final request = http.MultipartRequest(
+          'POST',
+          Uri.parse(ApiEndPoints.sendInboxMessage(widget.conversationId!)),
+        );
+
+        request.headers['Authorization'] = 'Bearer $token';
+        request.fields['message'] = message;
+
+        if (attachment != null) {
+          request.files.add(
+            await http.MultipartFile.fromPath('attachment', attachment.path),
+          );
+        }
+
+        final response = await request.send();
+        if (response.statusCode == 200 || response.statusCode == 201) {
+          await _fetchMessages();
+        } else {
+          final responseBody = await response.stream.bytesToString();
+          _showSendMessageError(responseBody);
+        }
+      } catch (e) {
+        debugPrint('❌ Error sending inbox message: $e');
+      }
+      return;
+    }
+
     if (widget.appointmentId == null) return;
 
     try {
@@ -794,57 +1068,54 @@ class _ChatScreenState extends State<ChatScreen> {
         await _fetchMessages();
       } else {
         final responseBody = await response.stream.bytesToString();
-        debugPrint(
-          '❌ Send message failed: ${response.statusCode} - $responseBody',
-        );
-
-        // Handle specific error messages
-        try {
-          final errorData = jsonDecode(responseBody);
-          final errorMessage =
-              errorData['message'] ?? 'Failed to send message'.tr;
-
-          // Show user-friendly error
-          if (mounted) {
-            Get.snackbar(
-              'Error'.tr,
-              errorMessage,
-              backgroundColor: Colors.red,
-              colorText: Colors.white,
-              snackPosition: SnackPosition.TOP,
-              duration: Duration(seconds: 4),
-            );
-          }
-        } catch (_) {
-          // If parsing fails, show generic error
-          if (mounted) {
-            Get.snackbar(
-              'Error'.tr,
-              'Failed to send message'.tr,
-              backgroundColor: Colors.red,
-              colorText: Colors.white,
-              snackPosition: SnackPosition.TOP,
-            );
-          }
-        }
+        _showSendMessageError(responseBody);
       }
     } catch (e) {
       debugPrint('❌ Error sending message: $e');
     }
   }
 
+  void _showSendMessageError(String responseBody) {
+    debugPrint('❌ Send message failed: $responseBody');
+
+    try {
+      final errorData = jsonDecode(responseBody);
+      final errorMessage = errorData['message'] ?? 'Failed to send message'.tr;
+
+      if (mounted) {
+        Get.snackbar(
+          'Error'.tr,
+          errorMessage,
+          backgroundColor: Colors.red,
+          colorText: Colors.white,
+          snackPosition: SnackPosition.TOP,
+          duration: const Duration(seconds: 4),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        Get.snackbar(
+          'Error'.tr,
+          'Failed to send message'.tr,
+          backgroundColor: Colors.red,
+          colorText: Colors.white,
+          snackPosition: SnackPosition.TOP,
+        );
+      }
+    }
+  }
+
   Future<void> _sendStartTimeApi() async {
-    // Only counselor can call this API and only for consult_now type
     if (!_isCounselor) {
       debugPrint('⏱️ Not a counselor - skipping start_time API');
       return;
     }
-    if (_appointmentType != 'consult_now') {
-      debugPrint('⏱️ Not consult_now type - skipping start_time API');
-      return;
-    }
     if (widget.appointmentId == null) {
       debugPrint('⏱️ No appointment ID - skipping start_time API');
+      return;
+    }
+    if (_appointmentStartTime != null && _appointmentStartTime!.isNotEmpty) {
+      debugPrint('⏱️ start_time already set - skipping start_time API');
       return;
     }
 
@@ -895,6 +1166,11 @@ class _ChatScreenState extends State<ChatScreen> {
 
       if (response.statusCode == 200) {
         debugPrint('✅ Start time API success: $responseBody');
+        _appointmentStartTime = startTime;
+        _sessionStartDateTime = SessionDurationSync.startDateTimeFromStartTime(
+          startTime,
+        );
+        _sessionStartTime = _sessionStartDateTime?.toUtc();
       } else {
         debugPrint(
           '❌ Start time API failed: ${response.statusCode} - $responseBody',
@@ -906,15 +1182,21 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Future<void> _sendEndTimeApi() async {
-    // Only counselor can call this API and only for consult_now type
-    if (_appointmentType != 'consult_now') {
-      debugPrint('⏱️ Not consult_now type - skipping end_time API');
+    if (_endTimeSent) {
+      debugPrint('⏱️ end_time already sent - skipping');
+      return;
+    }
+    if (!CoinBalanceHelper.shouldBillSessionLive(_appointmentType)) {
+      debugPrint('⏱️ Not a billable session type - skipping end_time API');
       return;
     }
     if (widget.appointmentId == null) {
       debugPrint('⏱️ No appointment ID - skipping end_time API');
       return;
     }
+
+    _endTimeSent = true;
+
     try {
       final userViewModel = Provider.of<UserViewModel>(context, listen: false);
       final token = userViewModel.userModel?.data.token;
@@ -960,6 +1242,7 @@ class _ChatScreenState extends State<ChatScreen> {
       request.headers['Authorization'] = 'Bearer $token';
       request.fields['appointment_id'] = widget.appointmentId.toString();
       request.fields['end_time'] = endTime;
+      request.fields['duration_seconds'] = _chatDuration.inSeconds.toString();
       // Send coins deducted based on chat duration (endTime - startTime) * counselorRate
       request.fields['coins'] = coinsBasedOnDuration;
 
@@ -985,6 +1268,7 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
+  // ignore: unused_element
   Future<void> _callCoinUpdateApi() async {
     if (widget.appointmentId == null) {
       return;
@@ -1057,7 +1341,16 @@ class _ChatScreenState extends State<ChatScreen> {
     _chatTimer = Timer.periodic(Duration(seconds: 1), (timer) {
       if (mounted) {
         setState(() {
-          _chatDuration = Duration(seconds: _chatDuration.inSeconds + 1);
+          if (_sessionStartDateTime != null) {
+            var elapsedSeconds =
+                DateTime.now().difference(_sessionStartDateTime!).inSeconds;
+            if (elapsedSeconds < 0) {
+              elapsedSeconds += 24 * 60 * 60;
+            }
+            _chatDuration = Duration(seconds: elapsedSeconds);
+          } else {
+            _chatDuration = Duration(seconds: _chatDuration.inSeconds + 1);
+          }
         });
       }
     });
@@ -1081,31 +1374,13 @@ class _ChatScreenState extends State<ChatScreen> {
     // Only start coin deduction if not already running
     if (_coinDeductionTimer != null && _coinDeductionTimer!.isActive) return;
 
-    debugPrint('💰 Starting coin deduction');
-    debugPrint(
-      '💰 Per Second Rate: ${coinsPerSecond.toStringAsFixed(3)} coins/second',
-    );
+    debugPrint('💰 Starting minute-bucket coin deduction');
+    _coinBillingStartedAt = DateTime.now();
+    _applyMinuteBucketCoins();
 
     _coinDeductionTimer = Timer.periodic(Duration(seconds: 1), (timer) {
       if (mounted && _isInitialized) {
-        setState(() {
-          // Deduct coins per second using counselor's rate
-          _coinsLeft -= coinsPerSecond;
-
-          // Ensure coins don't go below 0
-          if (_coinsLeft < 0) _coinsLeft = 0;
-
-          // Recalculate estimated time
-          if (_coinsLeft > 0) {
-            _estimatedMinutesLeft = (_coinsLeft / coinsPerMinute).floor();
-          } else {
-            _estimatedMinutesLeft = 0;
-          }
-
-          debugPrint(
-            '💰 Coins: ${_coinsLeft.toStringAsFixed(2)} | ⏱️ Time left: $_estimatedMinutesLeft min',
-          );
-        });
+        _applyMinuteBucketCoins();
 
         // Check for low coins warning
         if (_coinsLeft <= LOW_COINS_THRESHOLD && !_lowCoinsWarningShown) {
@@ -1123,12 +1398,32 @@ class _ChatScreenState extends State<ChatScreen> {
         }
 
         // Check if out of coins - immediately end chat
-        if (_coinsLeft <= 0) {
+        if (_coinsLeft <= 0 || _coinsLeft < coinsPerMinute) {
           debugPrint('❌ Coins depleted - ending chat immediately');
           timer.cancel();
           _handleOutOfCoins();
         }
       }
+    });
+  }
+
+  void _applyMinuteBucketCoins() {
+    final startedAt = _coinBillingStartedAt ?? DateTime.now();
+    final elapsedSeconds = DateTime.now().difference(startedAt).inSeconds;
+    if (!mounted) return;
+    setState(() {
+      _coinsLeft = ConsultNowCoinUi.coinsLeft(
+        initialCoins: _initialCoins,
+        coinsPerMinute: coinsPerMinute,
+        elapsedSeconds: elapsedSeconds,
+      );
+      _estimatedMinutesLeft = ConsultNowCoinUi.estimatedMinutesLeft(
+        _coinsLeft,
+        coinsPerMinute,
+      );
+      debugPrint(
+        '💰 Coins: ${_coinsLeft.toStringAsFixed(0)} | charged ${ConsultNowCoinUi.minutesCharged(elapsedSeconds)} min | ⏱️ Time left: $_estimatedMinutesLeft min',
+      );
     });
   }
 
@@ -1215,7 +1510,7 @@ class _ChatScreenState extends State<ChatScreen> {
           (context) => Container(
             padding: EdgeInsets.all(20.w),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: context.surfaceColor,
               borderRadius: BorderRadius.only(
                 topLeft: Radius.circular(20.r),
                 topRight: Radius.circular(20.r),
@@ -1229,7 +1524,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   width: 40.w,
                   height: 4.h,
                   decoration: BoxDecoration(
-                    color: Colors.grey[300],
+                    color: context.themed(Colors.grey[300]!, Colors.grey[600]!),
                     borderRadius: BorderRadius.circular(2.r),
                   ),
                 ),
@@ -1240,7 +1535,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   text: "Attachments",
                   fontSize: FontConstants.font_18,
                   weight: FontWeightConstants.semiBold,
-                  color: Colors.black87,
+                  color: context.themed(Colors.black87, Colors.white),
                 ),
                 SizedBox(height: 24.h),
 
@@ -1280,14 +1575,14 @@ class _ChatScreenState extends State<ChatScreen> {
                 SizedBox(height: 20.h),
 
                 // Cancel button
-                Divider(color: Colors.grey[200]),
+                Divider(color: context.borderThemeColor(Colors.grey[200]!)),
                 TextButton(
                   onPressed: () => Get.back(),
                   child: CustomText(
                     text: "Cancel",
                     fontSize: FontConstants.font_16,
                     weight: FontWeightConstants.medium,
-                    color: Colors.black54,
+                    color: context.textSecondaryColor(Colors.black54),
                   ),
                 ),
                 SizedBox(height: 10.h),
@@ -1318,7 +1613,7 @@ class _ChatScreenState extends State<ChatScreen> {
             text: label,
             fontSize: FontConstants.font_13,
             weight: FontWeightConstants.regular,
-            color: Colors.black87,
+            color: context.themed(Colors.black87, Colors.white),
           ),
         ],
       ),
@@ -1395,6 +1690,7 @@ class _ChatScreenState extends State<ChatScreen> {
     _stopCoinUpdateApiTimer();
     _stopAppointmentStatusPolling();
     _stopSessionEndedPolling();
+    _stopCounselorEndedPolling();
     _messageFetchTimer?.cancel();
 
     // Call complete-appointment API only for users (not counselors)
@@ -1403,36 +1699,59 @@ class _ChatScreenState extends State<ChatScreen> {
       await _sendSessionEndedMessage();
       await _completeAppointmentApi();
 
-      // Show rating dialog for users (only for consult_now type)
-      if (_appointmentType == 'consult_now' &&
+      // Show rating dialog for users after billable sessions
+      if (CoinBalanceHelper.shouldBillSessionLive(_appointmentType) &&
           widget.appointmentId != null &&
           widget.counselorId != null) {
         debugPrint('✅ Chat session ended - showing rating dialog');
 
-        // Show rating dialog
-        await showDialog(
-          context: context,
-          barrierDismissible: false,
-          builder:
-              (dialogContext) => CallRatingDialog(
-                appointmentId: widget.appointmentId!,
-                counselorId: widget.counselorId!,
-                counselorName: widget.counselorName,
-                callDuration: _chatDuration,
-              ),
-        );
+        final appointmentId = widget.appointmentId!;
+        final counselorId = widget.counselorId!;
+        final counselorName = widget.counselorName;
+        final chatDuration = _chatDuration;
 
-        // Navigate back to previous screen after rating dialog closes
-        debugPrint('✅ Chat session ended successfully');
+        _allowPopAfterHangup = true;
         if (mounted) {
           Navigator.of(context).pop();
         }
+        await Future.delayed(const Duration(milliseconds: 300));
+        await Get.dialog(
+          CallRatingDialog(
+            appointmentId: appointmentId,
+            counselorId: counselorId,
+            counselorName: counselorName,
+            callDuration: chatDuration,
+          ),
+          barrierDismissible: false,
+        );
         return;
       }
+    } else {
+      final userVm = Provider.of<UserViewModel>(context, listen: false);
+      final coinPrice =
+          context.read<SettingProvider>().coinPricePerUnit;
+      final durationMinutes = _chatDuration.inSeconds / 60.0;
+      final coinsUsed = durationMinutes * coinsPerMinute;
+      // Instant dashboard cards; API refresh reconciles in background.
+      userVm.applyOptimisticSessionEnd(
+        duration: _chatDuration,
+        coinsUsed: coinsUsed,
+        coinPricePerUnit: coinPrice,
+        sessionConnected: _chatDuration.inSeconds >= 20,
+      );
+      debugPrint('✅ Chat session ended successfully');
+      _allowPopAfterHangup = true;
+      Get.back();
+      // Refresh Reservation list once dashboard is visible again (+ delayed retries).
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        userVm.refreshCounselorHomeAfterConsultation();
+      });
+      return;
     }
 
     debugPrint('✅ Chat session ended successfully');
 
+    _allowPopAfterHangup = true;
     Get.back();
   }
 
@@ -1596,13 +1915,13 @@ class _ChatScreenState extends State<ChatScreen> {
               text: "End Chat?".tr,
               fontSize: FontConstants.font_18,
               weight: FontWeightConstants.bold,
-              color: Get.isDarkMode ? Colors.white : Colors.black87,
+              color: context.themed(Colors.black87, Colors.white),
             ),
             content: CustomText(
               text: "Are you sure you want to end this chat session?".tr,
               fontSize: FontConstants.font_14,
               weight: FontWeightConstants.regular,
-              color: Get.isDarkMode ? Colors.white : Colors.black54,
+              color: context.themed(Colors.black54, Colors.white),
             ),
             actions: [
               TextButton(
@@ -1611,7 +1930,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   text: "Cancel".tr,
                   fontSize: FontConstants.font_14,
                   weight: FontWeightConstants.medium,
-                  color: Colors.grey[600]!,
+                  color: context.textSecondaryColor(Colors.grey[600]!),
                 ),
               ),
               TextButton(
@@ -1651,7 +1970,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     text: "Insufficient Coins".tr,
                     fontSize: FontConstants.font_18,
                     weight: FontWeightConstants.bold,
-                    color: Colors.black87,
+                    color: context.themed(Colors.black87, Colors.white),
                   ),
                 ),
               ],
@@ -1662,7 +1981,7 @@ class _ChatScreenState extends State<ChatScreen> {
                       .tr,
               fontSize: FontConstants.font_14,
               weight: FontWeightConstants.regular,
-              color: Colors.black54,
+              color: context.textSecondaryColor(Colors.black54),
             ),
             actions: [
               TextButton(
@@ -1674,7 +1993,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   text: "Go Back".tr,
                   fontSize: FontConstants.font_14,
                   weight: FontWeightConstants.medium,
-                  color: Colors.grey[600]!,
+                  color: context.textSecondaryColor(Colors.grey[600]!),
                 ),
               ),
               TextButton(
@@ -1698,9 +2017,14 @@ class _ChatScreenState extends State<ChatScreen> {
   Future<void> _handleSessionEnded() async {
     // For users, navigate back smoothly and show rating dialog on previous screen
     if (!_isCounselor &&
-        _appointmentType == 'consult_now' &&
+        CoinBalanceHelper.shouldBillSessionLive(_appointmentType) &&
+        _counselorHasJoined &&
+        _chatStarted &&
         widget.appointmentId != null &&
         widget.counselorId != null) {
+      if (_sessionEndedHandled) return;
+      _sessionEndedHandled = true;
+
       // Store data before disposing
       final appointmentId = widget.appointmentId!;
       final counselorId = widget.counselorId!;
@@ -1716,8 +2040,10 @@ class _ChatScreenState extends State<ChatScreen> {
       _stopCoinUpdateApiTimer();
       _stopAppointmentStatusPolling();
       _stopSessionEndedPolling();
+      _stopCounselorEndedPolling();
       _messageFetchTimer?.cancel();
 
+      _allowPopAfterHangup = true;
       // Navigate back immediately (smooth transition)
       if (mounted) {
         Navigator.of(context).pop();
@@ -1756,8 +2082,9 @@ class _ChatScreenState extends State<ChatScreen> {
     debugPrint('═══════════════════════════════════════');
 
     // COUNSELOR: Send end_time API when user ends the chat
-    if (_isCounselor && _appointmentType == 'consult_now') {
-      debugPrint('👨‍⚕️ COUNSELOR: Sending end_time API (user ended chat)...');
+    if (_isCounselor &&
+        CoinBalanceHelper.shouldBillSessionLive(_appointmentType)) {
+      debugPrint('👨‍⚕️ COUNSELOR: billable session ended by other user');
       //   await _sendEndTimeApi();
     }
 
@@ -1767,6 +2094,7 @@ class _ChatScreenState extends State<ChatScreen> {
     _stopCoinUpdateApiTimer();
     _stopAppointmentStatusPolling();
     _stopSessionEndedPolling();
+    _stopCounselorEndedPolling();
     _messageFetchTimer?.cancel();
 
     debugPrint('✅ Chat session ended (triggered by other user)');
@@ -1833,14 +2161,14 @@ class _ChatScreenState extends State<ChatScreen> {
                   text: "Your coins have run out. The chat will end now.".tr,
                   fontSize: FontConstants.font_14,
                   weight: FontWeightConstants.regular,
-                  color: Colors.black54,
+                  color: context.textSecondaryColor(Colors.black54),
                   align: TextAlign.center,
                 ),
                 UIHelper.verticalSpaceSm,
                 Container(
                   padding: EdgeInsets.all(12.w),
                   decoration: BoxDecoration(
-                    color: Colors.grey[100],
+                    color: context.surfaceAltColor(Colors.grey[100]!),
                     borderRadius: BorderRadius.circular(10.r),
                   ),
                   child: Row(
@@ -1850,13 +2178,13 @@ class _ChatScreenState extends State<ChatScreen> {
                         text: "Chat Duration:".tr,
                         fontSize: FontConstants.font_13,
                         weight: FontWeightConstants.medium,
-                        color: Colors.black54,
+                        color: context.textSecondaryColor(Colors.black54),
                       ),
                       CustomText(
                         text: _formatDuration(_chatDuration),
                         fontSize: FontConstants.font_13,
                         weight: FontWeightConstants.bold,
-                        color: Colors.black87,
+                        color: context.themed(Colors.black87, Colors.white),
                       ),
                     ],
                   ),
@@ -1865,7 +2193,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 Container(
                   padding: EdgeInsets.all(12.w),
                   decoration: BoxDecoration(
-                    color: Colors.grey[100],
+                    color: context.surfaceAltColor(Colors.grey[100]!),
                     borderRadius: BorderRadius.circular(10.r),
                   ),
                   child: Row(
@@ -1875,7 +2203,7 @@ class _ChatScreenState extends State<ChatScreen> {
                         text: "Coins Used:".tr,
                         fontSize: FontConstants.font_13,
                         weight: FontWeightConstants.medium,
-                        color: Colors.black54,
+                        color: context.textSecondaryColor(Colors.black54),
                       ),
                       CustomText(
                         text: "$_initialCoins",
@@ -1915,233 +2243,16 @@ class _ChatScreenState extends State<ChatScreen> {
     return "${twoDigits(duration.inHours)}:$twoDigitMinutes:$twoDigitSeconds";
   }
 
-  String _formatMessageTime(DateTime timestamp) {
-    return DateFormat('h:mm a').format(timestamp);
-  }
-
-  String _formatDateSeparator(DateTime date) {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final messageDate = DateTime(date.year, date.month, date.day);
-
-    if (messageDate == today) {
-      return "Today";
-    } else if (messageDate == today.subtract(Duration(days: 1))) {
-      return "Yesterday";
-    } else {
-      return DateFormat('M/d/yyyy').format(date);
-    }
-  }
-
-  String _getInitials(String name) {
-    if (name.isEmpty) return "?";
-    final parts = name.split(' ');
-    if (parts.length >= 2) {
-      return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
-    }
-    return name[0].toUpperCase();
-  }
-
-  // Show full screen image viewer
-  void _showFullScreenImage(String imageUrl) {
-    showDialog(
-      context: context,
-      builder:
-          (context) => Dialog(
-            backgroundColor: Colors.transparent,
-            insetPadding: EdgeInsets.zero,
-            child: Stack(
-              children: [
-                // Full screen image
-                GestureDetector(
-                  onTap: () => Get.back(),
-                  child: Container(
-                    width: Get.width,
-                    height: Get.height,
-                    color: Colors.black.withOpacity(0.9),
-                    child: InteractiveViewer(
-                      panEnabled: true,
-                      boundaryMargin: EdgeInsets.all(20),
-                      minScale: 0.5,
-                      maxScale: 4,
-                      child: CachedNetworkImage(
-                        imageUrl: imageUrl,
-                        fit: BoxFit.contain,
-                        placeholder:
-                            (context, url) => Center(
-                              child: CircularProgressIndicator(
-                                valueColor: AlwaysStoppedAnimation<Color>(
-                                  Colors.white,
-                                ),
-                              ),
-                            ),
-                        errorWidget:
-                            (context, url, error) => Center(
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(
-                                    Icons.broken_image,
-                                    color: Colors.white54,
-                                    size: 64.w,
-                                  ),
-                                  SizedBox(height: 16.h),
-                                  CustomText(
-                                    text: "Failed to load image",
-                                    fontSize: FontConstants.font_16,
-                                    color: Colors.white54,
-                                  ),
-                                ],
-                              ),
-                            ),
-                      ),
-                    ),
-                  ),
-                ),
-                // Close button
-                Positioned(
-                  top: 50.h,
-                  right: 20.w,
-                  child: GestureDetector(
-                    onTap: () => Get.back(),
-                    child: Container(
-                      padding: EdgeInsets.all(10.w),
-                      decoration: BoxDecoration(
-                        color: Colors.black.withOpacity(0.5),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(Icons.close, color: Colors.white, size: 24.w),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-    );
-  }
-
-  // Build file attachment widget for non-image files
-  Widget _buildFileAttachment(String fileUrl, bool isMyMessage) {
-    final fileName = fileUrl.split('/').last;
-    final extension = fileName.split('.').last.toUpperCase();
-
-    return GestureDetector(
-      onTap: () => _openFile(fileUrl),
-      child: Container(
-        width: Get.width * 0.65,
-        padding: EdgeInsets.all(12.w),
-        child: Row(
-          children: [
-            Container(
-              width: 44.w,
-              height: 44.w,
-              decoration: BoxDecoration(
-                color:
-                    isMyMessage
-                        ? Colors.white.withOpacity(0.2)
-                        : primaryColor.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(8.r),
-              ),
-              child: Icon(
-                _getFileIcon(extension),
-                color: isMyMessage ? Colors.white : primaryColor,
-                size: 24.w,
-              ),
-            ),
-            SizedBox(width: 12.w),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  CustomText(
-                    text:
-                        fileName.length > 20
-                            ? '${fileName.substring(0, 17)}...'
-                            : fileName,
-                    fontSize: FontConstants.font_13,
-                    weight: FontWeightConstants.medium,
-                    color: isMyMessage ? Colors.white : Colors.black87,
-                  ),
-                  SizedBox(height: 2.h),
-                  CustomText(
-                    text: '$extension File',
-                    fontSize: FontConstants.font_11,
-                    weight: FontWeightConstants.regular,
-                    color: isMyMessage ? Colors.white70 : Colors.grey[500],
-                  ),
-                ],
-              ),
-            ),
-            Icon(
-              Icons.download,
-              color: isMyMessage ? Colors.white70 : Colors.grey[400],
-              size: 20.w,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // Get appropriate icon for file type
-  IconData _getFileIcon(String extension) {
-    switch (extension.toLowerCase()) {
-      case 'pdf':
-        return Icons.picture_as_pdf;
-      case 'doc':
-      case 'docx':
-        return Icons.description;
-      case 'xls':
-      case 'xlsx':
-        return Icons.table_chart;
-      case 'ppt':
-      case 'pptx':
-        return Icons.slideshow;
-      case 'zip':
-      case 'rar':
-        return Icons.folder_zip;
-      case 'mp3':
-      case 'wav':
-      case 'aac':
-        return Icons.audio_file;
-      case 'mp4':
-      case 'mov':
-      case 'avi':
-        return Icons.video_file;
-      default:
-        return Icons.insert_drive_file;
-    }
-  }
-
-  // Open file in external browser/viewer
-  Future<void> _openFile(String fileUrl) async {
-    try {
-      debugPrint('📂 Opening file: $fileUrl');
-      final uri = Uri.parse(fileUrl);
-      await UIHelper.launchInBrowser1(uri);
-    } catch (e) {
-      debugPrint('❌ Error opening file: $e');
-      if (mounted) {
-        Get.snackbar(
-          'Error'.tr,
-          'Could not open file'.tr,
-          backgroundColor: Colors.red,
-          colorText: Colors.white,
-          snackPosition: SnackPosition.TOP,
-          duration: Duration(seconds: 3),
-        );
-      }
-    }
-  }
-
   // ==================== BUILD UI ====================
 
   @override
   Widget build(BuildContext context) {
     return WillPopScope(
       onWillPop: () async {
-        // In view-only mode, allow back navigation
-        if (widget.isViewOnly) {
+        if (_isInbox) {
+          return true;
+        }
+        if (_allowPopAfterHangup) {
           return true;
         }
 
@@ -2159,7 +2270,10 @@ class _ChatScreenState extends State<ChatScreen> {
         return false; // Prevent default back navigation
       },
       child: Scaffold(
-        backgroundColor: Color(0xFFF5F5F5),
+        backgroundColor: context.themed(
+          const Color(0xFFF5F5F5),
+          darkScaffoldColor,
+        ),
         appBar: _buildAppBar(),
         body:
             _isLoading
@@ -2173,19 +2287,20 @@ class _ChatScreenState extends State<ChatScreen> {
                     // Main content column
                     Column(
                       children: [
-                        // View only banner
-                        if (widget.isViewOnly) _buildViewOnlyBanner(),
-
-                        // Chat messages
-                        Expanded(child: _buildMessagesList()),
-
-                        // Message input (hidden in view-only mode)
-                        if (!widget.isViewOnly) _buildMessageInput(),
+                        Expanded(
+                          child: ChatMessagesList(
+                            messages: _messages,
+                            scrollController: _scrollController,
+                            isCounselor: _isCounselor,
+                            partnerName: widget.counselorName,
+                          ),
+                        ),
+                        _buildMessageInput(),
                       ],
                     ),
 
-                    // Floating coins widget and settings button (like video call screen)
-                    if (!_isCounselor && !widget.isViewOnly)
+                    // Floating coins widget and settings button (consultation only)
+                    if (!_isInbox)
                       Positioned(
                         bottom: 80,
                         left: 0,
@@ -2228,15 +2343,11 @@ class _ChatScreenState extends State<ChatScreen> {
       onTap: () {
         _openTarotWebBrowser();
       },
-      child: Container(
-        width: 48.w,
-        height: 48.w,
-        decoration: BoxDecoration(
-          color: primaryColor,
-          shape: BoxShape.circle,
-          border: Border.all(color: Colors.white.withOpacity(0.2), width: 1),
-        ),
-        child: Icon(Icons.star, color: Colors.white, size: 24.w),
+      child: Image.asset(
+        AppIcons.digitalTarotPng,
+        width: 60.w,
+        height: 60.w,
+        fit: BoxFit.contain,
       ),
     );
   }
@@ -2297,7 +2408,7 @@ class _ChatScreenState extends State<ChatScreen> {
             child: Container(
               height: Get.height * 0.95,
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: context.surfaceColor,
                 borderRadius: BorderRadius.only(
                   topLeft: Radius.circular(20.r),
                   topRight: Radius.circular(20.r),
@@ -2319,13 +2430,16 @@ class _ChatScreenState extends State<ChatScreen> {
                       vertical: 12.h,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: context.surfaceColor,
                       borderRadius: BorderRadius.only(
                         topLeft: Radius.circular(20.r),
                         topRight: Radius.circular(20.r),
                       ),
                       border: Border(
-                        bottom: BorderSide(color: Colors.grey[200]!, width: 1),
+                        bottom: BorderSide(
+                          color: context.borderThemeColor(Colors.grey[200]!),
+                          width: 1,
+                        ),
                       ),
                     ),
                     child: Row(
@@ -2344,7 +2458,7 @@ class _ChatScreenState extends State<ChatScreen> {
                               text: "Tarot Reading".tr,
                               fontSize: FontConstants.font_16,
                               weight: FontWeightConstants.semiBold,
-                              color: Colors.black87,
+                              color: context.themed(Colors.black87, Colors.white),
                             ),
                           ],
                         ),
@@ -2355,12 +2469,12 @@ class _ChatScreenState extends State<ChatScreen> {
                           child: Container(
                             padding: EdgeInsets.all(8.w),
                             decoration: BoxDecoration(
-                              color: Colors.grey[100],
+                              color: context.surfaceAltColor(Colors.grey[100]!),
                               shape: BoxShape.circle,
                             ),
                             child: Icon(
                               Icons.close,
-                              color: Colors.black87,
+                              color: context.themed(Colors.black87, Colors.white),
                               size: 20.w,
                             ),
                           ),
@@ -2383,40 +2497,21 @@ class _ChatScreenState extends State<ChatScreen> {
     );
   }
 
-  Widget _buildViewOnlyBanner() {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
-      decoration: BoxDecoration(
-        color: Colors.blue.shade50,
-        border: Border(bottom: BorderSide(color: Colors.blue.shade100)),
-      ),
-      child: Row(
-        children: [
-          Icon(Icons.history, color: Colors.blue.shade700, size: 20.w),
-          SizedBox(width: 8.w),
-          Expanded(
-            child: CustomText(
-              text: 'Viewing chat history - This conversation has ended'.tr,
-              fontSize: FontConstants.font_13,
-              weight: FontWeightConstants.medium,
-              color: Colors.blue.shade700,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 
   PreferredSizeWidget _buildAppBar() {
     return AppBar(
-      backgroundColor: Colors.white,
+      backgroundColor: context.surfaceColor,
       elevation: 1,
       shadowColor: Colors.grey.withOpacity(0.3),
+      
       leading: IconButton(
-        icon: Icon(Icons.arrow_back, color: Colors.black87, size: 24.w),
+        icon: Icon(
+          Icons.arrow_back,
+          color: context.themed(Colors.black87, Colors.white),
+          size: 24.w,
+        ),
         onPressed: () async {
-          // In view-only mode, just go back without confirmation
-          if (widget.isViewOnly) {
+          if (_isInbox) {
             Get.back();
             return;
           }
@@ -2442,15 +2537,15 @@ class _ChatScreenState extends State<ChatScreen> {
             text: widget.counselorName,
             fontSize: FontConstants.font_18,
             weight: FontWeightConstants.semiBold,
-            color: Colors.black87,
+            color: context.themed(Colors.black87, Colors.white),
           ),
           SizedBox(height: 4.h),
-          if (widget.isViewOnly)
+          if (_isInbox)
             CustomText(
-              text: "Chat History".tr,
+              text: _counselorHasJoined ? 'Online'.tr : _counselorStatus,
               fontSize: FontConstants.font_13,
               weight: FontWeightConstants.regular,
-              color: Colors.blue.shade700,
+              color: Color(0xFF4CAF50),
             )
           else if (_chatTimer != null && _chatTimer!.isActive)
             CustomText(
@@ -2469,10 +2564,14 @@ class _ChatScreenState extends State<ChatScreen> {
         ],
       ),
       actions: [
-        // Show "End Chat" button for user side when not in view-only mode
-        if (!widget.isViewOnly && !_isCounselor)
+        // Show "End Chat" button for user side (consultation only)
+        if (!_isCounselor && !_isInbox)
           IconButton(
-            icon: Icon(Icons.close, color: Colors.black87, size: 24.w),
+            icon: Icon(
+              Icons.close,
+              color: context.themed(Colors.black87, Colors.white),
+              size: 24.w,
+            ),
             tooltip: "End Chat".tr,
             onPressed: () async {
               // Check if counselor_status is pending - if so, silently navigate back
@@ -2499,286 +2598,16 @@ class _ChatScreenState extends State<ChatScreen> {
     );
   }
 
-  Widget _buildMessagesList() {
-    if (_messages.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.chat_bubble_outline,
-              size: 64.w,
-              color: Colors.grey[300],
-            ),
-            SizedBox(height: 16.h),
-            CustomText(
-              text: "No messages yet".tr,
-              fontSize: FontConstants.font_16,
-              weight: FontWeightConstants.medium,
-              color: Colors.grey[500],
-            ),
-            SizedBox(height: 8.h),
-            CustomText(
-              text: "Start the conversation!".tr,
-              fontSize: FontConstants.font_14,
-              weight: FontWeightConstants.regular,
-              color: Colors.grey[400],
-            ),
-          ],
-        ),
-      );
-    }
-
-    return ListView.builder(
-      controller: _scrollController,
-      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 16.h),
-      itemCount: _messages.length,
-      itemBuilder: (context, index) {
-        final message = _messages[index];
-        final showDateSeparator =
-            index == 0 ||
-            !_isSameDay(_messages[index - 1].timestamp, message.timestamp);
-
-        return Column(
-          children: [
-            if (showDateSeparator) _buildDateSeparator(message.timestamp),
-            _buildMessageBubble(message),
-          ],
-        );
-      },
-    );
-  }
-
-  bool _isSameDay(DateTime date1, DateTime date2) {
-    return date1.year == date2.year &&
-        date1.month == date2.month &&
-        date1.day == date2.day;
-  }
-
-  Widget _buildDateSeparator(DateTime date) {
-    return Container(
-      margin: EdgeInsets.symmetric(vertical: 16.h),
-      child: Center(
-        child: Container(
-          padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 6.h),
-          decoration: BoxDecoration(
-            color: Colors.grey[200],
-            borderRadius: BorderRadius.circular(16.r),
-          ),
-          child: CustomText(
-            text: _formatDateSeparator(date),
-            fontSize: FontConstants.font_12,
-            weight: FontWeightConstants.medium,
-            color: Colors.grey[600],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildMessageBubble(ChatMessage message) {
-    final isMyMessage =
-        _isCounselor ? message.isFromCounselor : !message.isFromCounselor;
-
-    return Container(
-      margin: EdgeInsets.only(bottom: 12.h),
-      child: Row(
-        mainAxisAlignment:
-            isMyMessage ? MainAxisAlignment.end : MainAxisAlignment.start,
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          if (!isMyMessage) ...[
-            // Other person's avatar with initials
-            CircleAvatar(
-              radius: 18.r,
-              backgroundColor: Color(0xFFE8E8E8),
-              child: CustomText(
-                text: _getInitials(message.senderName ?? widget.counselorName),
-                fontSize: FontConstants.font_12,
-                weight: FontWeightConstants.semiBold,
-                color: Color(0xFF7C4DFF),
-              ),
-            ),
-            SizedBox(width: 8.w),
-          ],
-
-          // Message bubble
-          Flexible(
-            child: Column(
-              crossAxisAlignment:
-                  isMyMessage
-                      ? CrossAxisAlignment.end
-                      : CrossAxisAlignment.start,
-              children: [
-                Container(
-                  constraints: BoxConstraints(maxWidth: Get.width * 0.7),
-                  decoration: BoxDecoration(
-                    color: isMyMessage ? primaryColor : Colors.white,
-                    borderRadius: BorderRadius.only(
-                      topLeft: Radius.circular(18.r),
-                      topRight: Radius.circular(18.r),
-                      bottomLeft: Radius.circular(isMyMessage ? 18.r : 4.r),
-                      bottomRight: Radius.circular(isMyMessage ? 4.r : 18.r),
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.05),
-                        blurRadius: 5,
-                        offset: Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Show image/file attachment if exists
-                      if (message.hasFile) ...[
-                        ClipRRect(
-                          borderRadius: BorderRadius.only(
-                            topLeft: Radius.circular(18.r),
-                            topRight: Radius.circular(18.r),
-                            bottomLeft: Radius.circular(
-                              message.text.isNotEmpty
-                                  ? 0
-                                  : (isMyMessage ? 18.r : 4.r),
-                            ),
-                            bottomRight: Radius.circular(
-                              message.text.isNotEmpty
-                                  ? 0
-                                  : (isMyMessage ? 4.r : 18.r),
-                            ),
-                          ),
-                          child: GestureDetector(
-                            onTap: () {
-                              if (message.isImage) {
-                                _showFullScreenImage(message.fileUrl!);
-                              } else {
-                                _openFile(message.fileUrl!);
-                              }
-                            },
-                            child:
-                                message.isImage
-                                    ? CachedNetworkImage(
-                                      imageUrl: message.fileUrl!,
-                                      width: Get.width * 0.65,
-                                      height: 200.h,
-                                      fit: BoxFit.cover,
-                                      placeholder:
-                                          (context, url) => Container(
-                                            width: Get.width * 0.65,
-                                            height: 200.h,
-                                            color: Colors.grey[200],
-                                            child: Center(
-                                              child: CircularProgressIndicator(
-                                                strokeWidth: 2,
-                                                valueColor:
-                                                    AlwaysStoppedAnimation<
-                                                      Color
-                                                    >(primaryColor),
-                                              ),
-                                            ),
-                                          ),
-                                      errorWidget:
-                                          (context, url, error) => Container(
-                                            width: Get.width * 0.65,
-                                            height: 200.h,
-                                            color: Colors.grey[200],
-                                            child: Column(
-                                              mainAxisAlignment:
-                                                  MainAxisAlignment.center,
-                                              children: [
-                                                Icon(
-                                                  Icons.broken_image,
-                                                  color: Colors.grey[400],
-                                                  size: 40.w,
-                                                ),
-                                                SizedBox(height: 8.h),
-                                                CustomText(
-                                                  text: "Failed to load image",
-                                                  fontSize:
-                                                      FontConstants.font_12,
-                                                  color: Colors.grey[500],
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                    )
-                                    : _buildFileAttachment(
-                                      message.fileUrl!,
-                                      isMyMessage,
-                                    ),
-                          ),
-                        ),
-                      ],
-                      // Show text message if exists
-                      if (message.text.isNotEmpty)
-                        Padding(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: 16.w,
-                            vertical: 12.h,
-                          ),
-                          child: CustomText(
-                            text: message.text,
-                            fontSize: FontConstants.font_14,
-                            weight: FontWeightConstants.regular,
-                            color: isMyMessage ? Colors.white : Colors.black87,
-                          ),
-                        ),
-                      // If only file with no text, add some padding
-                      if (message.hasFile && message.text.isEmpty)
-                        SizedBox(height: 0),
-                    ],
-                  ),
-                ),
-                SizedBox(height: 4.h),
-                // Time and Read status
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    CustomText(
-                      text: _formatMessageTime(message.timestamp),
-                      fontSize: FontConstants.font_11,
-                      weight: FontWeightConstants.regular,
-                      color: Colors.grey[500],
-                    ),
-                    if (isMyMessage && message.isRead) ...[
-                      SizedBox(width: 4.w),
-                      CustomText(
-                        text: "Read",
-                        fontSize: FontConstants.font_11,
-                        weight: FontWeightConstants.regular,
-                        color: Colors.grey[500],
-                      ),
-                    ],
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 
   Widget _buildMessageInput() {
+    if (_isInbox) {
+      return _buildEnabledMessageInput();
+    }
+
     // 🔥 CONDITION 1: If appointment is finished (status = "confirmed"), hide input
     if (_appointmentFinished) {
       debugPrint('❌ Message input HIDDEN: Appointment is finished (confirmed)');
-      return Container(
-        padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 12.h),
-        decoration: BoxDecoration(
-          color: Colors.grey[100],
-          border: Border(top: BorderSide(color: Colors.grey.shade300)),
-        ),
-        child: Center(
-          child: CustomText(
-            text: "This conversation has ended".tr,
-            fontSize: FontConstants.font_14,
-            weight: FontWeightConstants.medium,
-            color: Colors.grey[600]!,
-          ),
-        ),
-      );
+      return const ChatEndedFooter();
     }
 
     // 🔥 CONDITION 2: Enable input when BOTH conditions are true:
@@ -2799,7 +2628,7 @@ class _ChatScreenState extends State<ChatScreen> {
         ? Container(
           padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 12.h),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: context.surfaceColor,
             boxShadow: [
               BoxShadow(
                 color: Colors.grey.withOpacity(0.1),
@@ -2832,10 +2661,14 @@ class _ChatScreenState extends State<ChatScreen> {
             ],
           ),
         )
-        : Container(
+        : _buildEnabledMessageInput();
+  }
+
+  Widget _buildEnabledMessageInput() {
+    return Container(
           padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 12.h),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: context.surfaceColor,
             boxShadow: [
               BoxShadow(
                 color: Colors.grey.withOpacity(0.1),
@@ -2854,12 +2687,12 @@ class _ChatScreenState extends State<ChatScreen> {
                     width: 44.w,
                     height: 44.w,
                     decoration: BoxDecoration(
-                      color: Colors.grey[100],
+                      color: context.surfaceAltColor(Colors.grey[100]!),
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
                       Icons.attach_file,
-                      color: Colors.grey[600],
+                      color: context.textSecondaryColor(Colors.grey[600]!),
                       size: 22.w,
                     ),
                   ),
@@ -2870,11 +2703,12 @@ class _ChatScreenState extends State<ChatScreen> {
                 Expanded(
                   child: Container(
                     decoration: BoxDecoration(
-                      color: Colors.grey[100],
+                      color: context.surfaceAltColor(Colors.grey[100]!),
                       borderRadius: BorderRadius.circular(7.w),
                     ),
                     child: TextField(
                       controller: _messageController,
+                      autofocus: _isInbox,
                       decoration: InputDecoration(
                         hintText: "Type a message...",
                         hintStyle: TextStyle(
@@ -2926,39 +2760,5 @@ class _ChatScreenState extends State<ChatScreen> {
             ),
           ),
         );
-  }
-}
-
-class ChatMessage {
-  final int? id;
-  final String text;
-  final bool isFromCounselor;
-  final DateTime timestamp;
-  final String? senderName;
-  final String? senderImage;
-  final bool isRead;
-  final String? fileUrl;
-
-  ChatMessage({
-    this.id,
-    required this.text,
-    required this.isFromCounselor,
-    required this.timestamp,
-    this.senderName,
-    this.senderImage,
-    this.isRead = false,
-    this.fileUrl,
-  });
-
-  bool get hasFile => fileUrl != null && fileUrl!.isNotEmpty;
-
-  bool get isImage {
-    if (!hasFile) return false;
-    final lowerUrl = fileUrl!.toLowerCase();
-    return lowerUrl.endsWith('.png') ||
-        lowerUrl.endsWith('.jpg') ||
-        lowerUrl.endsWith('.jpeg') ||
-        lowerUrl.endsWith('.gif') ||
-        lowerUrl.endsWith('.webp');
   }
 }

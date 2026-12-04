@@ -98,7 +98,7 @@ class FeedbackData {
 
     return FeedbackData(
       id: review.id.toString(),
-      clientName: review.users.name,
+      clientName: review.users.displayName,
       clientInitial: review.users.initial,
       rating: review.rating.toDouble(),
       reviewText: review.content,

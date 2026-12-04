@@ -16,14 +16,14 @@ const fontWeightExtraBold = FontWeight.w800;
 const double fontMedium1 = 12.0;
 TextStyle textStyleRobotoExtraLight({Color? color, double? fontSize}) =>
     TextStyle(
-      color: color ?? Colors.black,
+      color: color ?? (appIsDark ? Colors.white : Colors.black),
       fontSize: fontSize ?? fontMedium1,
       fontWeight: fontWeightExtraLight,
       letterSpacing: 0.8,
     );
 
 TextStyle textStyleRobotoLight({Color? color, double? fontSize}) => TextStyle(
-  color: color ?? Colors.black,
+  color: color ?? (appIsDark ? Colors.white : Colors.black),
   fontSize: fontSize ?? fontMedium1,
   fontWeight: fontWeightLight,
   letterSpacing: 0.8,
@@ -36,7 +36,7 @@ TextStyle textStyleRobotoRegular({
   height,
   decoration,
 }) => GoogleFonts.roboto(
-  color: color ?? Colors.black,
+  color: color ?? (appIsDark ? Colors.white : Colors.black),
   fontSize: fontSize ?? FontConstants.font_14,
   fontWeight: weight ?? fontWeightRegular,
   height: height,
@@ -45,14 +45,14 @@ TextStyle textStyleRobotoRegular({
 );
 
 TextStyle textStyleRobotoMedium({Color? color, double? fontSize}) => TextStyle(
-  color: color ?? Colors.black,
+  color: color ?? (appIsDark ? Colors.white : Colors.black),
   fontSize: fontSize ?? fontMedium1,
   fontWeight: fontWeightMedium,
   letterSpacing: 0.8,
 );
 
 TextStyle textStyleRobotoW600({Color? color, double? fontSize}) => TextStyle(
-  color: color ?? Colors.black,
+  color: color ?? (appIsDark ? Colors.white : Colors.black),
   fontSize: fontSize ?? fontMedium1,
   fontWeight: fontWeightW600,
   letterSpacing: 0.8,
@@ -60,14 +60,14 @@ TextStyle textStyleRobotoW600({Color? color, double? fontSize}) => TextStyle(
 
 TextStyle textStyleRobotoSemiBold({Color? color, double? fontSize}) =>
     TextStyle(
-      color: color ?? Colors.black,
+      color: color ?? (appIsDark ? Colors.white : Colors.black),
       fontSize: fontSize ?? fontMedium1,
       fontWeight: fontWeightSemiBold,
       letterSpacing: 0.8,
     );
 
 TextStyle textStyleRobotoBold({Color? color, double? fontSize}) => TextStyle(
-  color: color ?? Colors.black,
+  color: color ?? (appIsDark ? Colors.white : Colors.black),
   fontSize: fontSize ?? fontMedium1,
   fontWeight: fontWeightBold,
   letterSpacing: 0.8,
@@ -78,7 +78,7 @@ TextStyle textStyleRobotoSlabRegular({
   double? fontSize,
   FontWeight? fontWeight,
 }) => GoogleFonts.robotoSlab(
-  color: color ?? Colors.black,
+  color: color ?? (appIsDark ? Colors.white : Colors.black),
   fontSize: fontSize ?? fontMedium1,
   fontWeight: fontWeight ?? fontWeightRegular,
   letterSpacing: 0.8,
@@ -136,6 +136,7 @@ TextStyle textStyleLatoRegular({
   Color? color,
   double? fontSize,
   double? letterSpacing,
+  FontWeight? weight,
 }) => GoogleFonts.lato(
   color:
       color != null
@@ -144,7 +145,7 @@ TextStyle textStyleLatoRegular({
           ? whiteColor
           : backGroundColor,
   fontSize: fontSize ?? fontMedium1,
-  fontWeight: fontWeightRegular,
+  fontWeight: weight ?? fontWeightRegular,
   letterSpacing: letterSpacing ?? 0,
 );
 TextStyle textStylemontserratRegular({

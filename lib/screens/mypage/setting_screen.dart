@@ -226,7 +226,7 @@ class SettingsTile extends StatelessWidget {
                       text: subtitle,
                       fontSize: 14,
                       weight: FontWeight.w400,
-                      color: Colors.grey[600]!,
+                      color: context.textSecondaryColor(Colors.grey[600]!),
                     ),
                   ],
                 ),

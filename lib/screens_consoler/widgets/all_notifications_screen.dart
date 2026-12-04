@@ -27,35 +27,64 @@ class _AllNotificationsScreenState extends State<AllNotificationsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final headerIconColor = context.themed(Colors.black87, Colors.white);
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: context.themed(Colors.white, darkScaffoldColor),
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: context.themed(Colors.white, darkScaffoldColor),
         elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: Colors.black87),
+          icon: Icon(Icons.arrow_back, color: headerIconColor),
           onPressed: () => Get.back(),
         ),
         title: CustomText(
           text: 'Notifications'.tr,
           fontSize: FontConstants.font_18,
           weight: FontWeightConstants.bold,
-          color: Colors.black87,
+          color: headerIconColor,
         ),
         actions: [
           Consumer<NotificationProvider>(
             builder: (context, notificationProvider, child) {
+              final notifications = notificationProvider.notifications;
               final unreadCount = notificationProvider.unreadCount;
-              if (unreadCount > 0) {
-                return IconButton(
-                  icon: Icon(Icons.done_all, color: Colors.black87),
-                  tooltip: 'Mark all as read'.tr,
-                  onPressed: () async {
-                    await notificationProvider.markAllAsRead(context);
-                  },
-                );
+
+              if (notifications.isEmpty) {
+                return const SizedBox.shrink();
               }
-              return SizedBox.shrink();
+
+              return Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (unreadCount > 0)
+                    IconButton(
+                      icon: Icon(Icons.done_all, color: headerIconColor),
+                      tooltip: 'Mark all as read'.tr,
+                      onPressed: () async {
+                        await notificationProvider.markAllAsRead(context);
+                      },
+                    ),
+                  IconButton(
+                    icon: notificationProvider.isDeletingAll
+                        ? SizedBox(
+                            width: 20.w,
+                            height: 20.w,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                primaryColor,
+                              ),
+                            ),
+                          )
+                        : Icon(Icons.delete_outline, color: headerIconColor),
+                    tooltip: 'Delete all notifications'.tr,
+                    onPressed: notificationProvider.isDeletingAll
+                        ? null
+                        : () => notificationProvider
+                            .deleteAllNotifications(context),
+                  ),
+                ],
+              );
             },
           ),
         ],
@@ -82,7 +111,7 @@ class _AllNotificationsScreenState extends State<AllNotificationsScreen> {
                   CustomText(
                     text: notificationProvider.error!,
                     fontSize: FontConstants.font_14,
-                    color: Colors.grey[600],
+                    color: context.textSecondaryColor(Colors.grey[600]!),
                   ),
                   SizedBox(height: 16.h),
                   ElevatedButton(
@@ -127,11 +156,14 @@ class _AllNotificationsScreenState extends State<AllNotificationsScreen> {
               itemCount: notifications.length,
               separatorBuilder: (context, index) => Divider(
                 height: 1,
-                color: Colors.grey[200],
+                color: context.borderThemeColor(Colors.grey[200]),
               ),
               itemBuilder: (context, index) {
                 final notification = notifications[index];
-                return _buildNotificationItem(notification);
+                return _buildNotificationItem(
+                  notification,
+                  notificationProvider,
+                );
               },
             ),
           );
@@ -140,27 +172,37 @@ class _AllNotificationsScreenState extends State<AllNotificationsScreen> {
     );
   }
 
-  Widget _buildNotificationItem(NotificationItem notification) {
+  Widget _buildNotificationItem(
+    NotificationItem notification,
+    NotificationProvider notificationProvider,
+  ) {
     final notificationData = notification.notificationData;
     final isRead = notification.isRead;
+    final isDeleting =
+        notificationProvider.isDeletingNotification(notification.id);
+    final message = notificationData.localizedMessage;
+    final displayText =
+        message.length > 100 ? '${message.substring(0, 100)}...' : message;
 
     return GestureDetector(
-      onTap: () async {
-        if (!isRead) {
-          final provider = Provider.of<NotificationProvider>(
-            context,
-            listen: false,
-          );
-          await provider.markAsRead(context, notification.id);
-        }
-      },
+      onTap: isDeleting
+          ? null
+          : () async {
+              if (!isRead) {
+                await notificationProvider.markAsRead(context, notification.id);
+              }
+            },
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
-        color: isRead ? Colors.white : Colors.blue[50],
+        color: isRead
+            ? context.themed(Colors.white, darkScaffoldColor)
+            : context.themed(
+                Colors.blue[50]!,
+                primaryColorConsulor.withAlpha(40),
+              ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Icon
             Container(
               width: 40.w,
               height: 40.w,
@@ -175,20 +217,17 @@ class _AllNotificationsScreenState extends State<AllNotificationsScreen> {
               ),
             ),
             SizedBox(width: 12.w),
-            // Content
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   CustomText(
-                    text: notificationData.displayMessage.length > 100
-                        ? '${notificationData.displayMessage.substring(0, 100)}...'
-                        : notificationData.displayMessage,
+                    text: displayText,
                     fontSize: FontConstants.font_13,
                     weight: isRead
                         ? FontWeightConstants.regular
                         : FontWeightConstants.semiBold,
-                    color: Colors.black87,
+                    color: context.themed(Colors.black87, Colors.white),
                   ),
                   SizedBox(height: 4.h),
                   CustomText(
@@ -200,10 +239,34 @@ class _AllNotificationsScreenState extends State<AllNotificationsScreen> {
                 ],
               ),
             ),
+            SizedBox(
+              width: 24.w,
+              height: 24.w,
+              child: isDeleting
+                  ? Padding(
+                      padding: EdgeInsets.all(3.w),
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          primaryColor,
+                        ),
+                      ),
+                    )
+                  : GestureDetector(
+                      onTap: () => notificationProvider.deleteNotification(
+                        context,
+                        notification.id,
+                      ),
+                      child: Icon(
+                        Icons.close,
+                        size: 18.w,
+                        color: Colors.grey[500],
+                      ),
+                    ),
+            ),
           ],
         ),
       ),
     );
   }
 }
-

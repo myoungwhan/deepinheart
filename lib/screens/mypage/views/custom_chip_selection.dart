@@ -30,7 +30,7 @@ class CustomSelectionChip extends StatelessWidget {
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w400,
-                color: isSelected ? Colors.white : Colors.black,
+                color: isSelected ? Colors.white : context.textPrimaryColor,
               ),
             ),
             selected: isSelected,
@@ -43,7 +43,7 @@ class CustomSelectionChip extends StatelessWidget {
               borderRadius: BorderRadius.circular(25),
               side: BorderSide(width: 0.0, color: Colors.transparent),
             ),
-            backgroundColor: Color(0xffF3F4F6),
+            backgroundColor: context.surfaceAltColor(Color(0xffF3F4F6)),
           );
         },
         separatorBuilder: (_, __) => SizedBox(width: 8),

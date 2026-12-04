@@ -1,4 +1,6 @@
 const Map<String, String> enUS = {
+  "Automatic login": "Automatic login",
+
   // Section titles
   "specialties_label": "Specialties *",
   "fortune_telling": "Fortune Telling",
@@ -18,6 +20,12 @@ const Map<String, String> enUS = {
   "yeonae_sangdam": "Relationship Counseling",
   "gomin_sangdam": "Worry Counseling",
 
+  "I agree to the Terms of Service and Privacy Policy":
+      "I agree to the Terms of Service and Privacy Policy",
+  "View Terms": "View Terms of Service and Privacy Policy",
+  "Please agree to the Terms of Service":
+      "Please agree to the Terms of Service",
+
   // Personal Information Third-Party Provision Dialog
   "Personal Information Third-Party Provision":
       "Personal Information Third-Party Provision",
@@ -27,6 +35,8 @@ const Map<String, String> enUS = {
   "E-commerce contract fulfillment and service provision, client management":
       "E-commerce contract fulfillment and service provision, client management",
   "Personal Information Items Provided": "Personal Information Items Provided",
+  "Name, nickname, birthday, gender, etc.":
+      "Name, nickname, birthday, gender, etc.",
   "Retention Period by Recipient": "Retention Period by Recipient",
   "Destroyed after the purpose of providing goods or services":
       "Destroyed after the purpose of providing goods or services",
@@ -42,6 +52,7 @@ const Map<String, String> enUS = {
       "Chat consultation requires appointment booking. Please use \"Book appointment\" button.",
 
   // Video call screen translations
+  "Consult now": "Consult now",
   "coins left": "coins left",
   "Tarot Reading": "Tarot Reading",
   "Screenshot": "Screenshot",
@@ -59,8 +70,12 @@ const Map<String, String> enUS = {
   "Insufficient Coins": "Insufficient Coins",
   "You don't have enough coins for this call. Please recharge.":
       "You don't have enough coins for this call. Please recharge.",
+  "insufficient_coins_for_action":
+      "You need at least @coins coins to proceed. Please recharge.",
   "Go Back": "Go Back",
   "Recharge Coins": "Recharge Coins",
+  "Total Charging": "Total Charging",
+  "Total Spend": "Total Spend",
   "⚠️ Low Coins Warning": "⚠️ Low Coins Warning",
   "You have less than 100 coins remaining.":
       "You have less than 100 coins remaining.",
@@ -75,6 +90,13 @@ const Map<String, String> enUS = {
       "Failed to load page. Please check your connection.",
 
   "Document Registration": "Document Registration",
+  "Upload Credentials": "Upload Credentials",
+  "Please upload the required documents for counselor activities including certifications, experience, education, and training records. Documents will be approved after admin review.":
+      "Please upload the required documents for counselor activities including certifications, experience, education, and training records. Documents will be approved after admin review.",
+  "Allowed file formats: PDF, JPG, PNG": "Allowed file formats: PDF, JPG, PNG",
+  "Once approved by admin, you will be able to conduct counseling activities normally.":
+      "Once approved by admin, you will be able to conduct counseling activities normally.",
+  "No documents uploaded": "No documents uploaded",
   "Select Source": "Select Source",
   "Take Photo": "Take Photo",
   "Choose from Gallery": "Choose from Gallery",
@@ -83,7 +105,7 @@ const Map<String, String> enUS = {
   "File size exceeds 10MB limit": "File size exceeds 10MB limit",
   "Registration data is missing": "Registration data is missing",
   "Please upload documents such as certificates, experience records, education credentials, and training materials required for counselor activities. Documents will be approved after admin review.":
-      "Please upload documents such as certificates, experience records, education credentials, and training materials required for counselor activities. Documents will be approved after admin review.",
+      "After signing up, please upload the necessary documents—such as certifications, work experience, educational background, and training details—on the counselor dashboard. Approval will be granted following a review by the administrator.",
   "File Upload Guidelines": "File Upload Guidelines",
   "• Allowed file formats: PDF, JPG, PNG":
       "• Allowed file formats: PDF, JPG, PNG",
@@ -104,6 +126,7 @@ const Map<String, String> enUS = {
   // Dashboard
   "Total": "Total",
   "vs Yesterday": "vs Yesterday",
+  "Refresh": "Refresh",
   "Counselor Dashboard": "Counselor Dashboard",
   "Consultation\nRoom": "Consultation\nRoom",
 
@@ -125,8 +148,13 @@ const Map<String, String> enUS = {
   "Error": "Error",
   "Retry": "Retry",
   "No appointments found": "No appointments found",
+  "No consultation reservation data available yet.":
+      "No consultation reservation data available yet.",
   "Reservation": "Reservation",
   "Completed": "Completed",
+  "No Show": "No Show",
+  "Reservation No Show": "Reservation No Show",
+  "Charged during consultation": "Charged during consultation",
   "Schedule": "Schedule",
   "No details": "No details",
   "Details": "Details",
@@ -135,6 +163,8 @@ const Map<String, String> enUS = {
   "Starting soon": "Starting soon",
   "left": "left",
   "Accept": "Accept",
+  "Please accept the consultation first":
+      "Please accept the consultation first",
   "Decline": "Decline",
   "Decline Appointment": "Decline Appointment",
   "Are you sure you want to decline this appointment?":
@@ -207,6 +237,7 @@ const Map<String, String> enUS = {
 
   // Exit Dialog
   "Are you sure?": "Are you sure?",
+  "Exit app title": "Are you sure?",
   "Do you want to exit the App": "Do you want to exit the App",
   "No": "No",
   "Yes": "Yes",
@@ -221,17 +252,24 @@ const Map<String, String> enUS = {
   "No conversations found": "No conversations found",
   "Try searching with a different keyword":
       "Try searching with a different keyword",
+  "Messages": "Messages",
+  "You can message after your first booking together":
+      "You can message after your first booking together",
 
   // Chat Screen
   "Waiting...": "Waiting...",
   "Chat History": "Chat History",
   "Waiting for counselor...": "Waiting for counselor...",
   "Waiting for counselor to accept...": "Waiting for counselor to accept...",
+  "Waiting for counselor to join the call...":
+      "Waiting for counselor to join the call...",
   "Counselor accepted, waiting to start...":
       "Counselor accepted, waiting to start...",
   "Failed to send message": "Failed to send message",
   "Viewing chat history - This conversation has ended":
       "Viewing chat history - This conversation has ended",
+  "This conversation has ended": "This conversation has ended",
+  "Session ended": "Session ended",
 
   // Call Screens - Connection
   "Initializing...": "Initializing...",
@@ -319,7 +357,30 @@ const Map<String, String> enUS = {
   "Tap to rate": "Tap to rate",
 
   // Revenue Settlements Screen
+  "Revenue Settlement": "Revenue Settlement",
   "Revenue Settlements": "Revenue Settlements",
+  "Total Accumulated": "Total Accumulated",
+  "This Month": "This Month",
+  "Withdrawable": "Withdrawable",
+  "Last Month": "Last Month",
+  "Coins earned": "Coins earned",
+  "Avg. Session": "Avg. Session",
+  "Per consultation": "Per consultation",
+  "Total Clients": "Total Clients",
+  "Consultations": "Consultations",
+  "Period Total": "Period Total",
+  "Withdrawals": "Withdrawals",
+  "Processing": "Processing",
+  "Request": "Request",
+  "Complete": "Complete",
+  "Withdraw Coins": "Withdraw Coins",
+  "Withdrawal Amount": "Withdrawal Amount",
+  "Enter amount": "Enter amount",
+  "Conversion Info": "Conversion Info",
+  "1 Coin Rate": "1 Coin Rate",
+  "Min. Withdrawal": "Min. Withdrawal",
+  "(before fees)": "(before fees)",
+  "min": "min",
   "Failed to load revenue data:": "Failed to load revenue data:",
   "Cannot exceed available balance": "Cannot exceed available balance",
   "coins": "coins",
@@ -328,6 +389,8 @@ const Map<String, String> enUS = {
   "Failed to save bank account. Please try again.":
       "Failed to save bank account. Please try again.",
   "Please enter coins to withdraw": "Please enter coins to withdraw",
+  "No withdrawable coins available":
+      "No withdrawable coins available. Coins are locked until consultations are confirmed.",
   "Please enter a valid number of coins":
       "Please enter a valid number of coins",
   "Insufficient coins. You have": "Insufficient coins. You have",
@@ -357,6 +420,9 @@ const Map<String, String> enUS = {
   "Amount:": "Amount:",
   "Fee:": "Fee:",
   "Net Amount": "Net Amount",
+  "Settled:": "Settled:",
+  "Requested:": "Requested:",
+  "Locked until consultation is confirmed:": "Locked until consultation is confirmed:",
   "Unsettled": "Unsettled",
   "Client:": "Client:",
   "N/A": "N/A",
@@ -397,6 +463,41 @@ const Map<String, String> enUS = {
   "Withdrawal requests are processed manually":
       "Withdrawal requests are processed manually",
 
+  // Client Details & Blacklist
+  "Client Details": "Customer Details",
+  "Customer Details": "Customer Details",
+  "Regular Client · @count sessions total":
+      "Regular Client · @count sessions total",
+  "New Client · @count sessions total": "New Client · @count sessions total",
+  "No-shows": "No-shows",
+  "Recent Sessions": "Recent Sessions",
+  "Blacklist": "Blacklist",
+  "Unblacklist": "Unblacklist",
+  "Send Message": "Send Message",
+  "Failed to open chat. Please try again.":
+      "Failed to open chat. Please try again.",
+  "No recent sessions": "No recent sessions",
+  "Confirm Blacklist": "Confirm Blacklist",
+  "Confirm Unblacklist": "Confirm Unblacklist",
+  "Are you sure you want to blacklist this client?":
+      "Are you sure you want to blacklist this client?",
+  "Are you sure you want to unblacklist this client?":
+      "Are you sure you want to unblacklist this client?",
+  "This action will prevent them from booking future sessions with you.":
+      "This action will prevent them from booking future sessions with you.",
+  "They will be able to book sessions with you again.":
+      "They will be able to book sessions with you again.",
+  "Client blacklisted successfully": "Client blacklisted successfully",
+  "Client unblacklisted successfully": "Client unblacklisted successfully",
+  "Already blacklisted": "Already blacklisted",
+  "Failed to blacklist client": "Failed to blacklist client",
+  "Failed to unblacklist client": "Failed to unblacklist client",
+  "Client information is not available": "Client information is not available",
+  "Chat is not available for this consultation":
+      "Chat is not available for this consultation",
+  "Messaging is available after the consultation":
+      "Messaging is available after the consultation",
+
   // Account Settings
   "Account Settings": "Account Settings",
   "Change Password": "Change Password",
@@ -424,7 +525,7 @@ const Map<String, String> enUS = {
   "Gender": "Gender",
   "Male": "Male",
   "Female": "Female",
-  "Other": "Other",
+  "Other": "Other Documents",
   "Enter your email": "Enter your email",
   "Email": "Email",
   "Your Email": "Your Email",
@@ -435,6 +536,17 @@ const Map<String, String> enUS = {
   "Please enter a valid email": "Please enter a valid email",
   "Forgot password": "Forgot password",
   "Reset Password": "Reset Password",
+  "Password reset link sent successfully.":
+      "Password reset link sent successfully.",
+  "No account found with this email address.":
+      "No account found with this email address.",
+  "Unable to send password reset email. Please try again later.":
+      "Unable to send password reset email. Please try again later.",
+  "Please enter your email address.": "Please enter your email address.",
+  "Please enter a valid email address.": "Please enter a valid email address.",
+  "Something went wrong. Please try again.":
+      "Something went wrong. Please try again.",
+  "82-010-0000-0000": "82-010-0000-0000",
   "Page": "Page",
   "items": "items",
   "Enter your nickname": "Enter your nickname",
@@ -470,6 +582,10 @@ const Map<String, String> enUS = {
   "Tap to open file": "Tap to open file",
   "Unknown": "Unknown",
   "Rejection Reason": "Rejection Reason",
+  "Declined": "Declined",
+  "The counselor declined this reservation.":
+      "The counselor declined this reservation.",
+  "This reservation was cancelled.": "This reservation was cancelled.",
   "Unknown File": "Unknown File",
   "No additional info": "No additional info",
   "Once approved by our administrators, you will be able to provide counseling services normally.":
@@ -481,10 +597,11 @@ const Map<String, String> enUS = {
   "Select PDF or image file": "Select PDF or image file",
   "Select Document Type": "Select Document Type",
   "Cancel": "Cancel",
-  "Professional License": "Professional License",
-  "Experience Letter": "Experience Letter",
+  "Professional License": "Certificates",
+  "Experience Letter": "Work Experience",
   "Degree Certificate": "Degree Certificate",
-  "Training Certificate": "Training Certificate",
+  "Training Certificate": "Training Records",
+  "Bank Account Copy": "Copies of bank accounts",
   "Identity Document": "Identity Document",
   "Background Check": "Background Check",
   "Insurance Certificate": "Insurance Certificate",
@@ -525,6 +642,10 @@ const Map<String, String> enUS = {
   "Popular Keywords (Hashtags)": "Popular Keywords (Hashtags)",
   "Enter hashtag": "Enter hashtag",
   "Hashtag is required": "Hashtag is required",
+  "Max 15 inputs": "Max 15 inputs",
+  "Maximum 15 hashtags allowed": "Maximum 15 hashtags allowed",
+  "Failed to delete hashtag": "Failed to delete hashtag",
+  "Hashtag removed": "Hashtag removed",
   "Select at least 1 category": "Select at least 1 category",
   "Add": "Add",
   "Specialties": "Specialties",
@@ -534,18 +655,20 @@ const Map<String, String> enUS = {
   "Certifications": "Certifications",
   "Education": "Education",
   "Training": "Training",
+  "Counseling Approach": "Counseling Approach",
   "Preview": "Preview",
   "Edit": "Edit",
   "Birth Date and Time Input": "Birth Date and Time Input",
   "Consultation Settings": "Consultation Settings",
   "Consultation Methods": "Consultation Methods",
   "Tax Invoice": "Tax Invoice",
+  "Tax Invoice Issuable": "Issuable",
   "Available": "Available",
   "Not Available": "Not Available",
   "Enter coins": "Enter coins",
   "Available Days & Times": "Available Days & Times",
-  "Morning Hours (06:00 - 12:30)": "Morning Hours (06:00 - 12:30)",
-  "Afternoon Hours (13:00 - 24:00)": "Afternoon Hours (13:00 - 24:00)",
+  "Morning Hours (00:00 - 11:30)": "Morning Hours (00:00 - 11:30)",
+  "Afternoon Hours (12:00 - 23:30)": "Afternoon Hours (12:00 - 23:30)",
   "Reservation Settings": "Reservation Settings",
   "Minimum Booking Time": "Minimum Booking Time",
   "30 minutes before": "30 minutes before",
@@ -559,6 +682,14 @@ const Map<String, String> enUS = {
   "Booking Confirmation": "Booking Confirmation",
   "Auto Accept": "Auto Accept",
   "Manual Review": "Manual Review",
+  "Reservation submitted pending approval":
+      "Reservation submitted — pending counselor approval",
+  "This date is outside the booking window.":
+      "This date is outside the booking window.",
+  "This time slot is too soon. Please book at least @minutes minutes in advance.":
+      "This time slot is too soon. Please book at least @minutes minutes in advance.",
+  "Please select a time and date after the current date":
+      "Please select a time and date after the current date",
   "Holiday Settings": "Holiday Settings",
   "Regular Holidays": "Regular Holidays",
   "Temporary Holidays": "Temporary Holidays",
@@ -684,4 +815,166 @@ const Map<String, String> enUS = {
       "Would you like to make a reservation with %name% counselor?",
   "Minimum amount is %amount% coins.":
       "Minimum amount is %amount% coins.",
+  "You have already used this promotion from this banner.":
+      "You have already used this promotion from this banner.",
+  "You have already registered this coupon.":
+      "You have already registered this coupon.",
+  "Coupon registered successfully.": "Coupon registered successfully.",
+  "All coupons have been issued.": "All coupons have been issued.",
+  "This coupon code or name is not valid, not issued yet, or has expired.":
+      "This coupon code or name is not valid, not issued yet, or has expired.",
+  "This coupon is not valid yet.": "This coupon is not valid yet.",
+  "This coupon is not issued yet. Set Issue status to Issued in the admin panel.":
+      "This coupon is not issued yet. Set Issue status to Issued in the admin panel.",
+  "This coupon has expired.": "This coupon has expired.",
+  "This coupon has invalid validity dates.":
+      "This coupon has invalid validity dates.",
+  "The coupon code is required.": "The coupon code is required.",
+  "No coupon code for this promotion.": "No coupon code for this promotion.",
+  "Coin discount": "Coin discount",
+  "Coupon name": "Coupon name",
+  "How to use coupons": "How to use coupons",
+  "1. Touching the body of the coupon saves it to the coupon box on my page.":
+      "1. Touching the body of the coupon saves it to the coupon box on my page.",
+  "2. Select the desired coupon from the list of available coupons.":
+      "2. Select the desired coupon from the list of available coupons.",
+  "3. Touching \"Use\" button takes you to the coin charging page.":
+      "3. Touching \"Use\" button takes you to the coin charging page.",
+  "4. When you charge the coin, a discount is applied based on a fixed amount or a discount rate.":
+      "4. When you charge the coin, a discount is applied based on a fixed amount or a discount rate.",
+  "5. \"Multiple Uses\" allows you to use it multiple times.":
+      "5. \"Multiple Uses\" allows you to use it multiple times.",
+  "Multiple Uses": "Multiple Uses",
+  "Coupon saved to My Coupons": "Coupon saved to My Coupons",
+  "Enter coupon code or exact coupon name":
+      "Enter coupon code or exact coupon name (e.g. 20% Off)",
+  "Please enter a coupon code or name":
+      "Please enter the numeric coupon code or the exact coupon name",
+  "Coupons you can add":
+      "Coupons you can add (tap Add to save to your wallet)",
+  "Delete coupon?": "Delete coupon?",
+  "This expired coupon will be removed from your list.":
+      "This expired coupon will be removed from your list.",
+  "Coupon removed successfully": "Coupon removed successfully",
+  "Failed to delete coupon": "Failed to delete coupon",
+
+  // Counselor booking / reservation details (Figma)
+  "Booking Details": "Booking Details",
+  "Reservation Details": "Reservation Details",
+  "Delete Reservation": "Delete Reservation",
+  "Are you sure you want to delete this reservation? This action cannot be undone.":
+      "Are you sure you want to delete this reservation? This action cannot be undone.",
+  "Deleting reservation...": "Deleting reservation...",
+  "Do you want to accept this booking?": "Do you want to accept this booking?",
+  "Do you want to accept this request?": "Do you want to accept this request?",
+  "Please provide a reason for rejecting this booking.":
+      "Please provide a reason for rejecting this booking.",
+  "Please provide detailed reason for rejection...":
+      "Please provide detailed reason for rejection...",
+  "Please provide a detailed reason for rejection":
+      "Please provide a detailed reason for rejection (at least 10 characters).",
+  "Consultation Content": "Consultation Content",
+  "Expected Duration": "Expected Duration",
+  "Expected Coins": "Expected Coins",
+  "Method coin rate (per min)": "Method coin rate (per min)",
+  "Consultation Details": "Consultation Details",
+  "Additional Information": "Additional Information",
+  "Consultation Type": "Consultation Type",
+  "Scheduled Consultation": "Scheduled Consultation",
+  "General Consultation": "General Consultation",
+  "Reservation Confirmed": "Reservation Confirmed",
+  "Consultation": "Consultation",
+  "hours": "hours",
+  "minutes": "minutes",
+  "Time": "Time",
+  "Duration": "Duration",
+  "Method": "Method",
+  "Content": "Content",
+  "Reject": "Reject",
+
+  // User reservation details (Figma 510:1193)
+  "Date & Time": "Date and Time",
+  "Estimated time": "Estimated time",
+  "Undetermined": "Undetermined",
+  "Reservation Pending": "Reservation Pending",
+  "Reservation not yet confirmed.": "Reservation not yet confirmed.",
+  "Accepted": "Accepted",
+  "Confirmed": "Confirmed",
+  "Reservation Accepted": "Reservation Accepted",
+  "counselor_accepted_reservation": "@name accepted your reservation.",
+  "counselor_accepted_reservation_detail":
+      "@name accepted your reservation. Estimated: @minutes min, @coins coins.",
+  "counselor_waiting_for_user_join":
+      "Counselor @name is currently waiting for you to join the consultation.",
+  "Counselor is waiting": "Counselor is waiting",
+  "user_waiting_for_counselor_join":
+      "@name is currently waiting for you to join the consultation.",
+  "User is waiting": "User is waiting",
+  "Scheduled": "Scheduled",
+  "days_remaining": "@days days remaining",
+  "days_hours_remaining": "@days days @hours hours remaining",
+  "days_hours_minutes_remaining":
+      "@days days @hours hours @minutes minutes remaining",
+  "hours_minutes_remaining": "@hours hours @minutes minutes remaining",
+  "hours_remaining": "@hours hours remaining",
+  "minutes_remaining": "@minutes minutes remaining",
+  "minutes_seconds_remaining": "@minutes minutes @seconds seconds remaining",
+  "seconds_remaining": "@seconds seconds remaining",
+
+  // Counselor notifications
+  'New Appointment Request': 'New Appointment Request',
+  'Reservation Canceled': 'Reservation Canceled',
+  'New Consult Now request received.': 'New Consult Now request received.',
+  'New Consult Now request received from @name.':
+      'New Consult Now request received from @name.',
+  'SESSION_ENDED_BY_USER': 'The user ended the session',
+  'Delete notification': 'Delete notification',
+  'Delete all notifications': 'Delete all notifications',
+  'Delete this notification?': 'Delete this notification?',
+  'Delete all notifications?': 'Delete all notifications?',
+  'Notification deleted': 'Notification deleted',
+  'Consult Now': 'Consult Now',
+
+  // Coupons
+  "expiration period": "Expiration period",
+  "Up to": "Up to",
+  "until_suffix": "",
+  "No coupons available": "No coupons available",
+  "Check the Expired Coupons tab for coupons that have passed their end date.":
+      "Check the Expired Coupons tab for coupons that have passed their end date.",
+  "Save coupons from home promotion banners to see them here.":
+      "Save coupons from home promotion banners to see them here.",
+  "PayApp": "PayApp",
+  "DeepInHeart Payment System": "DeepInHeart Payment System",
+  "Credit/Debit Cards and Other Payment Methods":
+      "Credit/Debit Cards and Other Payment Methods",
+  "Payment": "Payment",
+  "No payment methods are currently available.": "No payment methods are currently available.",
+  "Could not open the payment app. Please install it or choose another payment option.": "Could not open the payment app. Please install it or choose another payment option.",
+  "Failed to load the payment page.": "Failed to load the payment page.",
+  "Payment was cancelled or failed.": "Payment was cancelled or failed.",
+  "Payment cancelled": "Payment cancelled",
+  "Payment not confirmed yet. If you completed the payment, your coins will be added shortly.": "Payment not confirmed yet. If you completed the payment, your coins will be added shortly.",
+  "Phone number required": "Phone number required",
+  "Verify identity": "Verify identity",
+  "Identity verification": "Identity Verification",
+  "paypal_recharge_pending":
+      "Your PayPal payment was received. Your coins are being added and will appear shortly. Please open the Coin screen again in a moment, or contact support if they do not arrive.",
+  "paypal_unavailable_message":
+      "PayPal payment is temporarily unavailable. Please try again later or contact support.",
+  "Identity verified": "Identity verified",
+  "Birth date": "Birth date",
+  "Identity verification is required to sign up in Korea. Your name, phone number, birth date and gender are filled in automatically.": "Identity verification is required to sign up in Korea. Your name, phone number, birth date and gender are filled in automatically.",
+  "Verified information cannot be edited.": "Verified information cannot be edited.",
+  "Please verify your identity first": "Please verify your identity first",
+  "Members under 19 years old cannot register.": "Members under 19 years old cannot register.",
+  "This identity is already registered.": "This identity is already registered.",
+  "Identity verification was cancelled.": "Identity verification was cancelled.",
+  "Identity verification failed. Please try again.": "Identity verification failed. Please try again.",
+  "Identity verification is not available right now. Please try again later.": "Identity verification is not available right now. Please try again later.",
+  "This counselor is not available right now.": "This counselor is not available right now.",
+  "Network error during identity verification. Please check your connection.": "Network error during identity verification. Please check your connection.",
+  "identity_card_hint":
+      "\"Identity verification\" is only required within South Korea\nPlease disregard this if you are outside of South Korea",
+  "Verify": "Verify",
 };

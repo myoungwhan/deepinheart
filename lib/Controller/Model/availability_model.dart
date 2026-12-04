@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:deepinheart/Controller/Model/services_model.dart';
+
 AvailabilityResponse availabilityResponseFromJson(String str) =>
     AvailabilityResponse.fromJson(json.decode(str));
 
@@ -34,18 +36,25 @@ class AvailabilityResponse {
 
 class AvailabilityData {
   List<DayAvailability> availability;
+  Reservation? reservation;
 
-  AvailabilityData({required this.availability});
+  AvailabilityData({required this.availability, this.reservation});
 
   factory AvailabilityData.fromJson(Map<String, dynamic> json) =>
       AvailabilityData(
         availability: List<DayAvailability>.from(
-          json["availability"].map((x) => DayAvailability.fromJson(x)),
+          (json["availability"] as List<dynamic>? ?? []).map(
+            (x) => DayAvailability.fromJson(x),
+          ),
         ),
+        reservation: json["reservation"] != null
+            ? Reservation.fromJson(json["reservation"])
+            : null,
       );
 
   Map<String, dynamic> toJson() => {
     "availability": List<dynamic>.from(availability.map((x) => x.toJson())),
+    if (reservation != null) "reservation": reservation!.toJson(),
   };
 }
 

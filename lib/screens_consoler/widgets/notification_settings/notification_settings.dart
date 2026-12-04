@@ -92,7 +92,7 @@ class _NotificationSettingsState extends State<NotificationSettings> {
     return Card(
       elevation: 2,
       shape: RoundedRectangleBorder(
-        side: BorderSide(width: 1, color: borderColor),
+        side: BorderSide(width: 1, color: context.borderThemeColor()),
         borderRadius: BorderRadius.circular(16.r),
       ),
       child: SizedBox(
@@ -112,13 +112,13 @@ class _NotificationSettingsState extends State<NotificationSettings> {
                     fontSize: FontConstants.font_18,
                     height: 1.3,
                     weight: FontWeightConstants.semiBold,
-                    color: Color(0xFF111726),
+                    color: context.themed(Color(0xFF111726), Colors.white),
                   ),
                   Spacer(),
                 ],
               ),
             ),
-            Divider(thickness: 1, color: borderColor),
+            Divider(thickness: 1, color: context.borderThemeColor()),
             UIHelper.verticalSpaceSm,
             // notification settings list
             _buildNotificationTiles(),
@@ -190,14 +190,14 @@ class _NotificationSettingsState extends State<NotificationSettings> {
                   text: title,
                   fontSize: FontConstants.font_16,
                   weight: FontWeightConstants.semiBold,
-                  color: Color(0xFF111726),
+                  color: context.themed(Color(0xFF111726), Colors.white),
                 ),
                 SizedBox(height: 4.h),
                 CustomText(
                   text: description,
                   fontSize: FontConstants.font_14,
                   weight: FontWeightConstants.regular,
-                  color: lightGREY,
+                  color: context.textSecondaryColor(lightGREY),
                 ),
               ],
             ),
@@ -211,7 +211,10 @@ class _NotificationSettingsState extends State<NotificationSettings> {
               width: 46.w,
               height: 26.h,
               decoration: BoxDecoration(
-                color: value ? primaryColorConsulor : Color(0xFFE5E7EB),
+                color:
+                    value
+                        ? primaryColorConsulor
+                        : context.themed(Color(0xFFE5E7EB), darkBorderColor),
                 borderRadius: BorderRadius.circular(9999),
               ),
               child: Stack(

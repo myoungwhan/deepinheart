@@ -1,8 +1,8 @@
 import 'package:deepinheart/Controller/Viewmodel/loading_provider.dart';
 import 'package:deepinheart/screens/reservations/reservation_screen.dart';
 import 'package:deepinheart/services/translation_helper.dart';
-import 'package:deepinheart/services/translation_service.dart';
 import 'package:deepinheart/views/app_icons.dart';
+import 'package:deepinheart/views/colors.dart';
 import 'package:deepinheart/views/custom_button.dart';
 import 'package:deepinheart/views/custom_text.dart';
 import 'package:deepinheart/views/font_constants.dart';
@@ -18,6 +18,7 @@ class ConfirmationReservationDialog extends StatefulWidget {
   final String time;
   final String method;
   final String? packageName;
+  final bool isManualReview;
   final Future<Map<String, dynamic>?> Function() onConfirm;
 
   const ConfirmationReservationDialog({
@@ -27,6 +28,7 @@ class ConfirmationReservationDialog extends StatefulWidget {
     required this.time,
     required this.method,
     this.packageName,
+    this.isManualReview = false,
     required this.onConfirm,
   }) : super(key: key);
 
@@ -58,7 +60,9 @@ class _ConfirmationReservationDialogState
               text:
                   !isChecked
                       ? "Reservation for consultation".tr
-                      : "Reservation has been completed".tr,
+                      : widget.isManualReview
+                          ? "Reservation submitted pending approval".tr
+                          : "Reservation has been completed".tr,
               fontSize: FontConstants.font_17,
               weight: FontWeightConstants.bold,
             ),
@@ -78,7 +82,7 @@ class _ConfirmationReservationDialogState
               padding: EdgeInsets.all(10),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(18.84),
-                color: Color(0xffF9FAFB),
+                color: context.surfaceAltColor(Color(0xffF9FAFB)),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -137,8 +141,8 @@ class _ConfirmationReservationDialogState
                             Get.back();
                           },
                           text: "cancellation".tr,
-                          textcolor: Colors.black,
-                          color: Colors.white,
+                          textcolor: context.textPrimaryColor,
+                          color: context.surfaceColor,
                           buttonBorderColor: Colors.grey,
                         ),
                       ),
@@ -169,10 +173,7 @@ class _ConfirmationReservationDialogState
                           );
 
                           setState(() {
-                            errorMessage =
-                                message ??
-                                'Failed to book appointment. Please try again.'
-                                    .tr;
+                            errorMessage = message;
                           });
                         }
                       } catch (e) {

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:deepinheart/Controller/Model/counselor_dashboard_model.dart';
 import 'package:deepinheart/Controller/Viewmodel/counselor_appointment_provider.dart';
+import 'package:deepinheart/Controller/Viewmodel/setting_provider.dart';
 import 'package:deepinheart/Controller/Viewmodel/userviewmodel.dart';
 import 'package:deepinheart/config/api_endpoints.dart';
 import 'package:deepinheart/config/string_constants.dart';
@@ -10,7 +11,11 @@ import 'package:deepinheart/screens_consoler/widgets/fav_clients/fav_clients.dar
 import 'package:deepinheart/screens_consoler/widgets/notification_icon_widget.dart';
 import 'package:deepinheart/screens_consoler/widgets/feedback/custom_feednack.dart';
 import 'package:deepinheart/screens_consoler/widgets/notification_settings/notification_settings.dart';
+import 'package:deepinheart/services/counselor_waiting_alert_service.dart';
+import 'package:deepinheart/services/locale_currency.dart';
+import 'package:deepinheart/screens_consoler/revenues/revenue_formatters.dart';
 import 'package:deepinheart/views/consuler_custom_nav_bar.dart';
+import 'package:deepinheart/views/root_tab_exit_scope.dart';
 import 'package:deepinheart/views/custom_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -33,7 +38,8 @@ class DashboardScreen extends StatefulWidget {
   _DashboardScreenState createState() => _DashboardScreenState();
 }
 
-class _DashboardScreenState extends State<DashboardScreen> {
+class _DashboardScreenState extends State<DashboardScreen>
+    with WidgetsBindingObserver {
   bool isConsultationRoomActive = true;
   TimePeriod selectedTimePeriod = TimePeriod.day;
   late DashboardData dashboardData;
@@ -42,6 +48,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     dashboardData = DashboardData.sample();
     // Initialize consultation room status from user model
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -53,6 +60,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
         });
       }
       userViewModel.callConsulerDashboardData();
+      final counselorId = userViewModel.userModel?.data.id;
+      if (counselorId != null && counselorId > 0) {
+        CounselorWaitingAlertService.startListeningForCounselor(counselorId);
+      }
     });
 
     // Start background refresh timer (every 30 seconds)
@@ -65,12 +76,26 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _backgroundRefreshTimer?.cancel();
     super.dispose();
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      // Refresh Reservation + stats when returning to the app / dashboard.
+      context.read<UserViewModel>().refreshCounselorHomeAfterConsultation(
+        scheduleRetries: false,
+      );
+    }
+  }
+
   // Silent refresh without loading indicators
-  void _silentRefresh() {
+  Future<void> _silentRefresh() async {
+    if (!mounted) return;
+    await context.read<UserViewModel>().callConsulerDashboardData();
+    if (!mounted) return;
     context.read<CounselorAppointmentProvider>().fetchAppointmentsSilently(
       context,
     );
@@ -78,11 +103,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   Future<void> _refreshDashboard() async {
     await context.read<UserViewModel>().callConsulerDashboardData();
-    context.read<CounselorAppointmentProvider>().fetchAppointments(context);
+    if (!mounted) return;
+    await context.read<CounselorAppointmentProvider>().fetchAppointments(
+      context,
+    );
+    if (!mounted) return;
+    await context.read<SettingProvider>().fetchSettings(context);
   }
 
   /// Get formatted revenue value based on selected time period
-  String _getRevenueValue(CounselorDashboardData? apiData, TimePeriod period) {
+  String _getRevenueValue(
+    CounselorDashboardData? apiData,
+    TimePeriod period,
+    SettingProvider settingProvider,
+  ) {
     if (apiData == null) {
       return dashboardData.revenue.getFormattedRevenue(period);
     }
@@ -98,6 +132,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
       case TimePeriod.month:
         revenueAmount = apiData.revenue.monthly;
         break;
+    }
+
+    if (LocaleCurrency.isUsdLocale) {
+      final usdAmount = settingProvider.krwToUsd(revenueAmount);
+      if (usdAmount != null) return RevenueFormatters.formatMoney(usdAmount);
     }
 
     return '$appCurrency ${revenueAmount.toStringAsFixed(0)}';
@@ -135,8 +174,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
+    return RootTabExitScope(
+      child: Scaffold(
+      backgroundColor: context.themed(Colors.white, darkScaffoldColor),
       appBar: appbar(),
       bottomNavigationBar: ConsulerCustomBottomNav(0),
       body: RefreshIndicator(
@@ -151,8 +191,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Dashboard Grid
-                Consumer<UserViewModel>(
-                  builder: (context, userViewModel, child) {
+                Consumer2<UserViewModel, SettingProvider>(
+                  builder: (context, userViewModel, settingProvider, child) {
                     final apiData = userViewModel.counselorDashboard;
 
                     return GridView.count(
@@ -183,6 +223,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           revenue: _getRevenueValue(
                             apiData,
                             selectedTimePeriod,
+                            settingProvider,
                           ),
                           changePercentage: _getChangePercentage(
                             apiData,
@@ -219,9 +260,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
                         // Rating Card
                         RatingCard(
-                          rating:
-                              apiData?.rating.toString() ??
-                              dashboardData.rating.averageRating.toString(),
+                          rating: (apiData?.rating ??
+                                  dashboardData.rating.averageRating)
+                              .toDouble()
+                              .toStringAsFixed(1),
                           totalReviews:
                               apiData?.rating_count.toString() ??
                               dashboardData.rating.totalReviews.toString(),
@@ -263,7 +305,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
         ),
       ),
+    ),
     );
+  }
+
+  String _counselorDisplayName(UserViewModel userViewModel) {
+    final data = userViewModel.userModel?.data;
+    final nickname = data?.nickName.trim() ?? '';
+    if (nickname.isNotEmpty) return nickname;
+    final name = data?.name.trim() ?? '';
+    if (name.isNotEmpty) return name;
+    return 'Counselor Dashboard'.tr;
   }
 
   PreferredSize appbar() {
@@ -272,7 +324,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       child: Container(
         height: 120.h,
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.surfaceColor,
           boxShadow: [
             BoxShadow(
               color: Color(0x0C000000),
@@ -292,11 +344,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 // Title
                 Expanded(
                   flex: 2,
-                  child: CustomText(
-                    text: 'Counselor Dashboard'.tr,
-                    height: 1.2,
-                    fontSize: FontConstants.font_18,
-                    weight: FontWeightConstants.bold,
+                  child: Consumer<UserViewModel>(
+                    builder: (context, userViewModel, _) {
+                      return CustomText(
+                        text: _counselorDisplayName(userViewModel),
+                        height: 1.2,
+                        fontSize: FontConstants.font_18,
+                        weight: FontWeightConstants.bold,
+                      );
+                    },
                   ),
                 ),
 
@@ -308,7 +364,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     children: [
                       CustomText(
                         text: 'Consultation\nRoom'.tr,
-                        color: Color(0xFF4A5462),
+                        color: context.textSecondaryColor(Color(0xFF4A5462)),
                       ),
                       SizedBox(width: 12.w),
 
@@ -329,7 +385,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             color:
                                 isConsultationRoomActive
                                     ? primaryColorConsulor
-                                    : Color(0xFFE5E7EB),
+                                    : context.themed(
+                                      Color(0xFFE5E7EB),
+                                      darkBorderColor,
+                                    ),
                             borderRadius: BorderRadius.circular(9999),
                           ),
                           child: Stack(

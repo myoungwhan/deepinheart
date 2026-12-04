@@ -1,20 +1,23 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:ui';
 
 import 'package:deepinheart/Controller/Model/time_slot_model.dart';
 import 'package:deepinheart/Controller/Viewmodel/booking_viewmodel.dart';
 import 'package:deepinheart/Controller/Viewmodel/counselor_appointment_provider.dart';
 import 'package:deepinheart/Controller/Viewmodel/service_provider.dart';
 import 'package:deepinheart/Controller/Viewmodel/userviewmodel.dart';
-import 'package:deepinheart/config/agora_config.dart';
 import 'package:deepinheart/config/api_endpoints.dart';
 import 'package:deepinheart/config/string_constants.dart';
-import 'package:deepinheart/screens/calls/chat_screen.dart';
-import 'package:deepinheart/screens/calls/video_call_screen.dart';
-import 'package:deepinheart/screens/calls/voice_call_screen.dart';
+import 'package:deepinheart/screens/calls/chat_history_screen.dart';
+import 'package:deepinheart/services/time_slot_display_helper.dart';
 import 'package:deepinheart/screens_consoler/models/appointment_model.dart';
 import 'package:deepinheart/screens_consoler/widgets/consultation_management/appointment_details_dialog.dart';
+import 'package:deepinheart/screens_consoler/widgets/consultation_management/client_details_dialog.dart';
+import 'package:deepinheart/screens_consoler/widgets/consultation_management/counselor_accept_booking_dialog.dart';
+import 'package:deepinheart/screens_consoler/widgets/consultation_management/counselor_appointment_ui_helpers.dart';
+import 'package:deepinheart/screens_consoler/widgets/consultation_management/counselor_pending_booking_screen.dart';
+import 'package:deepinheart/screens_consoler/widgets/consultation_management/counselor_reject_booking_dialog.dart';
+import 'package:deepinheart/screens_consoler/widgets/consultation_management/counselor_reservation_details_screen.dart';
 import 'package:deepinheart/views/colors.dart';
 import 'package:deepinheart/screens/home/widget/sub_category_chip.dart';
 import 'package:deepinheart/screens_consoler/widgets/consultation_management/consultation_tab_bar.dart';
@@ -30,17 +33,21 @@ import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:table_calendar/table_calendar.dart';
 
 class ConsultaionCardview extends StatefulWidget {
   final ConsultationTab type;
   final AppointmentData appointment;
 
+  /// When set (reservation list, deduped consult_now row), total open consult_now
+  /// requests for this client; shown as `Name(count)` (e.g. user1(3)).
+  final int? consultNowRequestCount;
+
   const ConsultaionCardview({
     Key? key,
     required this.type,
     required this.appointment,
+    this.consultNowRequestCount,
   }) : super(key: key);
 
   @override
@@ -52,7 +59,6 @@ class _ConsultaionCardviewState extends State<ConsultaionCardview>
   Timer? _updateTimer;
   String _remainingTime = "";
   Color _remainingTimeColor = Colors.grey;
-  bool _canJoin = false;
   late AnimationController _blinkController;
   bool _hasPlayedSound = false;
 
@@ -88,6 +94,34 @@ class _ConsultaionCardviewState extends State<ConsultaionCardview>
   }
 
   @override
+  void didUpdateWidget(covariant ConsultaionCardview oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final oldApt = oldWidget.appointment;
+    final newApt = widget.appointment;
+    final countChanged =
+        oldWidget.consultNowRequestCount != widget.consultNowRequestCount;
+    if (oldApt.id != newApt.id ||
+        oldApt.counselorStatus != newApt.counselorStatus ||
+        oldApt.status != newApt.status ||
+        countChanged) {
+      if (oldApt.id != newApt.id ||
+          oldApt.counselorStatus != newApt.counselorStatus ||
+          oldApt.status != newApt.status) {
+        _hasPlayedSound = false;
+      }
+      _updateRemainingTime();
+      _checkAndPlaySound();
+      if (_isConsultNowRequest(newApt)) {
+        if (!_blinkController.isAnimating) {
+          _blinkController.repeat(reverse: true);
+        }
+      } else if (_blinkController.isAnimating) {
+        _blinkController.stop();
+      }
+    }
+  }
+
+  @override
   void dispose() {
     _updateTimer?.cancel();
     _blinkController.dispose();
@@ -118,7 +152,6 @@ class _ConsultaionCardviewState extends State<ConsultaionCardview>
     setState(() {
       _remainingTime = _getRemainingTime();
       _remainingTimeColor = _getRemainingTimeColor();
-      _canJoin = _canCounselorJoin();
     });
   }
 
@@ -134,144 +167,57 @@ class _ConsultaionCardviewState extends State<ConsultaionCardview>
   AppointmentData get appointment => widget.appointment;
   ConsultationTab get type => widget.type;
 
-  // Start video/voice call based on appointment method
-  void _startCall(BuildContext context) async {
-    // Get channel name from appointment
-    final channelName = appointment.chanelId;
-
-    // Generate unique user ID for counselor
-    final userId = AgoraConfig.generateUserId();
-
-    // Get client/user name
-    final clientName = appointment.user?.name ?? 'Client';
-
-    // Counselor rate (you can get this from service data if available, using default 50.0)
-    final counselorRate =
-        appointment.reservedCoins > 0
-            ? appointment.reservedCoins.toDouble()
-            : 50.0;
-
-    print('=== Starting Call ===');
-    print('Channel Name: $channelName');
-    print('User ID: $userId');
-    print('Client: $clientName');
-    print('Method: ${appointment.methodText}');
-    print('Rate: $counselorRate');
-    print('==================');
-
-    // Check if this is a reservation (scheduled appointment) and user is offline
-    final isReservation = appointment.type.toLowerCase() == 'appointment';
-    final isUserOffline = appointment.user?.isOnline != true;
-
-    if (isReservation && isUserOffline) {
-      // For reservations: if user is offline, send message and play sound
-      await _sendWaitingMessage(context);
-      _playNotificationSound();
-      return; // Don't start the call, just notify the user
+  String _clientNameLabel(AppointmentData currentAppointment) {
+    final user = currentAppointment.user ?? appointment.user;
+    final base =
+        (user != null && user.displayName.isNotEmpty)
+            ? user.displayName
+            : 'Client';
+    final n = widget.consultNowRequestCount;
+    if (n != null && n >= 1 && currentAppointment.isConsultNow) {
+      return '$base($n)';
     }
-
-    // Navigate based on consultation method
-    if (appointment.method.toLowerCase() == 'video_call') {
-      await Get.to(
-        () => VideoCallScreen(
-          counslername: clientName,
-          channelName: channelName,
-          userId: userId,
-          counselorRate: counselorRate,
-          appointmentId: appointment.id, // Pass appointment ID for coin updates
-          isCounsler: true,
-          isTroat: appointment.isTroat,
-        ),
-      );
-      _refreshAppointmentsSilently();
-    } else if (appointment.method.toLowerCase() == 'voice_call') {
-      await Get.to(
-        () => VoiceCallScreen(
-          isCounselor: true,
-          counslername: clientName,
-          channelName: channelName,
-          userId: userId,
-          counselorRate: counselorRate,
-          appointmentId: appointment.id, // Pass appointment ID for coin updates
-          isTroat: appointment.isTroat,
-        ),
-      );
-
-      _refreshAppointmentsSilently();
-    } else if (appointment.method.toLowerCase() == 'chat') {
-      await Get.to(
-        () => ChatScreen(
-          isCounselor: true,
-          counselorName: clientName,
-          channelName: channelName,
-          userId: userId,
-          counselorRate: counselorRate,
-          appointmentId: appointment.id,
-          isTroat: appointment.isTroat,
-        ),
-      );
-      _refreshAppointmentsSilently();
-    } else {
-      // Default to video call
-      await Get.to(
-        () => VideoCallScreen(
-          counslername: clientName,
-          channelName: channelName,
-          userId: userId,
-          counselorRate: counselorRate,
-          appointmentId: appointment.id, // Pass appointment ID for coin updates
-          isCounsler: true,
-          isTroat: appointment.isTroat,
-        ),
-      );
-      _refreshAppointmentsSilently();
-    }
+    return base;
   }
 
-  // Send push notification when user is offline
-  Future<void> _sendWaitingMessage(BuildContext context) async {
-    try {
-      // Get user_id from appointment
-      final userId = appointment.user?.id;
-      if (userId == null) {
-        debugPrint('❌ No user_id available to send notification');
-        return;
-      }
+  // Start video/voice call based on appointment method (Agora vs WebRTC from settings)
+  Future<void> _startCall(
+    BuildContext context, [
+    AppointmentData? forAppointment,
+  ]) async {
+    final apt = forAppointment ?? appointment;
 
-      final request = http.MultipartRequest(
-        'POST',
-        Uri.parse('${ApiEndPoints.BASE_URL}send-notification'),
+    // Consult Now: Join only after Accept (prevents unbilled calls).
+    if (apt.isConsultNow && !apt.isAccepted) {
+      UIHelper.showMySnak(
+        context: context,
+        message: 'Please accept the consultation first'.tr,
+        isError: true,
       );
-
-      final waitingMessage = "Now waiting for consultation".tr;
-      request.fields.addAll({
-        'user_id': userId.toString(),
-        'title': 'Consultation Request'.tr,
-        'body': waitingMessage,
-      });
-
-      final response = await request.send();
-
-      if (response.statusCode == 200) {
-        final responseData = await response.stream.bytesToString();
-        debugPrint('✅ Push notification sent successfully: $responseData');
-        Get.snackbar(
-          'Message Sent'.tr,
-          waitingMessage,
-          snackPosition: SnackPosition.TOP,
-          backgroundColor: Colors.blue,
-          colorText: Colors.white,
-          duration: Duration(seconds: 2),
-        );
-      } else {
-        final errorMessage = response.reasonPhrase ?? 'Unknown error';
-        debugPrint(
-          '❌ Failed to send push notification: ${response.statusCode} - $errorMessage',
+      if (apt.isPending) {
+        await showCounselorAcceptBookingDialog(
+          context: context,
+          appointment: apt,
+          onAccepted: () {},
+          estimatedDurationMinutes:
+              CounselorAppointmentUiHelpers.durationMinutes(apt) ?? 30,
         );
       }
-    } catch (e) {
-      debugPrint('❌ Error sending push notification: $e');
+      return;
     }
+
+    if (!CounselorAppointmentUiHelpers.canCounselorJoin(apt)) {
+      UIHelper.showMySnak(
+        context: context,
+        message: 'Please accept the consultation first'.tr,
+        isError: true,
+      );
+      return;
+    }
+
+    _playNotificationSound();
+    await CounselorAppointmentUiHelpers.startConsultNowSession(context, apt);
+    _refreshAppointmentsSilently();
   }
 
   // Play notification sound
@@ -386,191 +332,170 @@ class _ConsultaionCardviewState extends State<ConsultaionCardview>
     }
   }
 
-  // Get remaining time until appointment
+  // Get remaining time until appointment (KST — matches user reservations).
   String _getRemainingTime() {
-    if (appointment.date == null || appointment.timeSlot == null) {
-      return appointment.statusText;
-    }
-
-    try {
-      // Parse appointment date
-      final dateParts = appointment.date!.split('-');
-      if (dateParts.length != 3) return appointment.statusText;
-
-      final year = int.parse(dateParts[0]);
-      final month = int.parse(dateParts[1]);
-      final day = int.parse(dateParts[2]);
-
-      // Parse time from displayTime (e.g., "10:00 AM - 11:00 AM" or "10:00 - 11:00")
-      final displayTime = appointment.timeSlot!.displayTime;
-      final timeParts = displayTime.split(' - ');
-      if (timeParts.isEmpty) return appointment.statusText;
-
-      final startTimeStr = timeParts[0].trim();
-
-      // Parse start time
-      int hour = 0;
-      int minute = 0;
-
-      if (startTimeStr.contains('AM') || startTimeStr.contains('PM')) {
-        // 12-hour format (e.g., "10:00 AM")
-        final isPM = startTimeStr.contains('PM');
-        final timeOnly = startTimeStr.replaceAll(RegExp(r'[APM\s]'), '');
-        final hm = timeOnly.split(':');
-        hour = int.parse(hm[0]);
-        minute = hm.length > 1 ? int.parse(hm[1]) : 0;
-
-        if (isPM && hour != 12) hour += 12;
-        if (!isPM && hour == 12) hour = 0;
-      } else {
-        // 24-hour format (e.g., "10:00")
-        final hm = startTimeStr.split(':');
-        hour = int.parse(hm[0]);
-        minute = hm.length > 1 ? int.parse(hm[1]) : 0;
-      }
-
-      final appointmentDateTime = DateTime(year, month, day, hour, minute);
-      final now = DateTime.now();
-      final difference = appointmentDateTime.difference(now);
-
-      if (difference.isNegative) {
-        return "Started".tr;
-      }
-
-      if (difference.inDays > 0) {
-        return "${difference.inDays}d ${difference.inHours % 24}h ${"left".tr}";
-      } else if (difference.inHours > 0) {
-        return "${difference.inHours}h ${difference.inMinutes % 60}m ${"left".tr}";
-      } else if (difference.inMinutes > 0) {
-        return "${difference.inMinutes}m ${"left".tr}";
-      } else {
-        return "Starting soon".tr;
-      }
-    } catch (e) {
-      return appointment.statusText;
-    }
+    return CounselorAppointmentUiHelpers.timeUntilReservationLabel(appointment);
   }
 
-  // Get color for remaining time
+  // Get color for remaining time (KST-based).
   Color _getRemainingTimeColor() {
-    if (appointment.date == null || appointment.timeSlot == null) {
-      return _getStatusColor();
-    }
-
-    try {
-      final dateParts = appointment.date!.split('-');
-      if (dateParts.length != 3) return _getStatusColor();
-
-      final year = int.parse(dateParts[0]);
-      final month = int.parse(dateParts[1]);
-      final day = int.parse(dateParts[2]);
-
-      final displayTime = appointment.timeSlot!.displayTime;
-      final timeParts = displayTime.split(' - ');
-      if (timeParts.isEmpty) return _getStatusColor();
-
-      final startTimeStr = timeParts[0].trim();
-
-      int hour = 0;
-      int minute = 0;
-
-      if (startTimeStr.contains('AM') || startTimeStr.contains('PM')) {
-        final isPM = startTimeStr.contains('PM');
-        final timeOnly = startTimeStr.replaceAll(RegExp(r'[APM\s]'), '');
-        final hm = timeOnly.split(':');
-        hour = int.parse(hm[0]);
-        minute = hm.length > 1 ? int.parse(hm[1]) : 0;
-
-        if (isPM && hour != 12) hour += 12;
-        if (!isPM && hour == 12) hour = 0;
-      } else {
-        final hm = startTimeStr.split(':');
-        hour = int.parse(hm[0]);
-        minute = hm.length > 1 ? int.parse(hm[1]) : 0;
-      }
-
-      final appointmentDateTime = DateTime(year, month, day, hour, minute);
-      final now = DateTime.now();
-      final difference = appointmentDateTime.difference(now);
-
-      if (difference.isNegative) {
-        return Colors.blue; // Started
-      } else if (difference.inHours < 1) {
-        return Colors.orange; // Less than 1 hour
-      } else if (difference.inHours < 24) {
-        return greenColor; // Today
-      } else {
-        return Colors.grey; // Future
-      }
-    } catch (e) {
-      return _getStatusColor();
-    }
+    return CounselorAppointmentUiHelpers.remainingTimeColor(
+      appointment,
+      fallback: _getStatusColor(),
+    );
   }
 
-  // Check if appointment time has been reached (for showing Join button)
-  bool _isAppointmentTimeReached() {
-    if (appointment.date == null || appointment.timeSlot == null) {
-      return false;
+  /// Pending → Accept/Decline only. Accepted+ready → Join only. Never both.
+  Widget _buildReservationActionColumn(
+    BuildContext context,
+    AppointmentData currentAppointment,
+  ) {
+    final canJoin = CounselorAppointmentUiHelpers.canCounselorJoin(
+      currentAppointment,
+    );
+
+    if (currentAppointment.isPending) {
+      return Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildRequestingStatusChip(currentAppointment),
+          Padding(
+            padding: EdgeInsets.only(top: 8.h),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                GestureDetector(
+                  onTap: () {
+                    if (currentAppointment.isAppointment) {
+                      Get.to(
+                        () => CounselorPendingBookingScreen(
+                          appointment: currentAppointment,
+                        ),
+                      );
+                      return;
+                    }
+                    showCounselorAcceptBookingDialog(
+                      context: context,
+                      appointment: currentAppointment,
+                      onAccepted: () {},
+                      estimatedDurationMinutes:
+                          CounselorAppointmentUiHelpers.durationMinutes(
+                            currentAppointment,
+                          ) ??
+                          30,
+                    );
+                  },
+                  child: SubCategoryChipCategory(
+                    text: "Accept".tr,
+                    color: primaryColorConsulor,
+                    fontSize: FontConstants.font_10,
+                    isBackgroundDark: true,
+                    shrinkWrap: true,
+                  ),
+                ),
+                UIHelper.horizontalSpaceSm5,
+                GestureDetector(
+                  onTap: () {
+                    showCounselorRejectBookingDialog(
+                      context: context,
+                      appointment: currentAppointment,
+                      onRejected: () {},
+                    );
+                  },
+                  child: SubCategoryChipCategory(
+                    text: "Decline".tr,
+                    color: Colors.red,
+                    fontSize: FontConstants.font_10,
+                    isBackgroundDark: true,
+                    shrinkWrap: true,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      );
     }
 
-    try {
-      final dateParts = appointment.date!.split('-');
-      if (dateParts.length != 3) return false;
-
-      final year = int.parse(dateParts[0]);
-      final month = int.parse(dateParts[1]);
-      final day = int.parse(dateParts[2]);
-
-      final displayTime = appointment.timeSlot!.displayTime;
-      final timeParts = displayTime.split(' - ');
-      if (timeParts.isEmpty) return false;
-
-      final startTimeStr = timeParts[0].trim();
-
-      int hour = 0;
-      int minute = 0;
-
-      if (startTimeStr.contains('AM') || startTimeStr.contains('PM')) {
-        final isPM = startTimeStr.contains('PM');
-        final timeOnly = startTimeStr.replaceAll(RegExp(r'[APM\s]'), '');
-        final hm = timeOnly.split(':');
-        hour = int.parse(hm[0]);
-        minute = hm.length > 1 ? int.parse(hm[1]) : 0;
-
-        if (isPM && hour != 12) hour += 12;
-        if (!isPM && hour == 12) hour = 0;
-      } else {
-        final hm = startTimeStr.split(':');
-        hour = int.parse(hm[0]);
-        minute = hm.length > 1 ? int.parse(hm[1]) : 0;
-      }
-
-      final appointmentDateTime = DateTime(year, month, day, hour, minute);
-      final now = DateTime.now();
-
-      // Time is reached if current time is at or after appointment time
-      return now.isAfter(appointmentDateTime) ||
-          now.isAtSameMomentAs(appointmentDateTime);
-    } catch (e) {
-      return false;
+    if (canJoin) {
+      return Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          GestureDetector(
+            onTap: () => _startCall(context, currentAppointment),
+            child: SubCategoryChipCategory(
+              text: "Join Now".tr,
+              color: primaryColorConsulor,
+              fontSize: FontConstants.font_12,
+              isBackgroundDark: true,
+              shrinkWrap: true,
+            ),
+          ),
+          if (currentAppointment.isAppointment)
+            Padding(
+              padding: const EdgeInsets.only(top: 8.0),
+              child: GestureDetector(
+                onTap: () => _showRescheduleConfirmation(context),
+                child: SubCategoryChipCategory(
+                  text: "Reschedule".tr,
+                  color: context.themed(Colors.white, darkSurfaceAltColor),
+                  textColor: context.textPrimaryColor,
+                  borderColor: Colors.grey,
+                  shrinkWrap: true,
+                ),
+              ),
+            ),
+        ],
+      );
     }
-  }
 
-  // Check if counselor can join
-  bool _canCounselorJoin() {
-    // For scheduled appointments: time reached + status confirmed
-    final isScheduledAppointmentReady =
-        appointment.type.toLowerCase() == 'appointment' &&
-        _isAppointmentTimeReached() &&
-        appointment.statusText == "Confirmed";
-
-    // For consult_now: counselor accepted + status upcoming
-    final isConsultNowReady =
-        appointment.type.toLowerCase() == 'consult_now' &&
-        appointment.counselorStatus.toLowerCase() == 'accept' &&
-        appointment.status.toLowerCase() == 'upcoming';
-
-    return isScheduledAppointmentReady || isConsultNowReady;
+    // Accepted but not joinable yet (scheduled countdown), or other statuses.
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        currentAppointment.isAppointment &&
+                (currentAppointment.isAccepted ||
+                    currentAppointment.isConfirmed)
+            ? SubCategoryChip(
+              text: _remainingTime,
+              color: _remainingTimeColor,
+            )
+            : _buildRequestingStatusChip(currentAppointment),
+        if (currentAppointment.isAppointment &&
+            (currentAppointment.isAccepted || currentAppointment.isConfirmed))
+          Padding(
+            padding: const EdgeInsets.only(top: 8.0),
+            child: GestureDetector(
+              onTap: () => _showRescheduleConfirmation(context),
+              child: SubCategoryChipCategory(
+                text: "Reschedule".tr,
+                color: context.themed(Colors.white, darkSurfaceAltColor),
+                textColor: context.textPrimaryColor,
+                borderColor: Colors.grey,
+                shrinkWrap: true,
+              ),
+            ),
+          )
+        else if (currentAppointment.statusText ==
+            enumServiceStatus.Declined.name)
+          const SizedBox.shrink()
+        else if (!currentAppointment.isConsultNow &&
+            !currentAppointment.isPending)
+          Padding(
+            padding: const EdgeInsets.only(top: 8.0),
+            child: SubCategoryChip(
+              text: "End Session".tr,
+              color: Colors.red,
+            ),
+          ),
+      ],
+    );
   }
 
   // Check if this is a consult_now request (pending status)
@@ -621,19 +546,17 @@ class _ConsultaionCardviewState extends State<ConsultaionCardview>
 
   // View chat history for completed chat appointments (no coin deduction)
   void _viewChatHistory(BuildContext context) {
-    final channelName = appointment.chanelId;
-    final userId = AgoraConfig.generateUserId();
-    final clientName = appointment.user?.name ?? 'Client';
+    final clientName =
+        appointment.user?.displayName.isNotEmpty == true
+            ? appointment.user!.displayName
+            : 'Client';
 
     Get.to(
-      () => ChatScreen(
+      () => ChatHistoryScreen(
         isCounselor: true,
         counselorName: clientName,
-        channelName: channelName,
-        userId: userId,
         appointmentId: appointment.id,
-        isViewOnly: true, // View-only mode - no coin deduction
-        isTroat: appointment.isTroat,
+        counselorId: appointment.counselor.id,
       ),
     );
   }
@@ -657,20 +580,63 @@ class _ConsultaionCardviewState extends State<ConsultaionCardview>
 
         return GestureDetector(
           onTap: () {
-            showDialog(
-              context: context,
-              builder:
-                  (context) =>
-                      AppointmentDetailsDialog(appointment: currentAppointment),
-            );
+            // Completed tab / finished sessions: body tap must not open call screens.
+            // Details / View Chat use their own buttons.
+            if (type == ConsultationTab.completed ||
+                currentAppointment.isCompleted) {
+              return;
+            }
+
+            if (currentAppointment.isConsultNow) {
+              CounselorAppointmentUiHelpers.handleConsultNowBodyTap(
+                context,
+                currentAppointment,
+                showAcceptDialog: () {
+                  showCounselorAcceptBookingDialog(
+                    context: context,
+                    appointment: currentAppointment,
+                    onAccepted: () {},
+                    estimatedDurationMinutes:
+                        CounselorAppointmentUiHelpers.durationMinutes(
+                          currentAppointment,
+                        ) ??
+                        30,
+                  );
+                },
+              );
+              return;
+            }
+
+            if (currentAppointment.isPending) {
+              Get.to(
+                () => CounselorPendingBookingScreen(
+                  appointment: currentAppointment,
+                ),
+              );
+            } else if (currentAppointment.isConfirmed ||
+                currentAppointment.isAccepted) {
+              Get.to(
+                () => CounselorReservationDetailsScreen(
+                  appointment: currentAppointment,
+                ),
+              );
+            } else {
+              showDialog(
+                context: context,
+                builder:
+                    (context) => AppointmentDetailsDialog(
+                      appointment: currentAppointment,
+                    ),
+              );
+            }
           },
           child: Card(
             shape: RoundedRectangleBorder(
-              side: BorderSide(color: borderColor, width: .5),
+              side: BorderSide(color: context.borderThemeColor(), width: .5),
               borderRadius: BorderRadius.circular(16.r),
             ),
             child: SizedBox(
-              width: Get.width,
+              width: double.infinity,
               child: Padding(
                 padding: EdgeInsets.all(15),
                 child: Row(
@@ -683,10 +649,7 @@ class _ConsultaionCardviewState extends State<ConsultaionCardview>
                           Row(
                             children: [
                               CustomText(
-                                text:
-                                    currentAppointment.user?.name ??
-                                    appointment.user?.name ??
-                                    'Client',
+                                text: _clientNameLabel(currentAppointment),
                                 align: TextAlign.start,
                                 weight: FontWeightConstants.medium,
                               ),
@@ -738,7 +701,7 @@ class _ConsultaionCardviewState extends State<ConsultaionCardview>
                                     isAllowRating: false,
                                     itemSize: 12.0,
                                     fsize: FontConstants.font_12,
-                                    text: appointment.rating.toString(),
+                                    text: appointment.rating.toStringAsFixed(1),
                                   )
                                   : Container(),
                             ],
@@ -747,14 +710,14 @@ class _ConsultaionCardviewState extends State<ConsultaionCardview>
                           CustomText(
                             text: appointment.displayDateTime.tr,
                             fontSize: FontConstants.font_12,
-                            color: lightGREY,
+                            color: context.textSecondaryColor(lightGREY),
                           ),
                           UIHelper.verticalSpaceSm5,
                           CustomText(
                             text:
                                 "${(appointment.methodText).tr}${appointment.timeSlot?.displayTime != null ? ' · ${_formatDisplayTime(appointment.timeSlot!.displayTime)}' : ''}",
                             fontSize: FontConstants.font_12,
-                            color: lightGREY,
+                            color: context.textSecondaryColor(lightGREY),
                           ),
                           UIHelper.verticalSpaceSm5,
                           type != ConsultationTab.reservation
@@ -827,142 +790,23 @@ class _ConsultaionCardviewState extends State<ConsultaionCardview>
                                       side: BorderSide(color: Colors.grey),
                                       borderRadius: BorderRadius.circular(30.r),
                                     ),
-                                    onPressed: () {},
+                                    onPressed: () {
+                                      showClientDetailsDialog(
+                                        context: context,
+                                        appointment: currentAppointment,
+                                      );
+                                    },
                                     child: CustomText(
                                       text: 'Details'.tr,
-                                      color: Colors.black,
+                                      color: context.textPrimaryColor,
                                       fontSize: FontConstants.font_12,
                                     ),
                                   ),
                               ],
                             )
-                            : Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                // Show Join button if appointment time reached and confirmed
-                                // Otherwise show remaining time for appointment type, status for consult_now
-                                _canJoin
-                                    ? GestureDetector(
-                                      onTap: () => _startCall(context),
-                                      child: SubCategoryChipCategory(
-                                        text: "Join Now".tr,
-                                        color: primaryColorConsulor,
-                                        fontSize: FontConstants.font_12,
-                                        isBackgroundDark: true,
-                                      ),
-                                    )
-                                    : currentAppointment.type.toLowerCase() ==
-                                            'appointment' &&
-                                        appointment.statusText == "Confirmed"
-                                    ? SubCategoryChip(
-                                      text: _remainingTime,
-                                      color: _remainingTimeColor,
-                                    )
-                                    : _buildRequestingStatusChip(
-                                      currentAppointment,
-                                    ),
-
-                                //    UIHelper.verticalSpaceSm5,
-                                appointment.statusText == "Pending"
-                                    ? Padding(
-                                      padding: EdgeInsets.only(top: 8.h),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          //accept and decline small text buttons
-                                          GestureDetector(
-                                            onTap: () async {
-                                              final success = await context
-                                                  .read<
-                                                    CounselorAppointmentProvider
-                                                  >()
-                                                  .acceptAppointment(
-                                                    context: context,
-                                                    appointmentId:
-                                                        appointment.id,
-                                                  );
-
-                                              // If acceptance successful, start the call
-                                              if (success) {
-                                                if (appointment.type
-                                                        .toLowerCase() ==
-                                                    'consult_now') {
-                                                  _startCall(context);
-                                                }
-                                              }
-                                            },
-                                            child: SubCategoryChipCategory(
-                                              text: "Accept".tr,
-                                              color: primaryColorConsulor,
-                                              fontSize: FontConstants.font_10,
-                                              isBackgroundDark: true,
-                                            ),
-                                          ),
-                                          UIHelper.horizontalSpaceSm5,
-                                          GestureDetector(
-                                            onTap: () async {
-                                              // confirmation dialog
-                                              UIHelper.showDialogOk(
-                                                context,
-                                                title: 'Decline Appointment'.tr,
-                                                message:
-                                                    'Are you sure you want to decline this appointment?'
-                                                        .tr,
-                                                onConfirm: () {
-                                                  Get.back();
-                                                  // decline appointment
-                                                  context
-                                                      .read<
-                                                        CounselorAppointmentProvider
-                                                      >()
-                                                      .declineAppointment(
-                                                        context: context,
-                                                        appointmentId:
-                                                            appointment.id,
-                                                      );
-                                                },
-                                              );
-                                            },
-                                            child: SubCategoryChipCategory(
-                                              text: "Decline".tr,
-                                              color: Colors.red,
-                                              fontSize: FontConstants.font_10,
-                                              isBackgroundDark: true,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    )
-                                    : Padding(
-                                      padding: EdgeInsets.only(top: 8.0),
-                                      child:
-                                          appointment.statusText == "Confirmed"
-                                              ? GestureDetector(
-                                                onTap: () {
-                                                  _showRescheduleConfirmation(
-                                                    context,
-                                                  );
-                                                },
-                                                child: SubCategoryChipCategory(
-                                                  text: "Reschedule".tr,
-                                                  color: Colors.white,
-                                                  textColor: Colors.black,
-                                                  borderColor: Colors.grey,
-                                                ),
-                                              )
-                                              : appointment.statusText ==
-                                                  enumServiceStatus
-                                                      .Declined
-                                                      .name
-                                              ? Container()
-                                              : SubCategoryChip(
-                                                text: "End Session".tr,
-                                                color: Colors.red,
-                                              ),
-                                    ),
-                              ],
+                            : _buildReservationActionColumn(
+                              context,
+                              currentAppointment,
                             ),
                       ],
                     ),
@@ -1140,29 +984,6 @@ class _RescheduleDialogState extends State<_RescheduleDialog> {
     }
   }
 
-  Map<String, List<TimeSlot>> _groupSlotsByPeriod(List<TimeSlot> slots) {
-    Map<String, List<TimeSlot>> grouped = {'Morning': [], 'Afternoon': []};
-
-    for (var slot in slots) {
-      try {
-        final timeParts = slot.label.split(':');
-        if (timeParts.length >= 2) {
-          final hour = int.parse(timeParts[0]);
-
-          if (hour < 12) {
-            grouped['Morning']!.add(slot);
-          } else {
-            grouped['Afternoon']!.add(slot);
-          }
-        }
-      } catch (e) {
-        grouped['Morning']!.add(slot);
-      }
-    }
-
-    return grouped;
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -1274,7 +1095,8 @@ class _RescheduleDialogState extends State<_RescheduleDialog> {
                   child: ElevatedButton(
                     onPressed: _isRescheduling ? null : () => Get.back(),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.grey.shade300,
+                      backgroundColor:
+                          isDarkMode ? darkBorderColor : Colors.grey.shade300,
                       padding: EdgeInsets.symmetric(vertical: 12.h),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10.r),
@@ -1283,7 +1105,7 @@ class _RescheduleDialogState extends State<_RescheduleDialog> {
                     child: CustomText(
                       text: 'Cancel'.tr,
                       fontSize: FontConstants.font_14,
-                      color: Colors.black,
+                      color: isDarkMode ? Colors.white : Colors.black,
                     ),
                   ),
                 ),
@@ -1456,7 +1278,7 @@ class _RescheduleDialogState extends State<_RescheduleDialog> {
           );
         }
 
-        final groupedSlots = _groupSlotsByPeriod(pr.slots);
+        final groupedSlots = groupBookingSlotsByPeriod(pr.slots);
 
         return Container(
           width: Get.width,
@@ -1465,28 +1287,28 @@ class _RescheduleDialogState extends State<_RescheduleDialog> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Morning Section
-              if (groupedSlots['Morning']!.isNotEmpty) ...[
+              if (groupedSlots[kMorningPeriodKey]!.isNotEmpty) ...[
                 CustomText(
-                  text: "Morning".tr,
+                  text: "Morning Hours (00:00 - 11:30)".tr,
                   fontSize: FontConstants.font_14,
                   weight: FontWeightConstants.medium,
                   color: isDarkMode ? Colors.white70 : Colors.black87,
                 ),
                 UIHelper.verticalSpaceSm,
-                _buildTimeSlotGrid(groupedSlots['Morning']!, isDarkMode),
+                _buildTimeSlotGrid(groupedSlots[kMorningPeriodKey]!, isDarkMode),
                 UIHelper.verticalSpaceMd,
               ],
 
               // Afternoon Section
-              if (groupedSlots['Afternoon']!.isNotEmpty) ...[
+              if (groupedSlots[kAfternoonPeriodKey]!.isNotEmpty) ...[
                 CustomText(
-                  text: "Afternoon".tr,
+                  text: "Afternoon Hours (12:00 - 23:30)".tr,
                   fontSize: FontConstants.font_14,
                   weight: FontWeightConstants.medium,
                   color: isDarkMode ? Colors.white70 : Colors.black87,
                 ),
                 UIHelper.verticalSpaceSm,
-                _buildTimeSlotGrid(groupedSlots['Afternoon']!, isDarkMode),
+                _buildTimeSlotGrid(groupedSlots[kAfternoonPeriodKey]!, isDarkMode),
               ],
             ],
           ),
@@ -1508,8 +1330,9 @@ class _RescheduleDialogState extends State<_RescheduleDialog> {
             Color? borderColor;
 
             if (!slot.available) {
-              backgroundColor = Color(0xffF3F4F6);
-              textColor = Color(0xffD1D5DB);
+              backgroundColor =
+                  isDarkMode ? darkSurfaceAltColor : Color(0xffF3F4F6);
+              textColor = isDarkMode ? Colors.grey.shade600 : Color(0xffD1D5DB);
             } else if (isSelected) {
               backgroundColor = primaryColor;
               textColor = Colors.white;

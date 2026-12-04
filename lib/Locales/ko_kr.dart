@@ -3,7 +3,7 @@ const Map<String, String> koKR = {
   "Counselor": "상담사",
   "Regular User": "일반 사용자",
   "Automatic login": "자동 로그인",
-  "Forget Password": "아이디/비밀번호 찾기",
+  "Forget Password": "비밀번호 찾기",
   "Forgot password": "비밀번호 찾기",
   "Don't have an account yet?": "아직 계정이 없으신가요?",
   "Email": "이메일",
@@ -13,6 +13,15 @@ const Map<String, String> koKR = {
   "Insert valid email": "유효한 이메일을 입력하세요",
   "Reset Password": "비밀번호 재설정",
   "Password reset link sent successfully.": "비밀번호 재설정 링크가 이메일로 전송되었습니다.",
+  "No account found with this email address.":
+      "해당 이메일로 등록된 계정을 찾을 수 없습니다.",
+  "Unable to send password reset email. Please try again later.":
+      "비밀번호 재설정 이메일을 보낼 수 없습니다. 잠시 후 다시 시도해주세요.",
+  "Please enter your email address.": "이메일 주소를 입력해주세요.",
+  "Please enter a valid email address.": "유효한 이메일 주소를 입력해주세요.",
+  "Something went wrong. Please try again.":
+      "문제가 발생했습니다. 다시 시도해주세요.",
+  "82-010-0000-0000": "82-010-0000-0000",
   "Password": "비밀번호",
   "Please enter your password": "비밀번호를 입력해주세요",
   "Insert password": "비밀번호를 입력하세요",
@@ -49,8 +58,9 @@ const Map<String, String> koKR = {
   "yeonae_sangdam": "연애상담",
   "gomin_sangdam": "고민상담",
   "I agree to the Terms of Service and Privacy Policy":
-      "서비스 약관 및 개인정보처리방침에 동의합니다.",
-  "View Terms": "약관 보기",
+      "서비스이용약관 및 개인정보처리방침에 동의합니다.",
+  "View Terms": "서비스이용약관 및 개인정보처리방침 보기",
+  "Please agree to the Terms of Service": "서비스 약관에 동의해 주세요",
   "Sign Up": "회원가입",
   "Already have an account?": "이미 계정이 있으신가요?",
   "Quick Sign Up": "빠른 가입",
@@ -111,7 +121,7 @@ const Map<String, String> koKR = {
   "Recent Consultations": "최근 상담",
   "Customer Support": "고객 지원",
   "Announcements": "공지사항",
-  "Terms of Service": "서비스 약관",
+  "Terms of Service": "서비스 이용약관",
   "Privacy Policy": "개인정보 처리방침",
   "Logout": "로그아웃",
   "Settings": "설정",
@@ -197,6 +207,7 @@ const Map<String, String> koKR = {
   "E-commerce contract fulfillment and service provision, client management":
       "전자상거래 계약 이행 및 서비스 제공, 의뢰인 확인",
   "Personal Information Items Provided": "제공하는 개인정보 항목",
+  "Name, nickname, birthday, gender, etc.": "이름, 닉네임, 생일, 성별, 등",
   "Retention Period by Recipient": "제공받는 자의 보유 기간",
   "Destroyed after the purpose of providing goods or services":
       "재화 또는 서비스의 제공 목적 달성 후 파기",
@@ -228,6 +239,7 @@ const Map<String, String> koKR = {
   "Insufficient Coins": "코인 부족",
   "You don't have enough coins for this call. Please recharge.":
       "이 통화에 필요한 코인이 부족합니다. 충전해주세요.",
+  "insufficient_coins_for_action": "진행하려면 최소 @coins 코인이 필요합니다. 충전해주세요.",
   "Go Back": "돌아가기",
   "Recharge Coins": "코인 충전",
   "⚠️ Low Coins Warning": "⚠️ 코인 부족 경고",
@@ -254,6 +266,13 @@ const Map<String, String> koKR = {
 
   // Document Registration Screen
   "Document Registration": "서류 등록",
+  "Upload Credentials": "자격 서류 등록",
+  "Please upload the required documents for counselor activities including certifications, experience, education, and training records. Documents will be approved after admin review.":
+      "상담사 활동을 위해 필요한 자격증, 경력, 학력, 수련사항 등의 서류를 업로드해주세요. 운영자 확인 후 승인됩니다.",
+  "Allowed file formats: PDF, JPG, PNG": "허용된 파일 형식: PDF, JPG, PNG",
+  "Once approved by admin, you will be able to conduct counseling activities normally.":
+      "운영자 승인이 되면 정상적으로 상담활동을 할 수 있습니다.",
+  "No documents uploaded": "업로드된 서류가 없습니다",
   "Select Source": "소스 선택",
   "Take Photo": "사진 촬영",
   "Choose from Gallery": "갤러리에서 선택",
@@ -262,7 +281,7 @@ const Map<String, String> koKR = {
   "File size exceeds 10MB limit": "파일 크기가 10MB 제한을 초과합니다",
   "Registration data is missing": "등록 데이터가 누락되었습니다",
   "Please upload documents such as certificates, experience records, education credentials, and training materials required for counselor activities. Documents will be approved after admin review.":
-      "상담사 활동을 위해 필요한 자격증, 경력, 학력, 수련사항 등의 서류를 업로드해주세요. 운영자 확인 후 승인됩니다.",
+      "회원 가입 후 상담사 대쉬보드에서 상담사 활동을 위해 필요한 자격증, 경력, 학력, 수련사항 등의 서류를 업로드해 주세요. 운영자 확인 후 승인됩니다.",
   "File Upload Guidelines": "파일 업로드 안내",
   "• Allowed file formats: PDF, JPG, PNG": "• 허용되는 파일 형식: PDF, JPG, PNG",
   "• Maximum file size: 10MB": "• 최대 파일 크기: 10MB",
@@ -281,6 +300,7 @@ const Map<String, String> koKR = {
   // Dashboard
   "Total": "총",
   "vs Yesterday": "vs 어제",
+  "Refresh": "새로고침",
   "Counselor Dashboard": "상담사 대시보드",
   "Consultation\nRoom": "상담실",
 
@@ -301,6 +321,7 @@ const Map<String, String> koKR = {
   // "Error": "오류", // Already exists
   "Retry": "재시도",
   "No appointments found": "예약이 없습니다",
+  "No consultation reservation data available yet.": "아직 상담 예약 자료가 없습니다.",
   "Reservation": "예약",
   "Completed": "완료",
   "Schedule": "일정",
@@ -311,6 +332,7 @@ const Map<String, String> koKR = {
   "Starting soon": "곧 시작",
   "left": "남음",
   "Accept": "수락",
+  "Please accept the consultation first": "먼저 상담을 수락해 주세요",
   "Decline": "거절",
   "Decline Appointment": "예약 거절",
   "Are you sure you want to decline this appointment?": "이 예약을 거절하시겠습니까?",
@@ -376,6 +398,7 @@ const Map<String, String> koKR = {
 
   // Exit Dialog
   "Are you sure?": "정말로 하시겠습니까?",
+  "Exit app title": "",
   "Do you want to exit the App": "앱을 종료하시겠습니까?",
   "No": "아니오",
   "Yes": "예",
@@ -388,16 +411,22 @@ const Map<String, String> koKR = {
   "Your chat conversations will appear here": "채팅 대화가 여기에 표시됩니다",
   "No conversations found": "대화를 찾을 수 없습니다",
   "Try searching with a different keyword": "다른 키워드로 검색해보세요",
+  "Messages": "메시지",
+  "You can message after your first booking together":
+      "첫 예약 이후에 메시지를 보낼 수 있습니다",
 
   // Chat Screen
   "Waiting...": "대기 중...",
   "Chat History": "채팅 기록",
   "Waiting for counselor...": "상담사 대기 중...",
   "Waiting for counselor to accept...": "상담사 수락 대기 중...",
+  "Waiting for counselor to join the call...": "상담사가 통화에 참여하기를 기다리는 중...",
   "Counselor accepted, waiting to start...": "상담사가 수락했습니다. 시작 대기 중...",
   "Failed to send message": "메시지 전송 실패",
   "Viewing chat history - This conversation has ended":
       "채팅 기록 보기 - 이 대화가 종료되었습니다",
+  "This conversation has ended": "이 대화가 종료되었습니다",
+  "Session ended": "세션이 종료되었습니다",
   "No messages yet": "아직 메시지가 없습니다",
   "Start the conversation!": "대화를 시작해보세요!",
 
@@ -479,7 +508,29 @@ const Map<String, String> koKR = {
   "Tap to rate": "탭하여 평가",
 
   // Revenue Settlements Screen
+  "Revenue Settlement": "수익 정산",
   "Revenue Settlements": "수익 정산",
+  "Total Accumulated": "누적 총 수익",
+  "This Month": "이번 달",
+  "Withdrawable": "출금 가능",
+  "Last Month": "지난 달",
+  "Coins earned": "코인 수익",
+  "Avg. Session": "평균 상담",
+  "Per consultation": "상담당",
+  "Total Clients": "총 고객",
+  "Consultations": "상담",
+  "Period Total": "기간 총액",
+  "Withdrawals": "출금 건수",
+  "Processing": "처리중",
+  "Request": "신청",
+  "Complete": "완료",
+  "Withdraw Coins": "코인 출금",
+  "Withdrawal Amount": "출금 금액",
+  "Enter amount": "금액 입력",
+  "Conversion Info": "환산 정보",
+  "1 Coin Rate": "1 코인 환율",
+  "Min. Withdrawal": "최소 출금액",
+  "(before fees)": "(수수료 차감 전)",
   "Failed to load revenue data:": "수익 데이터를 불러오지 못했습니다:",
   "Cannot exceed available balance": "사용 가능한 잔액을 초과할 수 없습니다",
   "coins": "코인",
@@ -488,6 +539,8 @@ const Map<String, String> koKR = {
   "Failed to save bank account. Please try again.":
       "은행 계좌 저장에 실패했습니다. 다시 시도해주세요.",
   "Please enter coins to withdraw": "출금할 코인을 입력해주세요",
+  "No withdrawable coins available":
+      "출금 가능한 코인이 없습니다. 상담 확정 전까지 코인이 잠금 상태입니다.",
   "Please enter a valid number of coins": "유효한 코인 수를 입력해주세요",
   "Insufficient coins. You have": "코인이 부족합니다. 보유 코인:",
   "coins available.": "코인",
@@ -508,12 +561,14 @@ const Map<String, String> koKR = {
   "All": "전체",
   "Pending": "대기 중",
   "Cancelled": "취소됨",
+  "No Show": "노쇼",
+  "Reservation No Show": "예약 노쇼",
+  "Charged during consultation": "상담 중 차감",
   "Rejected": "거절됨",
   "No consultation history found": "상담 내역을 찾을 수 없습니다",
   "No withdrawal history found": "출금 내역을 찾을 수 없습니다",
   "Amount:": "금액:",
   "Fee:": "수수료:",
-  "Net Amount": "실수령액",
   "Unsettled": "미정산",
   "Client:": "고객:",
   "N/A": "없음",
@@ -549,6 +604,39 @@ const Map<String, String> koKR = {
   "Minimum withdrawal amount is 1,000 coins": "최소 출금 금액은 1,000 코인입니다",
   "A 10% fee is deducted upon withdrawal": "출금 시 10% 수수료가 차감됩니다",
   "Withdrawal requests are processed manually": "출금 요청은 수동으로 처리됩니다",
+
+  // Client Details & Blacklist
+  "Client Details": "고객 상세 정보",
+  "Customer Details": "고객 상세 정보",
+  "Regular Client · @count sessions total": "단골고객 · 총 @count회 상담",
+  "New Client · @count sessions total": "신규 고객 · 총 @count회 상담",
+  "No-shows": "No-show 횟수",
+  "Recent Sessions": "최근 상담 내역",
+  "Blacklist": "블랙리스트",
+  "Unblacklist": "블랙리스트 해제",
+  "Send Message": "메시지 보내기",
+  "Failed to open chat. Please try again.": "채팅을 열지 못했습니다. 다시 시도해주세요.",
+  "No recent sessions": "최근 상담 내역이 없습니다",
+  "Confirm Blacklist": "블랙리스트 확인",
+  "Confirm Unblacklist": "블랙리스트 해제 확인",
+  "Are you sure you want to blacklist this client?":
+      "블랙리스트에 등록하시겠습니까?",
+  "Are you sure you want to unblacklist this client?":
+      "블랙리스트를 해제하시겠습니까?",
+  "This action will prevent them from booking future sessions with you.":
+      "등록 후에는 해당 고객과의 상담이 제한됩니다.",
+  "They will be able to book sessions with you again.":
+      "해제 후에는 해당 고객이 다시 상담을 예약할 수 있습니다.",
+  "Client blacklisted successfully": "블랙리스트에 등록되었습니다",
+  "Client unblacklisted successfully": "블랙리스트가 해제되었습니다",
+  "Already blacklisted": "이미 블랙리스트에 등록된 고객입니다",
+  "Failed to blacklist client": "블랙리스트 등록에 실패했습니다",
+  "Failed to unblacklist client": "블랙리스트 해제에 실패했습니다",
+  "Client information is not available": "고객 정보를 불러올 수 없습니다",
+  "Chat is not available for this consultation":
+      "이 상담에서는 채팅을 사용할 수 없습니다",
+  "Messaging is available after the consultation":
+      "상담 완료 후 메시지를 보낼 수 있습니다",
 
   // Account Settings
   "Account Settings": "계정 설정",
@@ -618,7 +706,9 @@ const Map<String, String> koKR = {
   "Select PDF or image file": "PDF 또는 이미지 파일 선택",
   "Select Document Type": "문서 유형 선택",
   "Certificates": "자격증",
+  "Professional License": "자격증",
   "Work Experience": "경력증명서",
+  "Experience Letter": "경력증명서",
   "Degree Certificate": "학위증명서",
   "Training Certificate": "수련증명서",
   "Copies of bank accounts": "은행계좌복사본",
@@ -659,6 +749,10 @@ const Map<String, String> koKR = {
   "Popular Keywords (Hashtags)": "인기 검색어 (해시태그)",
   "Enter hashtag": "해시태그를 입력하세요",
   "Hashtag is required": "해시태그는 필수입니다",
+  "Max 15 inputs": "최대 15개 입력",
+  "Maximum 15 hashtags allowed": "해시태그는 최대 15개까지 선택할 수 있습니다",
+  "Failed to delete hashtag": "해시태그 삭제에 실패했습니다",
+  "Hashtag removed": "해시태그가 제거되었습니다",
   "Select at least 1 category": "최소 1개 카테고리를 선택하세요",
   "Add": "추가",
   "Specialties is required": "전문 분야는 필수입니다",
@@ -673,11 +767,12 @@ const Map<String, String> koKR = {
   "Consultation Settings": "상담 설정",
   "Consultation Methods": "상담 방식",
   "Tax Invoice": "세금계산서",
+  "Tax Invoice Issuable": "발행가능",
   "Not Available": "발행불가",
   "Enter coins": "코인 입력",
   "Available Days & Times": "상담가능 요일 및 시간",
-  "Morning Hours (06:00 - 12:30)": "오전 시간 (06:00 - 12:30)",
-  "Afternoon Hours (13:00 - 24:00)": "오후 시간 (13:00 - 24:00)",
+  "Morning Hours (00:00 - 11:30)": "오전 시간 (00:00 - 11:30)",
+  "Afternoon Hours (12:00 - 23:30)": "오후 시간 (12:00 - 23:30)",
   "Reservation Settings": "상담 예약 설정",
   "Minimum Booking Time": "최소 예약 가능 시간",
   "30 minutes before": "30분 전",
@@ -691,6 +786,12 @@ const Map<String, String> koKR = {
   "Booking Confirmation": "예약 확인",
   "Auto Accept": "자동 수락",
   "Manual Review": "수동 검토",
+  "Reservation submitted pending approval": "예약이 접수되었습니다 — 상담사 승인 대기 중입니다",
+  "This date is outside the booking window.": "선택한 날짜는 예약 가능 기간을 벗어났습니다.",
+  "This time slot is too soon. Please book at least @minutes minutes in advance.":
+      "예약 가능 시간보다 이릅니다. 최소 @minutes분 전에 예약해 주세요.",
+  "Please select a time and date after the current date":
+      "현재 날짜 이후의 시간과 날짜를 선택해 주세요.",
   "Holiday Settings": "휴일 설정",
   "Regular Holidays": "정기 휴일",
   "Temporary Holidays": "임시 휴일",
@@ -811,6 +912,16 @@ const Map<String, String> koKR = {
   'No new notifications': '새로운 알림이 없습니다',
   'No notifications': '알림 없음',
   'See all notifications': '모든 알림 보기',
+  'New Appointment Request': '새 예약 요청',
+  'Reservation Canceled': '예약 취소',
+  'New Consult Now request received.': '새 상담 요청 접수',
+  'New Consult Now request received from @name.': '새 즉시상담 요청: @name님',
+  'SESSION_ENDED_BY_USER': '사용자가 세션을 종료했습니다',
+  'Delete notification': '알림 삭제',
+  'Delete all notifications': '모든 알림 삭제',
+  'Delete this notification?': '이 알림을 삭제하시겠습니까?',
+  'Delete all notifications?': '모든 알림을 삭제하시겠습니까?',
+  'Notification deleted': '알림이 삭제되었습니다',
   "Immediate Consultation": "즉각적 상담",
   "Video Call": "비디오 통화",
   "Voice Call": "음성 통화",
@@ -824,6 +935,9 @@ const Map<String, String> koKR = {
 
   "In Progress": "진행 중",
   "Declined": "거절됨",
+  "The counselor declined this reservation.":
+      "상담사가 예약을 거절했습니다.",
+  "This reservation was cancelled.": "이 예약이 취소되었습니다.",
   "Confirmed": "확인됨",
   "End Chat?": "채팅 종료?",
   "Are you sure you want to end this chat session?": "이 채팅 세션을 종료하시겠습니까?",
@@ -906,6 +1020,12 @@ const Map<String, String> koKR = {
   "won": "원",
   "check": "확인",
   "Payment Failed": "결제 실패",
+  "PayPal is not configured yet. Please contact support.":
+      "PayPal 결제가 아직 설정되지 않았습니다. 고객센터에 문의해 주세요.",
+  "paypal_recharge_pending":
+      "PayPal 결제가 완료되었습니다. 코인을 충전하는 중이며 잠시 후 반영됩니다. 잠시 후 코인 화면을 다시 열어 확인하시고, 반영되지 않으면 고객센터에 문의해 주세요.",
+  "paypal_unavailable_message":
+      "PayPal 결제를 일시적으로 사용할 수 없습니다. 잠시 후 다시 시도하시거나 고객센터에 문의해 주세요.",
 
   // Announcements Screen
   "No announcements available": "사용 가능한 공지사항이 없습니다",
@@ -1070,15 +1190,17 @@ const Map<String, String> koKR = {
   "User not found": "사용자를 찾을 수 없습니다",
   "(Optional)": "(선택사항)",
   "(Required)": "(필수)",
-  "Consultation Details": "상담 상세",
+  "Consultation Details": "상담 세부정보",
   "Method": "방법",
   "Content": "내용",
-  "Scheduled": "예약됨",
+  "Scheduled": "예정됨",
   "No past reservations": "과거 예약이 없습니다",
   "Your completed appointments will appear here": "완료된 예약이 여기에 표시됩니다",
   "No upcoming reservations": "예정된 예약이 없습니다",
   "Your upcoming appointments will appear here": "예정된 예약이 여기에 표시됩니다",
   "Available Coins": "사용 가능한 코인",
+  "Total Charging": "총 충전",
+  "Total Spend": "총 지출",
   "Used This Month": "이번 달 사용한 코인",
   "Used": "사용됨",
   "Charge": "충전",
@@ -1100,29 +1222,35 @@ const Map<String, String> koKR = {
   "Reset": "초기화",
   "Enter Coupon Code": "쿠폰 코드 입력",
   "expiration period": "유효 기간",
+  "Up to": "",
+  "until_suffix": "까지",
   "Expired": "만료됨",
   "Use": "사용",
   "EXPIRED": "만료",
   "Coin discount": "코인 할인",
+  "Coupon name": "쿠폰명",
+  "Multiple Uses": "다회사용가",
   "50 Coin Discount": "50 코인 할인",
   "Can be used for all service payments": "모든 서비스 결제에 사용 가능",
   "New membership only": "신규 회원 전용",
   "100 coin payment": "100 코인 결제",
   "Automatic payment when signing up for the first members": "첫 가입 회원 자동 결제",
-  "1. Before starting consultation service, go to My Page > Coupons.":
-      "1. 상담 서비스 시작 전 마이페이지 > 쿠폰함을 선택합니다.",
-  "2. Select the desired coupon from the available coupon list.":
+  "1. Touching the body of the coupon saves it to the coupon box on my page.":
+      "1. 쿠폰의 보디를 터치하면 내 페이지의 쿠폰함에 저장됩니다.",
+  "2. Select the desired coupon from the list of available coupons.":
       "2. 사용 가능한 쿠폰 목록에서 원하는 쿠폰을 선택합니다.",
-  "3. Discount is applied automatically during consultation or after consultation completion.":
-      "3. 상담 중 자동 차감 또는 상담 완료 후 진단 시 할인이 적용됩니다.",
-  "Notes:": "유의사항:",
-  "Coupons cannot be used in combination.": "쿠폰은 종류 사용이 불가합니다.",
-  "Some coupons can only be used for specific consultation services.":
-      "일부 쿠폰은 특정 상담 서비스에서만 사용 가능합니다.",
-  "Coupon discount rates are fixed and will not change.":
-      "쿠폰은 할인율이 고정이므로 할인율이 변하지 않습니다.",
+  "3. Touching \"Use\" button takes you to the coin charging page.":
+      "3. \"사용\" 버튼을 터치하면 코인 충전 페이지로 이동합니다.",
+  "4. When you charge the coin, a discount is applied based on a fixed amount or a discount rate.":
+      "4. 코인을 충전하면 고정 금액 또는 할인율에 따라 할인이 적용됩니다.",
+  "5. \"Multiple Uses\" allows you to use it multiple times.":
+      "5. \"다회사용가\"는 여러번 이용이 가능합니다.",
   "Available Coupons": "사용 가능한 쿠폰",
   "No coupons available": "사용 가능한 쿠폰이 없습니다",
+  "Check the Expired Coupons tab for coupons that have passed their end date.":
+      "만료된 쿠폰 탭을 확인해 주세요.",
+  "Save coupons from home promotion banners to see them here.":
+      "홈 화면 프로모션 배너에서 쿠폰을 저장하면 여기에 표시됩니다.",
   "Coupon code is required": "쿠폰 코드는 필수입니다",
   "Please enter coupon code": "쿠폰 코드를 입력해주세요",
   "Coupon code is invalid": "쿠폰 코드가 유효하지 않습니다",
@@ -1143,7 +1271,7 @@ const Map<String, String> koKR = {
   "Friday": "금요일",
   "Saturday": "토요일",
   "Sunday": "일요일",
-  "Bank Account Copy": "은행 계좌 복사본",
+  "Bank Account Copy": "은행계좌사본",
   "Draft saved successfully": "초안이 성공적으로 저장되었습니다",
   "Error saving draft": "초안 저장에 실패했습니다",
   "Service Updated Successfully": "서비스 업데이트 성공",
@@ -1153,6 +1281,11 @@ const Map<String, String> koKR = {
   "Please enter a coupon code": "쿠폰 코드를 입력해주세요",
   "Coupon registered successfully": "쿠폰이 성공적으로 등록되었습니다",
   "Failed to register coupon": "쿠폰 등록에 실패했습니다",
+  "Delete coupon?": "쿠폰을 삭제하시겠습니까?",
+  "This expired coupon will be removed from your list.":
+      "만료된 쿠폰이 목록에서 삭제됩니다.",
+  "Coupon removed successfully": "쿠폰이 삭제되었습니다.",
+  "Failed to delete coupon": "쿠폰 삭제에 실패했습니다.",
   "Counselor Details": "상담자 상세 정보",
   "Name/Trade Name": "상호",
   "Individual": "개인",
@@ -1178,4 +1311,111 @@ const Map<String, String> koKR = {
   "session": "회",
   "brief": "상담 받고 싶은 내용을 간략히 적어 주세요. (선택사항)",
   "Coin Recharge": "코인 충전",
+  "You have already used this promotion from this banner.":
+      "이 배너 프로모션은 이미 사용하셨습니다.",
+  "You have already registered this coupon.":
+      "이미 등록하신 쿠폰입니다.",
+  "Coupon registered successfully.": "쿠폰이 성공적으로 등록되었습니다.",
+  "All coupons have been issued.": "발급 가능한 쿠폰이 모두 소진되었습니다.",
+  "This coupon code or name is not valid, not issued yet, or has expired.":
+      "유효하지 않거나 아직 발급되지 않았거나 만료된 쿠폰 코드/이름입니다.",
+  "This coupon is not valid yet.": "아직 사용할 수 없는 쿠폰입니다.",
+  "This coupon is not issued yet. Set Issue status to Issued in the admin panel.":
+      "아직 발급되지 않은 쿠폰입니다. 관리자에서 발급 상태를 '발급됨'으로 설정해 주세요.",
+  "This coupon has expired.": "만료된 쿠폰입니다.",
+  "This coupon has invalid validity dates.": "쿠폰 유효 기간이 올바르지 않습니다.",
+  "The coupon code is required.": "쿠폰 코드를 입력해 주세요.",
+  "No coupon code for this promotion.": "이 프로모션에 연결된 쿠폰 코드가 없습니다.",
+  "Coupon saved to My Coupons": "내 쿠폰함에 저장되었습니다",
+  "Enter coupon code or exact coupon name":
+      "쿠폰 코드 또는 쿠폰명을 정확히 입력하세요",
+  "Please enter a coupon code or name":
+      "숫자 쿠폰 코드 또는 쿠폰명을 정확히 입력해 주세요",
+  "Coupons you can add":
+      "추가 가능한 쿠폰 (추가를 눌러 내 쿠폰에 저장)",
+
+  // Counselor booking / reservation details (Figma 520:1193 KO)
+  "Booking Details": "예약 상세",
+  "Reservation Details": "예약 상세",
+  "Delete Reservation": "예약 삭제",
+  "Are you sure you want to delete this reservation? This action cannot be undone.":
+      "이 예약을 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.",
+  "Deleting reservation...": "예약 삭제 중...",
+  "Do you want to accept this booking?": "이 예약을 수락하시겠습니까?",
+  "Do you want to accept this request?": "이 요청을 수락하시겠습니까?",
+  "Please provide a reason for rejecting this booking.":
+      "이 예약을 거절하는 사유를 입력해 주세요.",
+  "Please provide detailed reason for rejection...":
+      "거절 사유를 자세히 입력해 주세요...",
+  "Please provide a detailed reason for rejection":
+      "거절 사유를 10자 이상 자세히 입력해 주세요.",
+  "Expected Duration": "예상 상담 시간",
+  "Expected Coins": "예상 사용 코인",
+  "Method coin rate (per min)": "상담 방식 코인 (분당)",
+  "Scheduled Consultation": "예약된 상담",
+  "General Consultation": "일반 상담",
+  "Reservation Confirmed": "예약 확정",
+  "hours": "시간",
+  "minutes": "분",
+  "Reject": "거절",
+
+  // User reservation details (Figma 510:1193)
+  "Estimated time": "예상소요시간",
+  "Undetermined": "미정",
+  "Reservation Pending": "예약 미확정",
+  "Reservation not yet confirmed.": "아직 예약이 확정되지 않았습니다.",
+  "Accepted": "수락됨",
+  "Reservation Accepted": "예약 수락됨",
+  "counselor_accepted_reservation": "@name님이 예약을 수락했습니다.",
+  "counselor_accepted_reservation_detail":
+      "@name님이 예약을 수락했습니다. 예상: @minutes분, @coins 코인.",
+  "counselor_waiting_for_user_join":
+      "상담사 @name님이 현재 당신의 상담 참여를 기다리고 있습니다.",
+  "Counselor is waiting": "상담사 대기 중",
+  "user_waiting_for_counselor_join":
+      "@name님이 현재 상담 참여를 기다리고 있습니다.",
+  "User is waiting": "상담자 대기 중",
+  "days_remaining": "@days일 남음",
+  "days_hours_remaining": "@days일 @hours시간 남음",
+  "days_hours_minutes_remaining": "@days일 @hours시간 @minutes분 남음",
+  "hours_minutes_remaining": "@hours시간 @minutes분 남음",
+  "hours_remaining": "@hours시간 남음",
+  "minutes_remaining": "@minutes분 남음",
+  "minutes_seconds_remaining": "@minutes분 @seconds초 남음",
+  "seconds_remaining": "@seconds초 남음",
+  "Payment Notifications":"수익 입금 알림",
+  "Get notified when payments are processed":"코인 정산 완료 시 알림",
+
+  "Net Amount":"실수령액",
+  "Settled:":"정산일:",
+  "Requested:":"신청일:",
+  "Locked until consultation is confirmed:": "상담 확정 전까지 잠금:",
+  "Please select a day to set its available time slots":"원하시는 요일을 선택하여 이용 가능한 시간대를 설정해 주세요.",
+  "Consult Now": "즉시 상담",
+  "PayApp": "PayApp (페이앱)",
+  "DeepInHeart Payment System": "딥인하트 결제 시스템",
+  "Credit/Debit Cards and Other Payment Methods": "신용/체크카드 및 기타결제수단",
+  "Payment": "결제",
+  "No payment methods are currently available.": "현재 이용 가능한 결제 수단이 없습니다.",
+  "Could not open the payment app. Please install it or choose another payment option.": "결제 앱을 열 수 없습니다. 앱을 설치하거나 다른 결제 수단을 선택해 주세요.",
+  "Failed to load the payment page.": "결제 페이지를 불러오지 못했습니다.",
+  "Payment was cancelled or failed.": "결제가 취소되었거나 실패했습니다.",
+  "Payment cancelled": "결제가 취소되었습니다",
+  "Payment not confirmed yet. If you completed the payment, your coins will be added shortly.": "결제가 아직 확인되지 않았습니다. 결제를 완료하셨다면 잠시 후 코인이 충전됩니다.",
+  "Phone number required": "휴대폰 번호가 필요합니다",
+  "Verify identity": "본인인증하기",
+  "Identity verification": "본인인증",
+  "Identity verified": "본인인증 완료",
+  "Birth date": "생년월일",
+  "Identity verification is required to sign up in Korea. Your name, phone number, birth date and gender are filled in automatically.": "한국에서 가입하려면 본인인증이 필요합니다. 이름, 휴대폰 번호, 생년월일, 성별은 자동으로 입력됩니다.",
+  "Verified information cannot be edited.": "인증된 정보는 수정할 수 없습니다.",
+  "Please verify your identity first": "먼저 본인인증을 완료해주세요",
+  "Members under 19 years old cannot register.": "만 19세 미만은 회원가입을 할 수 없습니다.",
+  "This identity is already registered.": "이미 가입된 본인인증 정보입니다.",
+  "Identity verification was cancelled.": "본인인증이 취소되었습니다.",
+  "Identity verification failed. Please try again.": "본인인증에 실패했습니다. 다시 시도해주세요.",
+  "Identity verification is not available right now. Please try again later.": "현재 본인인증을 사용할 수 없습니다. 잠시 후 다시 시도해주세요.",
+  "This counselor is not available right now.": "현재 이 상담사를 이용할 수 없습니다.",
+  "Network error during identity verification. Please check your connection.": "본인인증 중 네트워크 오류가 발생했습니다. 연결을 확인해주세요.",
+  "identity_card_hint": "본인인증을 먼저 해주세요\n미성년자는 회원가입이 안됩니다",
 };

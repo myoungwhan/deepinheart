@@ -40,6 +40,9 @@ class SettingsData {
   final bool phoneRegistration;
   final bool kakaoIntegration;
   final bool appleIntegration;
+  final bool googleIntegration;
+  final bool facebookIntegration;
+  final bool naverIntegration;
 
   // Nickname Settings
   final int minNicknameLength;
@@ -65,6 +68,26 @@ class SettingsData {
   // Bonus Coins Settings
   final int bNumberOfCoins;
   final int bCoinPrice;
+  /// Admin USD price for the basic coin package (English app / PayPal).
+  final double bCoinPriceUsd;
+
+  /// Bootpay (KCP) identity verification for Korean registrations.
+  final bool ageVerificationEnabled;
+  /// Legacy single ID (usually Android). Prefer platform-specific fields.
+  final String bootpayAppId;
+  final String bootpayAndroidAppId;
+  final String bootpayIosAppId;
+  final String bootpayJsAppId;
+
+  // Counselor withdrawal / settlement
+  final int withdrawalFeePercent;
+  final int minWithdrawalCoins;
+  final String settlementGuideEn;
+  final String settlementGuideKo;
+
+  /// My Page company footer under Logout (admin-editable).
+  final String companyFooterEn;
+  final String companyFooterKo;
 
   // Review Settings
   final bool hideNegativeReviews;
@@ -83,19 +106,8 @@ class SettingsData {
 
   // Refund Policy
   final String refundPolicySection;
-
-  // Coupon Settings
-  final bool autoSignupCouponEnabled;
-  final String signupCouponAmount;
-  final String signupCouponName;
-  final bool autoBirthdayCouponEnabled;
-  final String birthdayCouponAmount;
-  final String birthdayCouponName;
-  final bool autoReturnUserCouponEnabled;
-  final String returnUserInactiveDays;
-  final String returnUserCouponAmount;
-  final String returnUserCouponName;
-  final String defaultCouponValidityDays;
+  final String consultationCancellationRefundPolicyEn;
+  final String consultationCancellationRefundPolicyKo;
 
   // Review Settings (Additional)
   final String reviewFilterWords;
@@ -139,7 +151,13 @@ class SettingsData {
   final int backupRetentionDays;
   final double vat;
 
+  /// Admin-controlled payment method switches (`payapp`, `stripe`, `paypal`, `kakaopay`).
+  final Map<String, bool> paymentMethods;
+
+  bool isPaymentMethodEnabled(String method) => paymentMethods[method] ?? false;
+
   SettingsData({
+    this.paymentMethods = const {'payapp': true},
     required this.customerPhoneService,
     required this.customerServiceEmail,
     required this.appVersion,
@@ -154,6 +172,9 @@ class SettingsData {
     required this.phoneRegistration,
     required this.kakaoIntegration,
     required this.appleIntegration,
+    this.googleIntegration = false,
+    this.facebookIntegration = false,
+    this.naverIntegration = false,
     required this.minNicknameLength,
     required this.maxNicknameLength,
     required this.allowSpecialCharactersInNickname,
@@ -171,6 +192,18 @@ class SettingsData {
     required this.certificates,
     required this.bNumberOfCoins,
     required this.bCoinPrice,
+    this.bCoinPriceUsd = 0,
+    this.ageVerificationEnabled = false,
+    this.bootpayAppId = '',
+    this.bootpayAndroidAppId = '',
+    this.bootpayIosAppId = '',
+    this.bootpayJsAppId = '',
+    required this.withdrawalFeePercent,
+    required this.minWithdrawalCoins,
+    required this.settlementGuideEn,
+    required this.settlementGuideKo,
+    required this.companyFooterEn,
+    required this.companyFooterKo,
     required this.hideNegativeReviews,
     required this.allowCounselorReviewResponses,
     required this.reviewEditPeriod,
@@ -181,17 +214,8 @@ class SettingsData {
     required this.cusPrice,
     required this.cusDiscountRate,
     required this.refundPolicySection,
-    required this.autoSignupCouponEnabled,
-    required this.signupCouponAmount,
-    required this.signupCouponName,
-    required this.autoBirthdayCouponEnabled,
-    required this.birthdayCouponAmount,
-    required this.birthdayCouponName,
-    required this.autoReturnUserCouponEnabled,
-    required this.returnUserInactiveDays,
-    required this.returnUserCouponAmount,
-    required this.returnUserCouponName,
-    required this.defaultCouponValidityDays,
+    required this.consultationCancellationRefundPolicyEn,
+    required this.consultationCancellationRefundPolicyKo,
     required this.reviewFilterWords,
     required this.autoApproveReviews,
     required this.allowGlobalPush,
@@ -240,6 +264,9 @@ class SettingsData {
       phoneRegistration: _parseBool(json['phone_registration']),
       kakaoIntegration: _parseBool(json['kakao_integration']),
       appleIntegration: _parseBool(json['apple_integration']),
+      googleIntegration: _parseBool(json['google_integration']),
+      facebookIntegration: _parseBool(json['facebook_integration']),
+      naverIntegration: _parseBool(json['naver_integration']),
       minNicknameLength: _parseInt(json['min_nickname_length']),
       maxNicknameLength: _parseInt(json['max_nickname_length']),
       allowSpecialCharactersInNickname: _parseBool(
@@ -261,6 +288,21 @@ class SettingsData {
       certificates: _parseBool(json['certificates']),
       bNumberOfCoins: _parseInt(json['b_number_of_coins']),
       bCoinPrice: _parseInt(json['b_coin_price']),
+      bCoinPriceUsd: _parseDouble(json['b_coin_price_usd']),
+      ageVerificationEnabled: _parseBool(json['age_verification_enabled']),
+      bootpayAppId: (json['bootpay_app_id'] ?? '').toString(),
+      bootpayAndroidAppId: (json['bootpay_android_app_id'] ??
+              json['bootpay_app_id'] ??
+              '')
+          .toString(),
+      bootpayIosAppId: (json['bootpay_ios_app_id'] ?? '').toString(),
+      bootpayJsAppId: (json['bootpay_js_app_id'] ?? '').toString(),
+      withdrawalFeePercent: _parseInt(json['withdrawal_fee_percent'], fallback: 10),
+      minWithdrawalCoins: _parseInt(json['min_withdrawal_coins'], fallback: 1000),
+      settlementGuideEn: json['settlement_guide_en']?.toString() ?? '',
+      settlementGuideKo: json['settlement_guide_ko']?.toString() ?? '',
+      companyFooterEn: json['company_footer_en']?.toString() ?? '',
+      companyFooterKo: json['company_footer_ko']?.toString() ?? '',
       hideNegativeReviews: _parseBool(
         json['hide_negitive_reviews'],
       ), // Note: API has typo "negitive"
@@ -275,24 +317,10 @@ class SettingsData {
       cusPrice: _parseInt(json['cus_price']),
       cusDiscountRate: _parseInt(json['cus_discount_rate']),
       refundPolicySection: json['refund_policy_section'] ?? '',
-      autoSignupCouponEnabled: _parseBool(json['auto_signup_coupon_enabled']),
-      signupCouponAmount: json['signup_coupon_amount']?.toString() ?? '',
-      signupCouponName: json['signup_coupon_name']?.toString() ?? '',
-      autoBirthdayCouponEnabled: _parseBool(
-        json['auto_birthday_coupon_enabled'],
-      ),
-      birthdayCouponAmount: json['birthday_coupon_amount']?.toString() ?? '',
-      birthdayCouponName: json['birthday_coupon_name']?.toString() ?? '',
-      autoReturnUserCouponEnabled: _parseBool(
-        json['auto_return_user_coupon_enabled'],
-      ),
-      returnUserInactiveDays:
-          json['return_user_inactive_days']?.toString() ?? '',
-      returnUserCouponAmount:
-          json['return_user_coupon_amount']?.toString() ?? '',
-      returnUserCouponName: json['return_user_coupon_name']?.toString() ?? '',
-      defaultCouponValidityDays:
-          json['default_coupon_validity_days']?.toString() ?? '',
+      consultationCancellationRefundPolicyEn:
+          json['consultation_cancellation_refund_policy_en']?.toString() ?? '',
+      consultationCancellationRefundPolicyKo:
+          json['consultation_cancellation_refund_policy_ko']?.toString() ?? '',
       reviewFilterWords: json['review_filter_words']?.toString() ?? '',
       autoApproveReviews: _parseBool(json['auto_approve_reviews']),
       allowGlobalPush: _parseBool(json['allow_global_push']),
@@ -316,8 +344,8 @@ class SettingsData {
       callServiceType: json['call_service_type']?.toString() ?? '',
       agoraAppId: json['agora_app_id']?.toString() ?? '',
       agoraAppCertificate: json['agora_app_certificate']?.toString() ?? '',
-      mediaServerUrl: json['media_server_url']?.toString() ?? '',
-      mediaServerApiKey: json['media_server_api_key']?.toString() ?? '',
+      mediaServerUrl: json['webrtc_server_url']?.toString() ?? '',
+      mediaServerApiKey: json['webrtc_server_api_key']?.toString() ?? '',
       privacyPolicyLink: json['privacy_policy_link']?.toString() ?? '',
       termsOfUseLink: json['terms_of_use_link']?.toString() ?? '',
       marketingInfoLink: json['marketing_info_link']?.toString() ?? '',
@@ -328,7 +356,15 @@ class SettingsData {
       backupFrequency: json['backup_frequency']?.toString() ?? '',
       backupRetentionDays: _parseInt(json['backup_retention_days']),
       vat: double.parse(json['vat']?.toString() ?? '0'),
+      paymentMethods: _parsePaymentMethods(json['payment_methods']),
     );
+  }
+
+  static Map<String, bool> _parsePaymentMethods(dynamic value) {
+    if (value is Map) {
+      return value.map((k, v) => MapEntry(k.toString(), _parseBool(v)));
+    }
+    return const {'payapp': true};
   }
 
   /// Parse string "1"/"0" or bool to bool
@@ -341,22 +377,40 @@ class SettingsData {
   }
 
   /// Parse string or int to int
-  static int _parseInt(dynamic value) {
-    if (value == null) return 0;
+  static int _parseInt(dynamic value, {int fallback = 0}) {
+    if (value == null || value == '') return fallback;
     if (value is int) return value;
-    if (value is String) return int.tryParse(value) ?? 0;
+    if (value is String) return int.tryParse(value) ?? fallback;
     if (value is double) return value.toInt();
-    return 0;
+    return fallback;
   }
 
-  /// Calculate coin price per single coin
+  /// Counselor withdrawal fee as decimal (e.g. 10% => 0.10)
+  double get withdrawalFeeRate => withdrawalFeePercent / 100.0;
+
+  /// Calculate coin price per single coin (KRW). Prefer [coinPricePerUnitForLocale].
   double get coinPricePerUnit {
     if (bNumberOfCoins == 0) return 0;
     return bCoinPrice / bNumberOfCoins;
   }
 
+  /// Per-coin rate in the currency matching [useUsd].
+  double coinPricePerUnitForLocale({required bool useUsd}) {
+    if (bNumberOfCoins == 0) return 0;
+    final price = useUsd ? bCoinPriceUsd : bCoinPrice.toDouble();
+    return price / bNumberOfCoins;
+  }
+
   /// Calculate value in currency for given coins
-  double calculateCoinValue(int coins) {
-    return coinPricePerUnit * coins;
+  double calculateCoinValue(int coins, {bool useUsd = false}) {
+    return coinPricePerUnitForLocale(useUsd: useUsd) * coins;
+  }
+
+  static double _parseDouble(dynamic value, {double fallback = 0}) {
+    if (value == null || value == '') return fallback;
+    if (value is double) return value;
+    if (value is int) return value.toDouble();
+    if (value is String) return double.tryParse(value) ?? fallback;
+    return fallback;
   }
 }
