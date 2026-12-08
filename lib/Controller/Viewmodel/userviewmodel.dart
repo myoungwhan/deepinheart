@@ -27,6 +27,7 @@ import 'package:deepinheart/main.dart';
 import 'package:deepinheart/screens/auth/login_View.dart';
 import 'package:deepinheart/screens/home/home_screen.dart';
 import 'package:deepinheart/screens/mypage/coupons/my_coupons_screen.dart';
+import 'package:deepinheart/screens_consoler/account/account_screen.dart';
 import 'package:deepinheart/screens_consoler/dashboard_screen.dart';
 import 'package:deepinheart/views/custom_text.dart';
 
@@ -37,6 +38,7 @@ import 'package:flutter/scheduler.dart';
 
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
 
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -197,13 +199,16 @@ class UserViewModel extends ChangeNotifier {
 
   clearUserModel() async {
     await logoutApi();
+    await _clearLocalSessionAndGoToSignIn();
+  }
 
+  /// Clears local auth state and opens sign-in (skips logout API).
+  Future<void> _clearLocalSessionAndGoToSignIn() async {
     userModel = null;
     counselorDashboard = null;
     _optimisticTodaySessionFloor = null;
     _optimisticDailyRevenueFloor = null;
 
-    // Clear favorites when user logs out
     try {
       final favoriteProvider = Get.find<FavoriteProvider>();
       favoriteProvider.clearFavorites();
@@ -211,17 +216,87 @@ class UserViewModel extends ChangeNotifier {
       print('Error clearing favorites: $e');
     }
 
-    // Clear "Remember Me" credentials when user logs out
     SharedPreferences prefs = await SharedPreferences.getInstance();
     await prefs.remove('remember_me');
     await prefs.remove('saved_email');
     await prefs.remove('saved_password');
     await prefs.remove('saved_is_regular_user');
+    await prefs.remove('user_token');
 
     notifyListeners();
     CounselorWaitingAlertService.stopListening();
     Get.offAll(SignInScreen());
   }
+
+  /// Membership withdrawal — password for email users, confirm for social users.
+  /// On success the caller should close UI, then call [finalizeAccountWithdrawal].
+  Future<Map<String, dynamic>> withdrawMembership({
+    required String password,
+    bool confirm = true,
+  }) async {
+    try {
+      String? token;
+      if (userModel != null && userModel!.data.token.isNotEmpty) {
+        token = userModel!.data.token;
+      } else {
+        final prefs = await SharedPreferences.getInstance();
+        token = prefs.getString('user_token');
+      }
+
+      if (token == null || token.isEmpty) {
+        return {
+          'success': false,
+          'message':
+              'No authentication token available. Please login again.'.tr,
+        };
+      }
+
+      final body = <String, dynamic>{
+        'confirm': confirm,
+        if (password.trim().isNotEmpty) 'password': password,
+      };
+
+      final response = await http.post(
+        Uri.parse(ApiEndPoints.WITHDRAW_ACCOUNT),
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+        body: jsonEncode(body),
+      );
+
+      final decoded =
+          response.body.isNotEmpty
+              ? jsonDecode(response.body) as Map<String, dynamic>
+              : <String, dynamic>{};
+      final message =
+          decoded['message'] ??
+          'Failed to delete account. Please try again.'.tr;
+
+      if (response.statusCode == 200 &&
+          (decoded['success'] == true || decoded['success'] == 1)) {
+        return {'success': true, 'message': message.toString()};
+      }
+
+      return {'success': false, 'message': message};
+    } catch (e) {
+      print('Error withdrawing account: $e');
+      return {
+        'success': false,
+        'message': 'Failed to delete account. Please try again.'.tr,
+      };
+    }
+  }
+
+  bool get isSocialAccount {
+    final social = userModel?.data.socialType.trim() ?? '';
+    return social.isNotEmpty;
+  }
+
+  /// Clears local session after a successful [withdrawMembership].
+  Future<void> finalizeAccountWithdrawal() =>
+      _clearLocalSessionAndGoToSignIn();
 
   Future logoutApi() async {
     var headers = {'Authorization': 'Bearer ${userModel!.data.token}'};
@@ -345,6 +420,8 @@ class UserViewModel extends ChangeNotifier {
     BuildContext context, {
     required bool isLogin,
     bool isRegister = false,
+    /// After counselor signup, open Account Settings → Document tab.
+    bool openDocumentsAfterRegister = false,
     isupdate,
     token,
   }) async {
@@ -392,7 +469,14 @@ class UserViewModel extends ChangeNotifier {
           userModel!.data.id,
         );
         await callConsulerApis();
-        Get.to(DashboardScreen());
+        if (isRegister && openDocumentsAfterRegister) {
+          Get.offAll(
+            () => const AccountScreen(initialTabIndex: 2),
+            transition: Transition.noTransition,
+          );
+        } else {
+          Get.to(DashboardScreen());
+        }
       } else {
         await callUserApis();
         // Initialize favorites for regular users
@@ -1250,7 +1334,9 @@ class UserViewModel extends ChangeNotifier {
     List<int>? category_id,
     List<int>? taxonomie_id,
     String? countryCode,
+    String? countryIso2,
     String? verificationToken, // Bootpay identity token (Korea, admin ON)
+    bool openDocumentsAfterRegister = false,
   }) async {
     try {
       var request = http.MultipartRequest(
@@ -1258,19 +1344,26 @@ class UserViewModel extends ChangeNotifier {
         Uri.parse(ApiEndPoints.BASE_URL + "register"),
       );
 
+      // API validates phone as numeric — send digits only (E.164 without '+').
+      final phoneDigits = phone.replaceAll(RegExp(r'\D'), '');
+
       // Add form fields
       request.fields.addAll({
         'name': name,
         'nick_name': nickName,
         'role': role,
         'email': email,
-        'phone': phone,
+        'phone': phoneDigits,
         'fcm_token': fcmToken ?? "default-token",
         'password': password,
         'password_confirmation': passwordConfirmation,
       });
       if (countryCode != null && countryCode.isNotEmpty) {
-        request.fields['country_code'] = countryCode;
+        request.fields['country_code'] =
+            countryCode.replaceAll(RegExp(r'\D'), '');
+      }
+      if (countryIso2 != null && countryIso2.isNotEmpty) {
+        request.fields['country_iso2'] = countryIso2;
       }
       if (verificationToken != null && verificationToken.isNotEmpty) {
         request.fields['verification_token'] = verificationToken;
@@ -1288,10 +1381,22 @@ class UserViewModel extends ChangeNotifier {
         }
       }
 
-      // Add document file if provided
+      // Add document file if provided (required for counselor by API)
       if (documentPath != null && documentPath.isNotEmpty) {
+        final fileName = documentPath.split(RegExp(r'[/\\]')).last;
+        final lower = fileName.toLowerCase();
+        final contentType = lower.endsWith('.pdf')
+            ? MediaType('application', 'pdf')
+            : lower.endsWith('.png')
+                ? MediaType('image', 'png')
+                : MediaType('image', 'jpeg');
         request.files.add(
-          await http.MultipartFile.fromPath('document', documentPath),
+          await http.MultipartFile.fromPath(
+            'document',
+            documentPath,
+            filename: fileName,
+            contentType: contentType,
+          ),
         );
       }
 
@@ -1307,6 +1412,7 @@ class UserViewModel extends ChangeNotifier {
         context,
         isLogin: false,
         isRegister: true,
+        openDocumentsAfterRegister: openDocumentsAfterRegister,
       );
 
       // If we reach here, registration was successful
@@ -1490,6 +1596,11 @@ class UserViewModel extends ChangeNotifier {
             backgroundColor: Colors.green,
           ),
         );
+
+        // Refresh home counselor lists so category labels update immediately.
+        if (context.mounted) {
+          context.read<ServiceProvider>().pullRefresh();
+        }
 
         return true;
       } else {
@@ -1806,10 +1917,30 @@ class UserViewModel extends ChangeNotifier {
         var errorData = await response.stream.bytesToString();
         print('Failed to update personal info: ${response.statusCode}');
         print('Error response: $errorData');
+        String message = 'Failed to update profile';
+        try {
+          final decoded = jsonDecode(errorData);
+          if (decoded is Map<String, dynamic>) {
+            final apiMessage = decoded['message'];
+            if (apiMessage is String && apiMessage.trim().isNotEmpty) {
+              message = apiMessage;
+            } else if (apiMessage is Map) {
+              final first = apiMessage.values.firstWhere(
+                (value) => value != null,
+                orElse: () => null,
+              );
+              if (first is List && first.isNotEmpty) {
+                message = first.first.toString();
+              } else if (first != null) {
+                message = first.toString();
+              }
+            }
+          }
+        } catch (_) {}
 
         return {
           'success': false,
-          'message': 'Failed to update profile',
+          'message': message,
           'error': errorData,
         };
       }

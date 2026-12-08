@@ -59,6 +59,7 @@ class CounselorData {
   bool isOnline;
   String lastSeen;
   bool in_session;
+  String countryIso;
 
   /// Nickname when set; otherwise legal name.
   String get displayName {
@@ -94,6 +95,7 @@ class CounselorData {
     this.serviceSpecialties = const [],
     this.hashtags = const [],
     this.in_session = false,
+    this.countryIso = '',
   });
 
   static int _parsePhone(dynamic value) {
@@ -164,6 +166,7 @@ class CounselorData {
     isOnline: json["is_online"] == true || json["is_online"] == 1,
     lastSeen: json["last_seen"] ?? "Never",
     in_session: json["in_session"] == true || json["in_session"] == 1,
+    countryIso: (json["country_iso"] ?? '').toString().toUpperCase(),
   );
 
   Map<String, dynamic> toJson() => {
@@ -191,6 +194,7 @@ class CounselorData {
     "is_online": isOnline,
     "last_seen": lastSeen,
     "in_session": in_session,
+    "country_iso": countryIso,
   };
 }
 

@@ -1,30 +1,84 @@
+import 'dart:convert';
+
+import 'package:deepinheart/Controller/Viewmodel/service_provider.dart';
 import 'package:deepinheart/Controller/Viewmodel/userviewmodel.dart';
-import 'package:deepinheart/main.dart';
-import 'package:deepinheart/screens/mypage/my_page_screen.dart';
+import 'package:deepinheart/config/api_endpoints.dart';
 import 'package:deepinheart/views/colors.dart';
 import 'package:deepinheart/views/custom_text.dart';
 import 'package:deepinheart/views/font_constants.dart';
-import 'package:deepinheart/views/ui_helpers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
 
-class UserMenuDropdown extends StatelessWidget {
+class UserMenuDropdown extends StatefulWidget {
   const UserMenuDropdown({Key? key}) : super(key: key);
 
   @override
+  State<UserMenuDropdown> createState() => _UserMenuDropdownState();
+}
+
+class _UserMenuDropdownState extends State<UserMenuDropdown> {
+  List<Map<String, String>> _countries = [];
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadCountries();
+  }
+
+  Future<void> _loadCountries() async {
+    try {
+      final token = context.read<UserViewModel>().userModel?.data.token ?? '';
+      final response = await http.get(
+        Uri.parse('${ApiEndPoints.BASE_URL}counselor-countries'),
+        headers: {
+          'Accept': 'application/json',
+          if (token.isNotEmpty) 'Authorization': 'Bearer $token',
+        },
+      );
+      if (response.statusCode == 200) {
+        final body = jsonDecode(response.body);
+        final raw = body['data'];
+        if (raw is List) {
+          _countries = raw
+              .whereType<Map>()
+              .map((row) {
+                final code = (row['code'] ?? '').toString().toUpperCase();
+                final name = (row['name'] ?? '').toString();
+                return {'code': code, 'name': name};
+              })
+              .where((row) => row['code']!.isNotEmpty)
+              .toList();
+        }
+      }
+    } catch (_) {}
+    if (mounted) {
+      setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _select(String? code) async {
+    Get.back();
+    await context.read<ServiceProvider>().setSelectedCountry(code);
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final selected = context.watch<ServiceProvider>().selectedCountryIso;
     return Dialog(
       backgroundColor: Colors.transparent,
       alignment: Alignment.topCenter,
       insetPadding: EdgeInsets.only(
         top: 60.h,
         right: 16.w,
-        left: Get.width - 200.w,
+        left: Get.width - 240.w,
       ),
       child: Container(
-        width: 180.w,
+        width: 220.w,
+        constraints: BoxConstraints(maxHeight: 360.h),
         decoration: BoxDecoration(
           color: context.surfaceColor,
           borderRadius: BorderRadius.circular(12.r),
@@ -32,87 +86,71 @@ class UserMenuDropdown extends StatelessWidget {
             BoxShadow(
               color: Colors.black.withOpacity(0.1),
               blurRadius: 10,
-              offset: Offset(0, 4),
+              offset: const Offset(0, 4),
             ),
           ],
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Profile Option
-            _buildMenuItem(
-              context,
-              icon: Icons.person,
-              title: 'Profile'.tr,
-              onTap: () {
-                Get.back();
-                Get.to(() => MyPageScreen());
-              },
-            ),
-
-            // Divider
-            Divider(height: 1, color: context.borderThemeColor(Colors.grey[200])),
-
-            // Logout Option
-            _buildMenuItem(
-              context,
-              icon: Icons.logout,
-              title: 'Logout'.tr,
-              iconColor: Colors.red,
-              textColor: Colors.red,
-              onTap: () {
-                Get.back();
-                _showLogoutConfirmation(context);
-              },
-            ),
-          ],
-        ),
+        child: _loading
+            ? Padding(
+                padding: EdgeInsets.all(20.w),
+                child: const Center(child: CircularProgressIndicator()),
+              )
+            : ListView(
+                shrinkWrap: true,
+                padding: EdgeInsets.symmetric(vertical: 6.h),
+                children: [
+                  _row(
+                    context,
+                    title: 'All countries'.tr,
+                    selected: selected == null || selected.isEmpty,
+                    onTap: () => _select(null),
+                  ),
+                  if (_countries.isNotEmpty)
+                    Divider(
+                      height: 1,
+                      color: context.borderThemeColor(Colors.grey[200]),
+                    ),
+                  ..._countries.map(
+                    (country) => _row(
+                      context,
+                      title: '${country['code']}  ${country['name']}',
+                      selected: selected == country['code'],
+                      onTap: () => _select(country['code']),
+                    ),
+                  ),
+                ],
+              ),
       ),
     );
   }
 
-  Widget _buildMenuItem(
+  Widget _row(
     BuildContext context, {
-    required IconData icon,
     required String title,
+    required bool selected,
     required VoidCallback onTap,
-    Color? iconColor,
-    Color? textColor,
   }) {
-    return GestureDetector(
+    return InkWell(
       onTap: onTap,
-      child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
         child: Row(
           children: [
-            Icon(icon,
-                size: 20.w,
-                color:
-                    iconColor ?? context.themed(Colors.black87, Colors.white)),
-            SizedBox(width: 12.w),
             Expanded(
               child: CustomText(
                 text: title,
                 fontSize: FontConstants.font_14,
-                weight: FontWeightConstants.medium,
-                color: textColor ?? context.themed(Colors.black87, Colors.white),
+                weight: selected
+                    ? FontWeightConstants.bold
+                    : FontWeightConstants.medium,
+                color: context.themed(Colors.black87, Colors.white),
               ),
             ),
+            if (selected)
+              Icon(Icons.check, size: 18.w, color: primaryColor),
           ],
         ),
       ),
-    );
-  }
-
-  void _showLogoutConfirmation(BuildContext context) {
-    UIHelper.showDialogOk(
-      context,
-      title: 'log out'.tr,
-      message: 'Would you really log out?'.tr,
-      onConfirm: () {
-        Get.back();
-        navigatorKey.currentContext!.read<UserViewModel>().clearUserModel();
-      },
     );
   }
 }

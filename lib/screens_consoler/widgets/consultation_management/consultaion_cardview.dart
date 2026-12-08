@@ -15,6 +15,7 @@ import 'package:deepinheart/screens_consoler/widgets/consultation_management/app
 import 'package:deepinheart/screens_consoler/widgets/consultation_management/client_details_dialog.dart';
 import 'package:deepinheart/screens_consoler/widgets/consultation_management/counselor_accept_booking_dialog.dart';
 import 'package:deepinheart/screens_consoler/widgets/consultation_management/counselor_appointment_ui_helpers.dart';
+import 'package:deepinheart/screens_consoler/widgets/consultation_management/counselor_delete_reservation_dialog.dart';
 import 'package:deepinheart/screens_consoler/widgets/consultation_management/counselor_pending_booking_screen.dart';
 import 'package:deepinheart/screens_consoler/widgets/consultation_management/counselor_reject_booking_dialog.dart';
 import 'package:deepinheart/screens_consoler/widgets/consultation_management/counselor_reservation_details_screen.dart';
@@ -345,6 +346,43 @@ class _ConsultaionCardviewState extends State<ConsultaionCardview>
     );
   }
 
+  void _onDeleteReservation(
+    BuildContext context,
+    AppointmentData currentAppointment,
+  ) {
+    showCounselorDeleteReservationDialog(
+      context: context,
+      appointmentId: currentAppointment.id,
+    );
+  }
+
+  Widget _buildDeleteChip(
+    BuildContext context,
+    AppointmentData currentAppointment,
+  ) {
+    if (type != ConsultationTab.reservation ||
+        !CounselorAppointmentUiHelpers.canDeleteReservation(
+          currentAppointment,
+        )) {
+      return const SizedBox.shrink();
+    }
+
+    return Padding(
+      padding: EdgeInsets.only(top: 8.h),
+      child: GestureDetector(
+        onTap: () => _onDeleteReservation(context, currentAppointment),
+        child: SubCategoryChipCategory(
+          text: 'Delete'.tr,
+          color: Colors.red.shade50,
+          textColor: Colors.red,
+          borderColor: Colors.red.shade200,
+          fontSize: FontConstants.font_10,
+          shrinkWrap: true,
+        ),
+      ),
+    );
+  }
+
   /// Pending → Accept/Decline only. Accepted+ready → Join only. Never both.
   Widget _buildReservationActionColumn(
     BuildContext context,
@@ -415,6 +453,7 @@ class _ConsultaionCardviewState extends State<ConsultaionCardview>
               ],
             ),
           ),
+          _buildDeleteChip(context, currentAppointment),
         ],
       );
     }
@@ -449,6 +488,7 @@ class _ConsultaionCardviewState extends State<ConsultaionCardview>
                 ),
               ),
             ),
+          _buildDeleteChip(context, currentAppointment),
         ],
       );
     }
@@ -494,6 +534,7 @@ class _ConsultaionCardviewState extends State<ConsultaionCardview>
               color: Colors.red,
             ),
           ),
+        _buildDeleteChip(context, currentAppointment),
       ],
     );
   }

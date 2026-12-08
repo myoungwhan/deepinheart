@@ -35,7 +35,7 @@ class FavoriteCounselorsScreen extends StatefulWidget {
 }
 
 class _FavoriteCounselorsScreenState extends State<FavoriteCounselorsScreen> {
-  /// Admin Categories present on favorite counselors (not taxonomies).
+  /// Full admin Categories from taxonomy (fortune + counseling).
   List<_FavCategoryOption> availableCategoryOptions = [];
 
   // Filter state
@@ -57,6 +57,10 @@ class _FavoriteCounselorsScreenState extends State<FavoriteCounselorsScreen> {
       context,
       listen: false,
     );
+    final userVm = Provider.of<UserViewModel>(context, listen: false);
+    if (userVm.texnomyData == null) {
+      await userVm.fetchtaxonomie();
+    }
     await favoriteProvider.fetchFavoriteCounselors();
     _updateAvailableFilters();
   }
@@ -65,42 +69,28 @@ class _FavoriteCounselorsScreenState extends State<FavoriteCounselorsScreen> {
     _updateAvailableFilters();
   }
 
-  /// Prefer Admin/Home category label from [texnomyData] when available.
-  String _resolveCategoryName(UserViewModel userVm, Category category) {
-    final data = userVm.texnomyData;
-    if (data != null) {
-      for (final section in [data.fortune, data.counseling]) {
-        for (final adminCategory in section.categories) {
-          if (adminCategory.id == category.id) {
-            final translated = adminCategory.nameTranslated;
-            if (translated != null && translated.isNotEmpty) {
-              return translated;
-            }
-            return adminCategory.name;
-          }
-        }
-      }
+  String _adminCategoryLabel(Category category) {
+    final translated = category.nameTranslated;
+    if (translated != null && translated.isNotEmpty) {
+      return translated;
     }
     return category.name;
   }
 
   void _updateAvailableFilters() {
-    final favoriteProvider = Provider.of<FavoriteProvider>(
-      context,
-      listen: false,
-    );
     final userVm = Provider.of<UserViewModel>(context, listen: false);
+    final data = userVm.texnomyData;
 
     final Map<int, String> categoryLabels = {};
 
-    // Admin Categories only (exclude taxonomies), scoped to favorites.
-    for (var counselor in favoriteProvider.favoriteCounselors) {
-      for (var specialty in counselor.specialties) {
-        for (var category in specialty.categories) {
-          if (category.id <= 0) continue;
+    // Full admin category list (fortune + counseling), not scoped to favorites.
+    if (data != null) {
+      for (final section in [data.fortune, data.counseling]) {
+        for (final adminCategory in section.categories) {
+          if (adminCategory.id <= 0) continue;
           categoryLabels.putIfAbsent(
-            category.id,
-            () => _resolveCategoryName(userVm, category),
+            adminCategory.id,
+            () => _adminCategoryLabel(adminCategory),
           );
         }
       }

@@ -286,18 +286,20 @@ class _AdvertisementPromoCardState extends State<AdvertisementPromoCard> {
                     ),
                   ),
                 ),
-                SizedBox(height: widget.compact ? 8 : 10),
-                SizedBox(
-                  width: double.infinity,
-                  height: widget.compact ? 40 : 44,
-                  child: _AdvertisementPromoCtaButton(
-                    advertisement: widget.advertisement,
-                    vm: vm,
-                    label: buttonLabel,
-                    compact: widget.compact,
-                    closeOnNavigate: widget.showCloseButton,
+                if (widget.advertisement.showCtaButton) ...[
+                  SizedBox(height: widget.compact ? 8 : 10),
+                  SizedBox(
+                    width: double.infinity,
+                    height: widget.compact ? 40 : 44,
+                    child: _AdvertisementPromoCtaButton(
+                      advertisement: widget.advertisement,
+                      vm: vm,
+                      label: buttonLabel,
+                      compact: widget.compact,
+                      closeOnNavigate: widget.showCloseButton,
+                    ),
                   ),
-                ),
+                ],
               ],
             ),
           ),

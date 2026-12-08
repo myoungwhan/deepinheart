@@ -1,5 +1,7 @@
 const Map<String, String> enUS = {
   "Automatic login": "Automatic login",
+  "Country": "Country",
+  "All countries": "All countries",
 
   // Section titles
   "specialties_label": "Specialties *",
@@ -22,7 +24,18 @@ const Map<String, String> enUS = {
 
   "I agree to the Terms of Service and Privacy Policy":
       "I agree to the Terms of Service and Privacy Policy",
+  "agree_terms_prefix": "I agree to the ",
+  "agree_terms_middle": " and ",
+  "agree_terms_suffix": "",
+  "Terms of Service": "Terms of Service",
+  "Privacy Policy": "Privacy Policy",
+  "Marketing Information": "Marketing Information",
+  "Policy": "Policy",
+  "Unable to load page. Please try again.":
+      "Unable to load page. Please try again.",
   "View Terms": "View Terms of Service and Privacy Policy",
+  "View Terms of Service": "View Terms of Service",
+  "View Privacy Policy": "View Privacy Policy",
   "Please agree to the Terms of Service":
       "Please agree to the Terms of Service",
 
@@ -105,7 +118,10 @@ const Map<String, String> enUS = {
   "File size exceeds 10MB limit": "File size exceeds 10MB limit",
   "Registration data is missing": "Registration data is missing",
   "Please upload documents such as certificates, experience records, education credentials, and training materials required for counselor activities. Documents will be approved after admin review.":
-      "After signing up, please upload the necessary documents—such as certifications, work experience, educational background, and training details—on the counselor dashboard. Approval will be granted following a review by the administrator.",
+      "After Sign Up, upload certificates, experience, education, and training documents on Account Settings → Document. Admin will review and approve.",
+  "Tap to select PDF, JPG, or PNG": "Tap to select PDF, JPG, or PNG",
+  "counselor_signup_docs_after_hint":
+      "Tap Sign Up to create your account, then upload documents on the Document tab in My Profile.",
   "File Upload Guidelines": "File Upload Guidelines",
   "• Allowed file formats: PDF, JPG, PNG":
       "• Allowed file formats: PDF, JPG, PNG",
@@ -193,6 +209,28 @@ const Map<String, String> enUS = {
   "Failed to load clients": "Failed to load clients",
   "Tap to retry": "Tap to retry",
   "No favorite clients yet": "No favorite clients yet",
+  "Counselor added to favorites": "Counselor added to favorites",
+  "Failed to add to favorites": "Failed to add to favorites",
+  "Counselor removed from favorites":
+      "The counselor has been removed from favorites.",
+  "Failed to remove from favorites": "Failed to remove from favorites",
+  "Coin Recharge": "Coin Recharge",
+  "Tarot Consultation": "Tarot Consultation",
+  "Saju Consultation": "Saju Consultation",
+  "Divination Consultation": "Divination Consultation",
+  "Psychological Test Consultation": "Psychological Test Consultation",
+  "Psycho Counseling Consultation": "Psycho Counseling Consultation",
+  "RelationShip Consultation": "Relationship Consultation",
+  "Life Advice Consultation": "Life Advice Consultation",
+  "Fengshui Consultation": "Fengshui Consultation",
+  "Face reading Consultation": "Face Reading Consultation",
+  "Naming Consultation": "Naming Consultation",
+  "Appointment Declined": "Appointment Declined",
+  "Appointment duration adjustment": "Appointment duration adjustment",
+  "Appointment duration refund": "Appointment duration refund",
+  "Refund": "Refund",
+  "Used": "Used",
+  "Charge": "Charge",
   "sessions": "sessions",
   "Rating": "Rating",
   "New client": "New client",
@@ -500,7 +538,35 @@ const Map<String, String> enUS = {
 
   // Account Settings
   "Account Settings": "Account Settings",
+  "Settings": "Settings",
   "Change Password": "Change Password",
+  "Change regularly for security": "Change regularly for security",
+  "Language Settings": "Language Settings",
+  "Language setting": "Language setting",
+  "Dark Mode": "Dark Mode",
+  "Adjust screen brightness": "Adjust screen brightness",
+  "Notifications": "Notifications",
+  "Push notifications and marketing preferences":
+      "Push notifications and marketing preferences",
+  "Delete Account": "Delete Account",
+  "You must agree before withdrawal": "You must agree before withdrawal",
+  "Social login accounts can withdraw without a password after confirming below.":
+      "Social login accounts can withdraw without a password after confirming below.",
+  "Membership withdrawal": "Membership withdrawal",
+  "verify password": "verify password",
+  "Withdrawal": "Withdrawal",
+  "cancellation": "cancellation",
+  "Delete account and personal information":
+      "Delete account and personal information",
+  "Account withdrawn successfully":
+      "Your account has been successfully withdrawn.",
+  "Your account has been successfully withdrawn.":
+      "Your account has been successfully withdrawn.",
+  "Failed to delete account. Please try again.":
+      "Failed to delete account. Please try again.",
+  "This account has been withdrawn.": "This account has been withdrawn.",
+  "Incorrect password. Please try again.":
+      "Incorrect password. Please try again.",
   "Enter your current password": "Enter your current password",
   "Current Password": "Current Password",
   "Please enter your current password": "Please enter your current password",
@@ -525,7 +591,7 @@ const Map<String, String> enUS = {
   "Gender": "Gender",
   "Male": "Male",
   "Female": "Female",
-  "Other": "Other Documents",
+  "Other": "Other",
   "Enter your email": "Enter your email",
   "Email": "Email",
   "Your Email": "Your Email",
@@ -534,7 +600,22 @@ const Map<String, String> enUS = {
   "Please enter your email to reset the password":
       "Please enter your email to reset the password",
   "Please enter a valid email": "Please enter a valid email",
+  "Forget Password": "Forget Password",
   "Forgot password": "Forgot password",
+  "Find ID": "Find ID",
+  "Enter the name and phone number used at registration to find your email (ID).":
+      "Enter the name and phone number used at registration to find your email (ID).",
+  "Your registered email (ID)": "Your registered email (ID)",
+  "No account found with the provided name and phone number.":
+      "No account found with the provided name and phone number.",
+  "Please enter your name.": "Please enter your name.",
+  "Please enter your phone number.": "Please enter your phone number.",
+  "Account found.": "Account found.",
+  "Join date": "Join date",
+  "Copy": "Copy",
+  "Copied": "Copied",
+  "Enter your phone number": "Enter your phone number",
+  "Please enter phone number": "Please enter phone number",
   "Reset Password": "Reset Password",
   "Password reset link sent successfully.":
       "Password reset link sent successfully.",
@@ -664,6 +745,9 @@ const Map<String, String> enUS = {
   "Tax Invoice": "Tax Invoice",
   "Tax Invoice Issuable": "Issuable",
   "Available": "Available",
+  "Consultation room is now open.": "Consultation room is now open.",
+  "Consultation room is now closed.": "Consultation room is now closed.",
+  "Availability updated successfully": "Availability updated successfully",
   "Not Available": "Not Available",
   "Enter coins": "Enter coins",
   "Available Days & Times": "Available Days & Times",
@@ -722,6 +806,7 @@ const Map<String, String> enUS = {
   "Sat": "Sat",
   "Sun": "Sun",
   "Fortune": "Fortune",
+  "Counseling": "Psychology",
   "Psychology": "Psychology",
   "Intuitive Insight": "Intuitive Insight",
   "Special insights through tarot cards":
@@ -971,6 +1056,60 @@ const Map<String, String> enUS = {
   "This identity is already registered.": "This identity is already registered.",
   "Identity verification was cancelled.": "Identity verification was cancelled.",
   "Identity verification failed. Please try again.": "Identity verification failed. Please try again.",
+  "Identity verification is currently disabled.": "Identity verification is currently disabled.",
+  "Identity verification result is incomplete.": "Identity verification result is incomplete.",
+  "Could not reach the verification service. Please try again.": "Could not reach the verification service. Please try again.",
+  "Identity verification is not configured yet. Please contact support.": "Identity verification is not configured yet. Please contact support.",
+
+  // Counselor Notices & Contact Us
+  "Notices": "Notices",
+  "Notices & Contact Us": "Notices & Contact Us",
+  "Announcements": "Announcements",
+  "Contact Us": "Contact Us",
+  "Customer Service": "Customer Service",
+  "No announcements available": "No announcements available",
+
+  // Counselor approval decision (dashboard)
+  "Application rejected": "Application rejected",
+  "Application on hold": "Application on hold",
+  "Awaiting admin approval": "Awaiting admin approval",
+  "Approval decision reason": "Approval decision reason",
+  "No reason provided": "No reason provided",
+
+  // Firebase phone OTP (Identity Verification OFF)
+  "Verification failed": "Verification failed",
+  "Error sending OTP": "Error sending OTP",
+  "phone_otp_invalid_number":
+      "Invalid phone number. Check the country code and number (e.g. Korea 10XXXXXXXX, Pakistan 3XXXXXXXXX).",
+  "phone_otp_too_many_requests":
+      "Too many OTP attempts. Please wait a few minutes and try again.",
+  "phone_otp_quota_exceeded":
+      "SMS quota exceeded. Please try again later.",
+  "phone_otp_code_expired":
+      "The verification code expired. Please request a new code.",
+  "phone_otp_invalid_code":
+      "Invalid verification code. Please check and try again.",
+  "phone_otp_already_registered":
+      "This phone number is already registered. Please log in instead.",
+  "phone_otp_network_error":
+      "Network error. Check your connection and try again.",
+  "phone_otp_recaptcha_failed":
+      "Security check failed or was cancelled. Please try Send Code again.",
+  "phone_otp_browser_state_error":
+      "Phone verification browser check failed. Close the browser tab, return to the app, and tap Send Code again. Prefer Chrome (not Incognito) and allow cookies.",
+  "phone_otp_app_identifier_error":
+      "Phone verification could not verify this app install. Update Google Play Services, use the latest build, or install from Play Store / complete reCAPTCHA if it appears.",
+  "phone_otp_timeout":
+      "Phone verification timed out. Check your network, complete reCAPTCHA if it appears, then try again.",
+  "phone_otp_internal_error":
+      "Phone verification failed due to a temporary server error. Please try again.",
+  "phone_otp_sent_to": "OTP sent to @phone. Check SMS (may take 1–2 min). Enter the 6-digit code.",
+  "Please send OTP first": "Please send OTP first",
+  "Please enter 6-digit OTP": "Please enter 6-digit OTP",
+  "Phone number verified successfully": "Phone number verified successfully",
+  "OTP sent successfully": "OTP sent successfully",
+
+  "Identity verification was not completed.": "Identity verification was not completed.",
   "Identity verification is not available right now. Please try again later.": "Identity verification is not available right now. Please try again later.",
   "This counselor is not available right now.": "This counselor is not available right now.",
   "Network error during identity verification. Please check your connection.": "Network error during identity verification. Please check your connection.",

@@ -313,18 +313,24 @@ class AdvoisorTile extends StatelessWidget {
                                 return taxonomy.name;
                               }
 
-                              // First try to get categories with translated names
-                              final categories =
-                                  currentCounselor.specialties
-                                      .expand((s) => s.categories)
-                                      .map((c) => getCategoryName(c))
-                                      .where((name) => name.isNotEmpty)
-                                      .take(2)
-                                      .toList();
+                              // Prefer categories for the active home tab section.
+                              final sectionSpecialties = currentCounselor
+                                  .specialties
+                                  .where(
+                                    (s) =>
+                                        sectionId == 0 || s.id == sectionId,
+                                  );
+
+                              final categories = sectionSpecialties
+                                  .expand((s) => s.categories)
+                                  .map((c) => getCategoryName(c))
+                                  .where((name) => name.isNotEmpty)
+                                  .take(2)
+                                  .toList();
 
                               // If categories are empty, fallback to taxonomies with translated names
                               if (categories.isEmpty) {
-                                return currentCounselor.specialties
+                                return sectionSpecialties
                                     .expand((s) => s.taxonomies)
                                     .map((t) => getTaxonomyName(t))
                                     .where((name) => name.isNotEmpty)

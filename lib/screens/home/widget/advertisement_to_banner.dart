@@ -87,6 +87,7 @@ class _AdvertisementToBannerState extends State<AdvertisementToBanner> {
             ? advertisement.buttonText!.trim()
             : 'Learn more'.tr;
 
+    final showCta = advertisement.showCtaButton;
     final model = BannerModel(
       bannerName: title.isNotEmpty ? title : 'Promotion'.tr,
       bannerType: advertisement.bannerType,
@@ -97,12 +98,16 @@ class _AdvertisementToBannerState extends State<AdvertisementToBanner> {
       buttonClickAction: null,
       bodyTapAction: _bodyPending ? null : () => _onBodyTap(vm),
       isShowCoinIcon: advertisement.bannerImage.isEmpty,
-      customActionButton: _AdvertisementStripCtaButton(
-        advertisement: advertisement,
-        vm: vm,
-        label: buttonLabel,
-      ),
+      customActionButton:
+          showCta
+              ? _AdvertisementStripCtaButton(
+                advertisement: advertisement,
+                vm: vm,
+                label: buttonLabel,
+              )
+              : null,
       showMultipleUses: advertisement.allowMultipleDiscountUsesPerUser,
+      showActionButton: showCta,
     );
 
     return Stack(

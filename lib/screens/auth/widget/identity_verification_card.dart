@@ -40,6 +40,7 @@ class IdentityVerificationCard extends StatelessWidget {
           : _UnverifiedStrip(
               isLoading: provider.isLoading,
               failure: provider.failure,
+              serverMessage: provider.serverMessage,
               onVerify: onVerify,
             ),
     );
@@ -47,10 +48,13 @@ class IdentityVerificationCard extends StatelessWidget {
 
   /// Localized user-facing text for the provider's current failure.
   static String failureMessage(IdentityVerificationProvider p) {
-    return messageForFailure(p.failure);
+    return messageForFailure(p.failure, serverMessage: p.serverMessage);
   }
 
-  static String messageForFailure(IdentityVerifyFailure failure) {
+  static String messageForFailure(
+    IdentityVerifyFailure failure, {
+    String? serverMessage,
+  }) {
     switch (failure) {
       case IdentityVerifyFailure.underage:
         return "Members under 19 years old cannot register.".tr;
@@ -66,6 +70,10 @@ class IdentityVerificationCard extends StatelessWidget {
             .tr;
       case IdentityVerifyFailure.failed:
       case IdentityVerifyFailure.none:
+        final server = serverMessage?.trim();
+        if (server != null && server.isNotEmpty) {
+          return server.tr;
+        }
         return "Identity verification failed. Please try again.".tr;
     }
   }
@@ -74,12 +82,14 @@ class IdentityVerificationCard extends StatelessWidget {
 class _UnverifiedStrip extends StatelessWidget {
   final bool isLoading;
   final IdentityVerifyFailure failure;
+  final String? serverMessage;
   final VoidCallback onVerify;
 
   const _UnverifiedStrip({
     required this.isLoading,
     required this.failure,
     required this.onVerify,
+    this.serverMessage,
   });
 
   @override
@@ -172,7 +182,10 @@ class _UnverifiedStrip extends StatelessWidget {
               const SizedBox(width: 6),
               Expanded(
                 child: CustomText(
-                  text: IdentityVerificationCard.messageForFailure(failure),
+                  text: IdentityVerificationCard.messageForFailure(
+                    failure,
+                    serverMessage: serverMessage,
+                  ),
                   fontSize: FontConstants.font_11,
                   color: Colors.red,
                   height: 1.3,

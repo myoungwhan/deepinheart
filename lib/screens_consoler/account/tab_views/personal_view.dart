@@ -316,39 +316,16 @@ class _PersonalViewState extends State<PersonalView> {
             // Name Field - only show if enabled
             Consumer<SettingProvider>(
               builder: (context, settingProvider, child) {
-                final minLength = settingProvider.minNicknameLength;
-                final maxLength = settingProvider.maxNicknameLength;
-                final allowSpecialChars =
-                    settingProvider.allowSpecialCharactersInNickname;
-
                 if (!settingProvider.isProfileNameEnabled) {
                   return SizedBox.shrink();
                 }
                 return Customtextfield(
                   controller: _nameController,
                   required: true,
+                  readOnly: true,
                   hint: "Enter your name".tr,
                   text: "Name".tr,
                   keyboard: TextInputType.name,
-                  autovalidateMode: AutovalidateMode.onUserInteraction,
-                  validator: (value) {
-                    if (value!.isEmpty) {
-                      return "Please enter your name".tr;
-                    }
-                    if (value.length < minLength) {
-                      return "Name must be at least $minLength characters long"
-                          .tr;
-                    }
-                    if (value.length > maxLength) {
-                      return "Name must be at most $maxLength characters long"
-                          .tr;
-                    }
-                    if (!allowSpecialChars &&
-                        !RegExp(r'^[a-zA-Z0-9]+$').hasMatch(value)) {
-                      return "Name must only contain letters and numbers".tr;
-                    }
-                    return null;
-                  },
                 );
               },
             ),

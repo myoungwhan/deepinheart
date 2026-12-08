@@ -333,6 +333,20 @@ abstract final class CounselorAppointmentUiHelpers {
     return const Duration(seconds: 30);
   }
 
+  /// Reservation-tab rows the counselor may delete (pending/accepted open).
+  static bool canDeleteReservation(AppointmentData appointment) {
+    if (appointment.isCompleted || appointment.isDeclined) return false;
+    final status = appointment.status.toLowerCase();
+    if (status == 'canceled' || status == 'cancelled' || status == 'confirmed') {
+      return false;
+    }
+    // Open upcoming scheduled or consult_now (pending or accepted).
+    return status == 'upcoming' &&
+        (appointment.isPending ||
+            appointment.isAccepted ||
+            appointment.isInProgress);
+  }
+
   static bool canCounselorJoin(AppointmentData appointment) {
     final isScheduledAppointmentReady =
         appointment.type.toLowerCase() == 'appointment' &&

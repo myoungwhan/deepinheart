@@ -282,10 +282,7 @@ class _ConfirmedHeader extends StatelessWidget {
   });
 
   bool get _canDelete =>
-      appointment.isAppointment &&
-      appointment.isAccepted &&
-      appointment.status.toLowerCase() == 'upcoming' &&
-      !appointment.isInProgress;
+      CounselorAppointmentUiHelpers.canDeleteReservation(appointment);
 
   void _onDeleteTap(BuildContext context) {
     showCounselorDeleteReservationDialog(

@@ -55,6 +55,19 @@ class _SearchScreenState extends State<SearchScreen> {
     _loadRecentSearches();
     _loadPopularSearches();
     _loadCounselors();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _serviceProvider?.addListener(_onCounselorCountryChanged);
+    });
+  }
+
+  int _seenCountryVersion = -1;
+
+  void _onCounselorCountryChanged() {
+    final version = _serviceProvider?.countryFilterVersion ?? 0;
+    if (version == _seenCountryVersion) return;
+    _seenCountryVersion = version;
+    if (mounted) _loadCounselors();
   }
 
   Future<void> _loadRecentSearches() async {
@@ -225,11 +238,15 @@ class _SearchScreenState extends State<SearchScreen> {
       listen: false,
     );
 
-    // Combine all counselors
+    // Combine all counselors, then keep the selected country if set.
+    final country = serviceProvider.selectedCountryIso;
     _allCounselors = [
       ...serviceProvider.counselorsFortune,
       ...serviceProvider.counselorsCounseling,
-    ];
+    ].where((c) {
+      if (country == null || country.isEmpty) return true;
+      return c.countryIso.toUpperCase() == country;
+    }).toList();
 
     _filteredCounselors = List.from(_allCounselors);
     _sortCounselors();
@@ -294,8 +311,16 @@ class _SearchScreenState extends State<SearchScreen> {
 
       debugPrint('🔍 Searching counselors: $query');
 
+      final country =
+          Provider.of<ServiceProvider>(context, listen: false).selectedCountryIso;
+      final countryParam =
+          (country == null || country.isEmpty)
+              ? ''
+              : '&country=${Uri.encodeComponent(country)}';
       final response = await http.get(
-        Uri.parse('${ApiEndPoints.SEARCH}?query=${Uri.encodeComponent(query)}'),
+        Uri.parse(
+          '${ApiEndPoints.SEARCH}?query=${Uri.encodeComponent(query)}$countryParam',
+        ),
         headers: {
           'Authorization': 'Bearer $token',
           'Content-Type': 'application/json',
@@ -887,10 +912,24 @@ class _SearchScreenState extends State<SearchScreen> {
                   ),
                   UIHelper.verticalSpaceSm5,
                   // Status
-                  SubCategoryChip(
-                    text: getAvailabilityText(currentCounselor),
-                    color: getAvailabilityColor(currentCounselor),
-                    isHaveCircle: true,
+                  Row(
+                    children: [
+                      Flexible(
+                        child: SubCategoryChip(
+                          text: getAvailabilityText(currentCounselor),
+                          color: getAvailabilityColor(currentCounselor),
+                          isHaveCircle: true,
+                        ),
+                      ),
+                      if (currentCounselor.countryIso.isNotEmpty) ...[
+                        SizedBox(width: 6.w),
+                        CustomText(
+                          text: currentCounselor.countryIso,
+                          fontSize: FontConstants.font_12,
+                          weight: FontWeightConstants.medium,
+                        ),
+                      ],
+                    ],
                   ),
                   if (currentCounselor.introduction.isNotEmpty) ...[
                     UIHelper.verticalSpaceSm5,
@@ -914,6 +953,7 @@ class _SearchScreenState extends State<SearchScreen> {
 
   @override
   void dispose() {
+    _serviceProvider?.removeListener(_onCounselorCountryChanged);
     _serviceProvider?.stopCounselorStatusPolling();
     _searchController.dispose();
     super.dispose();

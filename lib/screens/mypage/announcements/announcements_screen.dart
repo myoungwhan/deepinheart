@@ -11,9 +11,13 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class AnnouncementsScreen extends StatefulWidget {
-  const AnnouncementsScreen({Key? key}) : super(key: key);
+  /// When true, omit Scaffold/AppBar for embedding in a parent hub screen.
+  final bool embedded;
+
+  const AnnouncementsScreen({Key? key, this.embedded = false}) : super(key: key);
 
   @override
   State<AnnouncementsScreen> createState() => _AnnouncementsScreenState();
@@ -76,6 +80,69 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final body = Consumer<SettingProvider>(
+      builder: (context, settingProvider, child) {
+        if (settingProvider.isLoadingAnnouncements) {
+          return Center(child: CircularProgressIndicator());
+        }
+
+        final announcementsList =
+            settingProvider.announcements?.data ?? <EmergencyAnnouncement>[];
+
+        if (announcementsList.isEmpty) {
+          return Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.announcement_outlined,
+                  size: 64.w,
+                  color: Colors.grey.shade400,
+                ),
+                UIHelper.verticalSpaceMd,
+                CustomText(
+                  text: "No announcements available".tr,
+                  fontSize: FontConstants.font_16,
+                  color: Colors.grey.shade600,
+                ),
+              ],
+            ),
+          );
+        }
+
+        // Sort: top_fixed first, then by created_at descending
+        final sortedAnnouncements = <EmergencyAnnouncement>[
+          ...announcementsList,
+        ]..sort((a, b) {
+          if (a.topFixed && !b.topFixed) return -1;
+          if (!a.topFixed && b.topFixed) return 1;
+          try {
+            final dateA = DateTime.parse(a.createdAt);
+            final dateB = DateTime.parse(b.createdAt);
+            return dateB.compareTo(dateA);
+          } catch (e) {
+            return 0;
+          }
+        });
+
+        return RefreshIndicator(
+          onRefresh: _fetchAnnouncements,
+          child: ListView.builder(
+            padding: EdgeInsets.all(15.w),
+            itemCount: sortedAnnouncements.length,
+            itemBuilder: (context, index) {
+              final announcement = sortedAnnouncements[index];
+              return _buildAnnouncementCard(announcement);
+            },
+          ),
+        );
+      },
+    );
+
+    if (widget.embedded) {
+      return body;
+    }
+
     return Scaffold(
       appBar: customAppBar(
         title: "Announcements".tr,
@@ -83,64 +150,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
         centerTitle: false,
         action: [Container()],
       ),
-      body: Consumer<SettingProvider>(
-        builder: (context, settingProvider, child) {
-          if (settingProvider.isLoadingAnnouncements) {
-            return Center(child: CircularProgressIndicator());
-          }
-
-          final announcementsList =
-              settingProvider.announcements?.data ?? <EmergencyAnnouncement>[];
-
-          if (announcementsList.isEmpty) {
-            return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.announcement_outlined,
-                    size: 64.w,
-                    color: Colors.grey.shade400,
-                  ),
-                  UIHelper.verticalSpaceMd,
-                  CustomText(
-                    text: "No announcements available".tr,
-                    fontSize: FontConstants.font_16,
-                    color: Colors.grey.shade600,
-                  ),
-                ],
-              ),
-            );
-          }
-
-          // Sort: top_fixed first, then by created_at descending
-          final sortedAnnouncements = <EmergencyAnnouncement>[
-            ...announcementsList,
-          ]..sort((a, b) {
-            if (a.topFixed && !b.topFixed) return -1;
-            if (!a.topFixed && b.topFixed) return 1;
-            try {
-              final dateA = DateTime.parse(a.createdAt);
-              final dateB = DateTime.parse(b.createdAt);
-              return dateB.compareTo(dateA);
-            } catch (e) {
-              return 0;
-            }
-          });
-
-          return RefreshIndicator(
-            onRefresh: _fetchAnnouncements,
-            child: ListView.builder(
-              padding: EdgeInsets.all(15.w),
-              itemCount: sortedAnnouncements.length,
-              itemBuilder: (context, index) {
-                final announcement = sortedAnnouncements[index];
-                return _buildAnnouncementCard(announcement);
-              },
-            ),
-          );
-        },
-      ),
+      body: body,
     );
   }
 
@@ -431,10 +441,31 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
     );
   }
 
+  String _linkifyUrls(String html) {
+    return html.replaceAllMapped(
+      RegExp(
+        r'(?<!href=["\x27])(https?:\/\/[^\s<"\x27]+)',
+        caseSensitive: false,
+      ),
+      (match) {
+        var url = match.group(0)!;
+        url = url.replaceAll(RegExp(r'[).,]+$'), '');
+        return '<a href="$url">$url</a>';
+      },
+    );
+  }
+
+  Future<void> _openLink(String? url) async {
+    if (url == null || url.isEmpty) return;
+    final uri = Uri.tryParse(url);
+    if (uri == null) return;
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+
   Widget _buildHtmlContent(String html) {
     return Html(
-      data: html,
-
+      data: _linkifyUrls(html),
+      onLinkTap: (url, attributes, element) => _openLink(url),
       style: {
         "body": Style(
           margin: Margins.zero,
@@ -456,6 +487,10 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
         ),
         "strong": Style(fontWeight: FontWeight.w600),
         "b": Style(fontWeight: FontWeight.w600),
+        "a": Style(
+          color: primaryColor,
+          textDecoration: TextDecoration.underline,
+        ),
       },
     );
   }

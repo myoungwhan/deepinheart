@@ -953,6 +953,7 @@ class _CoinChargingScreenState extends State<CoinChargingScreen> {
         ? widget.couponBanner!.discountKrwForCoinCharge(
             coinSubtotalKrw: _totalAmount,
             invoiceTotalKrw: grossBeforeCoupon,
+            useUsd: LocaleCurrency.isUsdLocale,
           )
         : 0.0;
 
@@ -1220,6 +1221,7 @@ class _CoinChargingScreenState extends State<CoinChargingScreen> {
             ? c.discountKrwForCoinCharge(
                 coinSubtotalKrw: _totalAmount,
                 invoiceTotalKrw: grossTotal,
+                useUsd: LocaleCurrency.isUsdLocale,
               )
             : 0.0;
     final totalPayment = (max(grossTotal - discountAmount, 0)).toDouble();

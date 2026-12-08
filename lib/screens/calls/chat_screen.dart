@@ -1679,10 +1679,8 @@ class _ChatScreenState extends State<ChatScreen> {
     );
     debugPrint('═══════════════════════════════════════');
 
-    // COUNSELOR: Send end_time API when counselor leaves
-    if (!_isCounselor) {
-      await _sendEndTimeApi();
-    }
+    // Always settle via end_time when the session was billable (user or counselor hangup).
+    await _sendEndTimeApi();
 
     // Stop all timers
     _stopChatTimer();
@@ -2031,8 +2029,9 @@ class _ChatScreenState extends State<ChatScreen> {
       final counselorName = widget.counselorName;
       final chatDuration = _chatDuration;
 
-      // Complete appointment API in background (don't await)
-      _completeAppointmentApi();
+      // Settle coins via end_time before complete — otherwise Completed shows ₩0.
+      await _sendEndTimeApi();
+      await _completeAppointmentApi();
 
       // Stop all timers
       _stopChatTimer();

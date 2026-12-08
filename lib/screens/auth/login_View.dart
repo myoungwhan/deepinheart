@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:deepinheart/Controller/Viewmodel/loading_provider.dart';
 import 'package:deepinheart/Controller/Viewmodel/userviewmodel.dart';
 import 'package:deepinheart/Controller/Viewmodel/setting_provider.dart';
+import 'package:deepinheart/screens/auth/find_id_screen.dart';
 import 'package:deepinheart/screens/auth/forgot_password_screen.dart';
 
 import 'package:deepinheart/views/colors.dart';
@@ -391,15 +392,42 @@ class _SignInScreenState extends State<SignInScreen>
                           ],
                         ),
                       ),
-                      GestureDetector(
-                        onTap: () {
-                          Get.to(ForgotPasswordScreen());
-                        },
-                        child: CustomText(
-                          text: "Forget Password".tr,
-                          isSemibold: true,
-                          color: primaryColor,
-                        ),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          GestureDetector(
+                            onTap: () {
+                              Get.to(
+                                () => FindIdScreen(
+                                  role: isRegularUser ? 'user' : 'counselor',
+                                ),
+                              );
+                            },
+                            child: CustomText(
+                              text: "Find ID".tr,
+                              isSemibold: true,
+                              color: primaryColor,
+                            ),
+                          ),
+                          Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 6.w),
+                            child: CustomText(
+                              text: "|",
+                              isSemibold: true,
+                              color: Colors.grey,
+                            ),
+                          ),
+                          GestureDetector(
+                            onTap: () {
+                              Get.to(() => ForgotPasswordScreen());
+                            },
+                            child: CustomText(
+                              text: "Forget Password".tr,
+                              isSemibold: true,
+                              color: primaryColor,
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),

@@ -17,9 +17,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
-import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
 import 'package:deepinheart/screens/calls/widgets/call_rating_dialog.dart';
+import 'package:deepinheart/services/call_permissions.dart';
 import 'package:deepinheart/services/call_state_manager.dart';
 import 'package:deepinheart/services/consult_now_coin_ui.dart';
 import 'package:deepinheart/utils/coin_balance_helper.dart';
@@ -1124,10 +1124,8 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
     }
   }
 
-  Future<bool> _requestPermissions() async {
-    PermissionStatus status = await Permission.microphone.request();
-    return status.isGranted;
-  }
+  Future<bool> _requestPermissions() =>
+      CallPermissions.request(needCamera: false);
 
   void _startCallTimer() {
     // Only start call timer if not already running
@@ -1591,6 +1589,9 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
         );
         return;
       }
+    } else if (counselorAcceptedCall) {
+      // Counselor hangup: settle so revenue is not left at ₩0 if user only completes.
+      await _sendEndTimeApi();
     }
 
     await _dispose();
@@ -2032,8 +2033,9 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
       final bool counselorAcceptedCall = _remotePeerHadJoined;
 
       if (counselorAcceptedCall) {
-        // Complete appointment API in background (don't await)
-        _completeAppointmentApi();
+        // Settle coins via end_time before complete — otherwise Completed shows ₩0.
+        await _sendEndTimeApi();
+        await _completeAppointmentApi();
       }
 
       // Dispose resources

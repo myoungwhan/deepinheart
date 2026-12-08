@@ -5,6 +5,20 @@ const Map<String, String> koKR = {
   "Automatic login": "자동 로그인",
   "Forget Password": "비밀번호 찾기",
   "Forgot password": "비밀번호 찾기",
+  "Find ID": "아이디 찾기",
+  "Enter the name and phone number used at registration to find your email (ID).":
+      "회원가입 시 사용한 이름과 휴대폰 번호를 입력하면 이메일(아이디)을 찾을 수 있습니다.",
+  "Your registered email (ID)": "등록된 이메일(아이디)",
+  "No account found with the provided name and phone number.":
+      "입력하신 이름과 휴대폰 번호로 등록된 계정을 찾을 수 없습니다.",
+  "Please enter your name.": "이름을 입력해주세요.",
+  "Please enter your phone number.": "휴대폰 번호를 입력해주세요.",
+  "Account found.": "계정을 찾았습니다.",
+  "Join date": "가입일",
+  "Copy": "복사",
+  "Copied": "복사되었습니다",
+  "Enter your phone number": "전화번호를 입력하세요",
+  "Please enter phone number": "전화번호를 입력해주세요",
   "Don't have an account yet?": "아직 계정이 없으신가요?",
   "Email": "이메일",
   "Your Email": "이메일",
@@ -59,7 +73,12 @@ const Map<String, String> koKR = {
   "gomin_sangdam": "고민상담",
   "I agree to the Terms of Service and Privacy Policy":
       "서비스이용약관 및 개인정보처리방침에 동의합니다.",
+  "agree_terms_prefix": "",
+  "agree_terms_middle": " 및 ",
+  "agree_terms_suffix": "에 동의합니다.",
   "View Terms": "서비스이용약관 및 개인정보처리방침 보기",
+  "View Terms of Service": "서비스이용약관 보기",
+  "View Privacy Policy": "개인정보처리방침 보기",
   "Please agree to the Terms of Service": "서비스 약관에 동의해 주세요",
   "Sign Up": "회원가입",
   "Already have an account?": "이미 계정이 있으신가요?",
@@ -73,6 +92,8 @@ const Map<String, String> koKR = {
   "Frequential ASKED Questions": "자주 묻는 질문",
   "Counselor Profile": "상담사 프로필",
   "Profile": "프로필",
+  "Country": "국가",
+  "All countries": "모든 국가",
   "Consultation": "상담",
   "Experience": "경력",
   "Certifications": "자격증",
@@ -123,6 +144,9 @@ const Map<String, String> koKR = {
   "Announcements": "공지사항",
   "Terms of Service": "서비스 이용약관",
   "Privacy Policy": "개인정보 처리방침",
+  "Marketing Information": "마케팅 정보",
+  "Policy": "정책",
+  "Unable to load page. Please try again.": "페이지를 불러올 수 없습니다. 다시 시도해 주세요.",
   "Logout": "로그아웃",
   "Settings": "설정",
   "Change Password": "비밀번호 변경",
@@ -134,6 +158,14 @@ const Map<String, String> koKR = {
   "Push notifications and marketing preferences": "푸시 알림 및 마케팅 설정",
   "Delete Account": "계정 삭제",
   "Delete account and personal information": "계정 및 개인정보 삭제",
+  "Account withdrawn successfully": "회원탈퇴가 정상적으로 완료되었습니다.",
+  "Your account has been successfully withdrawn.":
+      "회원탈퇴가 정상적으로 완료되었습니다.",
+  "Failed to delete account. Please try again.":
+      "계정 삭제에 실패했습니다. 다시 시도해 주세요.",
+  "This account has been withdrawn.": "탈퇴한 계정입니다.",
+  "Incorrect password. Please try again.":
+      "비밀번호가 올바르지 않습니다. 다시 시도해 주세요.",
   "Confirm": "확인",
   "Cancel": "취소",
   "log out": "로그아웃하시겠습니까?",
@@ -158,6 +190,8 @@ const Map<String, String> koKR = {
   "change": "변경",
   "Withdrawal": "탈퇴",
   "You must agree before withdrawal": "동의하셔야 탈퇴할 수 있습니다",
+  "Social login accounts can withdraw without a password after confirming below.":
+      "소셜 로그인 계정은 아래 확인 후 비밀번호 없이 탈퇴할 수 있습니다.",
   "Membership withdrawal": "회원 탈퇴",
   "All your personal information is deleted and cannot be recovered when you withdraw.":
       "탈퇴 시 모든 개인 정보가 삭제되며 복구할 수 없습니다.",
@@ -281,7 +315,10 @@ const Map<String, String> koKR = {
   "File size exceeds 10MB limit": "파일 크기가 10MB 제한을 초과합니다",
   "Registration data is missing": "등록 데이터가 누락되었습니다",
   "Please upload documents such as certificates, experience records, education credentials, and training materials required for counselor activities. Documents will be approved after admin review.":
-      "회원 가입 후 상담사 대쉬보드에서 상담사 활동을 위해 필요한 자격증, 경력, 학력, 수련사항 등의 서류를 업로드해 주세요. 운영자 확인 후 승인됩니다.",
+      "회원가입 후 계정 설정 → 문서 탭에서 자격증, 경력, 학력, 수련 서류를 업로드해 주세요. 운영자 확인 후 승인됩니다.",
+  "Tap to select PDF, JPG, or PNG": "탭하여 PDF, JPG, PNG 선택",
+  "counselor_signup_docs_after_hint":
+      "회원가입을 누르면 계정이 생성된 뒤, 마이프로필의 문서 탭에서 서류를 업로드할 수 있습니다.",
   "File Upload Guidelines": "파일 업로드 안내",
   "• Allowed file formats: PDF, JPG, PNG": "• 허용되는 파일 형식: PDF, JPG, PNG",
   "• Maximum file size: 10MB": "• 최대 파일 크기: 10MB",
@@ -1067,6 +1104,44 @@ const Map<String, String> koKR = {
   "Responded At": "답변일시",
   "Created At": "생성일시",
   "Contact Us": "문의하기",
+  "Notices": "공지",
+  "Notices & Contact Us": "공지 및 문의하기",
+
+  // Counselor approval decision (dashboard)
+  "Application rejected": "신청이 거절되었습니다",
+  "Application on hold": "신청이 보류되었습니다",
+  "Awaiting admin approval": "관리자 승인 대기 중",
+  "Approval decision reason": "승인 결정 사유",
+  "No reason provided": "사유가 없습니다",
+
+  // Firebase phone OTP (Identity Verification OFF)
+  "Verification failed": "인증에 실패했습니다",
+  "Error sending OTP": "인증번호 전송 중 오류가 발생했습니다",
+  "phone_otp_invalid_number":
+      "휴대폰 번호 형식이 올바르지 않습니다. 국가번호와 번호를 확인해 주세요 (예: 한국 10XXXXXXXX, 파키스탄 3XXXXXXXXX).",
+  "phone_otp_too_many_requests":
+      "인증 요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.",
+  "phone_otp_quota_exceeded":
+      "SMS 발송 한도를 초과했습니다. 잠시 후 다시 시도해 주세요.",
+  "phone_otp_code_expired":
+      "인증번호가 만료되었습니다. 새 인증번호를 요청해 주세요.",
+  "phone_otp_invalid_code":
+      "인증번호가 올바르지 않습니다. 다시 확인해 주세요.",
+  "phone_otp_already_registered":
+      "이미 가입된 휴대폰 번호입니다. 로그인해 주세요.",
+  "phone_otp_network_error":
+      "네트워크 오류입니다. 연결을 확인하고 다시 시도해 주세요.",
+  "phone_otp_recaptcha_failed":
+      "보안 확인에 실패했거나 취소되었습니다. 다시 인증요청을 눌러 주세요.",
+  "phone_otp_browser_state_error":
+      "브라우저 인증에 실패했습니다. 브라우저 탭을 닫고 앱으로 돌아와 다시 인증요청을 눌러 주세요. Chrome(시크릿 모드 제외)을 사용하고 쿠키를 허용해 주세요.",
+  "phone_otp_app_identifier_error":
+      "앱 설치를 확인할 수 없어 휴대폰 인증을 시작하지 못했습니다. Google Play 서비스를 업데이트하고 최신 빌드를 사용하거나, Play Store 설치 / reCAPTCHA가 나오면 완료해 주세요.",
+  "phone_otp_timeout":
+      "휴대폰 인증 시간이 초과되었습니다. 네트워크를 확인하고, reCAPTCHA가 나오면 완료한 뒤 다시 시도해 주세요.",
+  "phone_otp_internal_error":
+      "일시적인 서버 오류로 인증에 실패했습니다. 다시 시도해 주세요.",
+  "phone_otp_sent_to": "@phone 번호로 인증번호를 보냈습니다. SMS 확인(1–2분 소요될 수 있음). 6자리를 입력해 주세요.",
 
   "Please select inquiry type": "문의 유형을 선택해주세요",
   "Please enter title": "제목을 입력해주세요",
@@ -1085,6 +1160,7 @@ const Map<String, String> koKR = {
   "Tap to change": "탭하여 변경",
   "Submitting...": "제출 중...",
   "Resend": "재전송",
+  "Please send OTP first": "먼저 인증번호를 요청해 주세요",
   "OTP sent successfully": "OTP가 성공적으로 전송되었습니다",
   "Verification Code": "인증 코드",
   "Enter Verification Code": "인증 코드를 입력하세요",
@@ -1146,7 +1222,7 @@ const Map<String, String> koKR = {
   "Popular": "인기",
   "Counselor added to favorites": "상담사가 즐겨찾기에 추가되었습니다",
   "Failed to add to favorites": "즐겨찾기에 추가에 실패했습니다",
-  "Counselor removed from favorites": "즐겨찾기에서 제거되었습니다",
+  "Counselor removed from favorites": "상담사가 즐겨찾기에서 제거 되었습니다.",
   "Failed to remove from favorites": "즐겨찾기에서 제거에 실패했습니다",
   "Ratings": "평점",
 
@@ -1295,6 +1371,8 @@ const Map<String, String> koKR = {
       "상담자 정보(전화번호, 이메일, 주소 등)는 해당 상담자의 명시적 동의 없이 영리 목적인 마케팅·광고 등 용도로 활용할 수 없습니다. 동의 없이 정보를 활용하는 경우 정보통신망법 등 관련 법령에 의거하여 과태료 부과 및 형사처벌의 대상이 될 수 있습니다. 분쟁 발생에 따른 상담자 정보 열람은 이용약관에 근거하여 고객센터",
   "based on the terms of service.": "로 문의 바랍니다.",
   "Availability updated successfully": "가능한 시간이 성공적으로 업데이트되었습니다",
+  "Consultation room is now open.": "상담실이 열렸습니다.",
+  "Consultation room is now closed.": "상담실이 닫혔습니다.",
   "Reschedule Appointment": "예약 일정 변경",
   "Are you sure you want to reschedule this appointment?": "이 예약 일정을 변경하시겠습니까?",
   "Current Appointment": "현재 예약",
@@ -1311,6 +1389,24 @@ const Map<String, String> koKR = {
   "session": "회",
   "brief": "상담 받고 싶은 내용을 간략히 적어 주세요. (선택사항)",
   "Coin Recharge": "코인 충전",
+  // Coin History row titles (API stores English)
+  "Tarot Consultation": "타로 상담",
+  "Saju Consultation": "사주 상담",
+  "Divination Consultation": "신점 상담",
+  "Psychological Test Consultation": "심리검사 상담",
+  "Psycho Counseling Consultation": "심리상담",
+  "RelationShip Consultation": "연애상담",
+  "Life Advice Consultation": "고민상담",
+  "Fengshui Consultation": "풍수지리 상담",
+  "Face reading Consultation": "관상/손금 상담",
+  "Naming Consultation": "작명 상담",
+  "Appointment Declined": "예약 거절",
+  "Appointment duration adjustment": "상담 시간 조정",
+  "Appointment duration refund": "상담 시간 환불",
+  "Refund": "환불",
+  "used": "사용됨",
+  "charge": "충전",
+  "refund": "환불",
   "You have already used this promotion from this banner.":
       "이 배너 프로모션은 이미 사용하셨습니다.",
   "You have already registered this coupon.":
@@ -1414,6 +1510,11 @@ const Map<String, String> koKR = {
   "This identity is already registered.": "이미 가입된 본인인증 정보입니다.",
   "Identity verification was cancelled.": "본인인증이 취소되었습니다.",
   "Identity verification failed. Please try again.": "본인인증에 실패했습니다. 다시 시도해주세요.",
+  "Identity verification is currently disabled.": "현재 본인인증을 사용할 수 없습니다.",
+  "Identity verification result is incomplete.": "본인인증 결과가 불완전합니다.",
+  "Could not reach the verification service. Please try again.": "인증 서비스에 연결할 수 없습니다. 다시 시도해 주세요.",
+  "Identity verification is not configured yet. Please contact support.": "본인인증이 아직 설정되지 않았습니다. 고객센터에 문의해 주세요.",
+  "Identity verification was not completed.": "본인인증이 완료되지 않았습니다.",
   "Identity verification is not available right now. Please try again later.": "현재 본인인증을 사용할 수 없습니다. 잠시 후 다시 시도해주세요.",
   "This counselor is not available right now.": "현재 이 상담사를 이용할 수 없습니다.",
   "Network error during identity verification. Please check your connection.": "본인인증 중 네트워크 오류가 발생했습니다. 연결을 확인해주세요.",

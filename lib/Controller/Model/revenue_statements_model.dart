@@ -400,8 +400,8 @@ class WithdrawHistoryItem {
   /// Check if rejected
   bool get isRejected => status.toLowerCase() == 'rejected';
 
-  /// Get net amount after fee
-  int get netAmount => amount - fee;
+  /// Net payout KRW. API `amount` is already net (after fee).
+  int get netAmount => amount;
 
   /// Display date: settled date when approved, otherwise request date.
   String get displayDateRaw =>

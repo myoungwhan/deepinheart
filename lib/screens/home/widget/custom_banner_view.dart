@@ -185,8 +185,10 @@ class CustomBannerView extends StatelessWidget {
                 if (multipleUsesBadge != null) multipleUsesBadge,
                 UIHelper.verticalSpaceSm,
                 Expanded(child: description),
-                UIHelper.verticalSpaceSm,
-                _buildActionButton(),
+                if (bannerModel.showActionButton) ...[
+                  UIHelper.verticalSpaceSm,
+                  _buildActionButton(),
+                ],
               ],
             ),
           ),
@@ -226,9 +228,11 @@ class CustomBannerView extends StatelessWidget {
                 bodyTap != null
                     ? _buildTappableBodyRegion(bodyText)
                     : bodyText,
-                UIHelper.verticalSpaceMd,
-                _buildActionButton(),
-                UIHelper.verticalSpaceSm,
+                if (bannerModel.showActionButton) ...[
+                  UIHelper.verticalSpaceMd,
+                  _buildActionButton(),
+                  UIHelper.verticalSpaceSm,
+                ],
               ],
             ),
           ),

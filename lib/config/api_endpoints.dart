@@ -5,7 +5,8 @@ class ApiEndPoints {
   static bool isProduction = true;
 
   /// Compile-time fallback; runtime value is [productionmainUrl].
-  static const String defaultProductionMainUrl = 'http://deepinheart.page.place';
+  /// Alibaba Simple Application Server (DeepInHeart).
+  static const String defaultProductionMainUrl = 'http://8.213.156.13';
 
   static String _productionMainUrl = defaultProductionMainUrl;
 
@@ -124,9 +125,15 @@ class ApiEndPoints {
       '$productionmainUrl/api/',
       '$productionmainUrl/api',
       productionmainUrl,
+      'http://8.213.156.13/api/',
+      'http://8.213.156.13/api',
+      'http://8.213.156.13',
       'http://deepinheart.page.place/api/',
       'http://deepinheart.page.place/api',
       'http://deepinheart.page.place',
+      'https://deepinheart.page.place/api/',
+      'https://deepinheart.page.place/api',
+      'https://deepinheart.page.place',
       'https://deepinheart.aijsonviewer.online/api/',
       'https://deepinheart.aijsonviewer.online/api',
       'http://deepinheart.savevidtool.com/api/',
@@ -194,6 +201,7 @@ class ApiEndPoints {
 
   static String get IDENTITY_VERIFY => BASE_URL + "identity/verify";
   static String get USERLOGIN => BASE_URL + "user/login";
+  static String get WITHDRAW_ACCOUNT => BASE_URL + "withdraw-account";
   static String get SOCIALLOGIN => BASE_URL + "sociallogin";
   static String get COUNSELOR_DASHBOARD => BASE_URL + "counselor-dashboard";
   static String get COUNSELOR_APPOINTMENT => BASE_URL + "counselor-appointment";
@@ -233,6 +241,7 @@ class ApiEndPoints {
   static String notificationDelete(String id) => '${BASE_URL}notifications/$id';
   static String get NOTIFICATION_DELETE_ALL => '${BASE_URL}notifications';
   static String get FORGOT_PASSWORD => BASE_URL + "forget-password";
+  static String get FIND_ID => BASE_URL + "find-id";
   static String get RECENT_APPOINTMENTS => BASE_URL + "recent-appointments";
   static String get MESSAGES_MARK_AS_READ => BASE_URL + "messages/mark-as-read";
   static String get NOTIFICATION_SETTINGS =>

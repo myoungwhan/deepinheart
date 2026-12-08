@@ -7,10 +7,20 @@ import 'package:deepinheart/views/custom_text.dart';
 import 'package:deepinheart/views/ui_helpers.dart';
 
 class DeleteAccountDialog extends StatefulWidget {
-  final Future<void> Function(String password) onWithdraw;
+  final Future<Map<String, dynamic>> Function({
+    required String password,
+    required bool confirm,
+  })
+  onWithdraw;
 
-  const DeleteAccountDialog({Key? key, required this.onWithdraw})
-    : super(key: key);
+  /// Social-login users never know the random server password — skip password field.
+  final bool isSocialAccount;
+
+  const DeleteAccountDialog({
+    Key? key,
+    required this.onWithdraw,
+    this.isSocialAccount = false,
+  }) : super(key: key);
 
   @override
   _DeleteAccountDialogState createState() => _DeleteAccountDialogState();
@@ -20,6 +30,8 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
   final _formKey = GlobalKey<FormState>();
   final _passwordCtrl = TextEditingController();
   bool _agreed = false;
+  bool _loading = false;
+  String? _errorText;
 
   @override
   void dispose() {
@@ -27,19 +39,61 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
     super.dispose();
   }
 
-  void _submit() async {
-    if (!_formKey.currentState!.validate()) return;
+  Future<void> _submit() async {
+    if (_loading) return;
+    FocusScope.of(context).unfocus();
+
+    if (!widget.isSocialAccount) {
+      if (!_formKey.currentState!.validate()) return;
+    }
     if (!_agreed) {
-      UIHelper.showBottomFlash(
-        context,
-        title: 'Error'.tr,
-        message: 'You must agree before withdrawal'.tr,
-        isError: true,
-      );
+      setState(() {
+        _errorText = 'You must agree before withdrawal'.tr;
+      });
       return;
     }
-    await widget.onWithdraw(_passwordCtrl.text);
-    Get.back();
+
+    setState(() {
+      _loading = true;
+      _errorText = null;
+    });
+
+    try {
+      final result = await widget.onWithdraw(
+        password: _passwordCtrl.text,
+        confirm: _agreed,
+      );
+      final ok = result['success'] == true;
+      if (!mounted) return;
+      if (ok) {
+        Navigator.of(context).pop(true);
+        return;
+      }
+
+      final raw = result['message'];
+      String message = 'Failed to delete account. Please try again.'.tr;
+      if (raw is String && raw.trim().isNotEmpty) {
+        message = raw;
+      } else if (raw is Map && raw.isNotEmpty) {
+        final first = raw.values.first;
+        if (first is List && first.isNotEmpty) {
+          message = first.first.toString();
+        } else {
+          message = first.toString();
+        }
+      }
+
+      setState(() => _errorText = message);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _errorText = 'Failed to delete account. Please try again.'.tr;
+      });
+    } finally {
+      if (mounted) {
+        setState(() => _loading = false);
+      }
+    }
   }
 
   @override
@@ -47,7 +101,6 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
     return AlertDialog(
       titlePadding: EdgeInsets.fromLTRB(24, 24, 24, 0),
       insetPadding: EdgeInsets.symmetric(horizontal: 15),
-
       title: Column(
         children: [
           CustomText(
@@ -71,11 +124,9 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
       contentPadding: EdgeInsets.fromLTRB(24, 16, 24, 0),
       content: SizedBox(
         width: Get.width * 0.8,
-
         child: SingleChildScrollView(
           child: Column(
             children: [
-              // Warning box
               Container(
                 width: double.infinity,
                 padding: EdgeInsets.all(12),
@@ -116,47 +167,77 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
                   ],
                 ),
               ),
-
               UIHelper.verticalSpaceMd,
-
-              // Password field
-              Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    CustomText(
-                      text: 'verify password'.tr,
-                      fontSize: 14,
-                      weight: FontWeight.w500,
-                      color: context.themed(Colors.black87, Colors.white),
-                    ),
-                    UIHelper.verticalSpaceSm5,
-                    Customtextfield(
-                      controller: _passwordCtrl,
-                      required: true,
-                      hint: 'Enter your password'.tr,
-                      text: '',
-                      prefix: Icon(Icons.lock_outline),
-                      isObscure: true,
-                      validator:
-                          (v) =>
-                              v == null || v.isEmpty
-                                  ? 'Please enter password'.tr
-                                  : null,
-                    ),
-                  ],
+              if (!widget.isSocialAccount)
+                Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      CustomText(
+                        text: 'verify password'.tr,
+                        fontSize: 14,
+                        weight: FontWeight.w500,
+                        color: context.themed(Colors.black87, Colors.white),
+                      ),
+                      UIHelper.verticalSpaceSm5,
+                      Customtextfield(
+                        controller: _passwordCtrl,
+                        required: true,
+                        hint: 'Enter your password'.tr,
+                        text: '',
+                        prefix: Icon(Icons.lock_outline),
+                        isObscure: true,
+                        showPasswordToggle: true,
+                        validator:
+                            (v) =>
+                                v == null || v.isEmpty
+                                    ? 'Please enter password'.tr
+                                    : null,
+                      ),
+                    ],
+                  ),
+                )
+              else
+                CustomText(
+                  text:
+                      'Social login accounts can withdraw without a password after confirming below.'
+                          .tr,
+                  fontSize: 13,
+                  weight: FontWeight.w400,
+                  color: context.textSecondaryColor(Colors.grey[700]!),
+                  align: TextAlign.left,
                 ),
-              ),
-
+              if (_errorText != null) ...[
+                UIHelper.verticalSpaceSm,
+                Container(
+                  width: double.infinity,
+                  padding: EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: Colors.red.withOpacity(0.08),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: Colors.red.shade200),
+                  ),
+                  child: CustomText(
+                    text: _errorText!,
+                    fontSize: 13,
+                    weight: FontWeight.w500,
+                    color: Colors.red.shade700,
+                  ),
+                ),
+              ],
               UIHelper.verticalSpaceMd,
-
-              // Agreement checkbox
               Row(
                 children: [
                   Checkbox(
                     value: _agreed,
-                    onChanged: (v) => setState(() => _agreed = v!),
+                    onChanged:
+                        _loading
+                            ? null
+                            : (v) => setState(() {
+                              _agreed = v ?? false;
+                              if (_agreed) _errorText = null;
+                            }),
                   ),
                   Expanded(
                     child: CustomText(
@@ -175,20 +256,33 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
                 children: [
                   Expanded(
                     child: CustomButton(
-                      () {
-                        Get.back();
-                      },
+                      _loading
+                          ? null
+                          : () {
+                            Navigator.of(context).pop(false);
+                          },
                       text: 'cancellation'.tr,
                       isCancelButton: true,
                     ),
                   ),
-
                   SizedBox(width: 12),
                   Expanded(
-                    child: CustomButton(() {
-                      _submit();
-                      Get.back();
-                    }, text: 'Withdrawal'.tr),
+                    child: CustomButton(
+                      _loading ? null : _submit,
+                      text: _loading ? '' : 'Withdrawal'.tr,
+                      isDisable: _loading,
+                      child:
+                          _loading
+                              ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                              : null,
+                    ),
                   ),
                 ],
               ),

@@ -1,9 +1,6 @@
-import 'dart:io';
 import 'package:deepinheart/views/colors.dart';
 import 'package:deepinheart/views/font_constants.dart';
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
-import 'package:file_picker/file_picker.dart';
 import 'package:deepinheart/views/custom_text.dart';
 import 'package:get/get.dart';
 import 'package:provider/provider.dart';
@@ -11,6 +8,8 @@ import 'package:deepinheart/Controller/Viewmodel/loading_provider.dart';
 import 'package:deepinheart/Controller/Viewmodel/userviewmodel.dart';
 import 'package:deepinheart/views/ui_helpers.dart';
 
+/// Counselor signup step: creates the account, then opens Account Settings → Document.
+/// Document upload happens on the profile Document tab (not on this screen).
 class DocumentRegistrationScreen extends StatefulWidget {
   @override
   _DocumentRegistrationScreenState createState() =>
@@ -19,11 +18,6 @@ class DocumentRegistrationScreen extends StatefulWidget {
 
 class _DocumentRegistrationScreenState
     extends State<DocumentRegistrationScreen> {
-  File? _selectedDocument;
-  String? _selectedFileName;
-  final ImagePicker _picker = ImagePicker();
-
-  // Registration data from previous screen
   String? name;
   String? nickName;
   String? email;
@@ -31,6 +25,7 @@ class _DocumentRegistrationScreenState
   String? password;
   String? passwordConfirmation;
   String? countryCode;
+  String? countryIso2;
   String? verificationToken;
   List<int>? category_id;
   List<int>? taxonomie_id;
@@ -51,109 +46,14 @@ class _DocumentRegistrationScreenState
       password = arguments['password'];
       passwordConfirmation = arguments['passwordConfirmation'];
       countryCode = arguments['country_code'];
+      countryIso2 = arguments['country_iso2'];
       verificationToken = arguments['verification_token'];
       category_id = List<int>.from(arguments['category_id'] ?? []);
       taxonomie_id = List<int>.from(arguments['taxonomie_id'] ?? []);
-
-      print("Registration data received:");
-      print("Name: $name");
-      print("Email: $email");
-      print("Phone: $phone");
-      print("taxonomie_id: $taxonomie_id");
     }
-  }
-
-  Future<void> _pickImage(ImageSource source) async {
-    try {
-      final XFile? pickedFile = await _picker.pickImage(
-        source: source,
-        maxWidth: 1200,
-        maxHeight: 1200,
-        imageQuality: 85,
-      );
-
-      if (pickedFile != null) {
-        setState(() {
-          _selectedDocument = File(pickedFile.path);
-          _selectedFileName = pickedFile.name;
-        });
-      }
-    } catch (e) {
-      print("Error picking image: $e");
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: CustomText(text: "Error selecting image: $e")),
-      );
-    }
-  }
-
-  Future<void> _pickPDF() async {
-    try {
-      FilePickerResult? result = await FilePicker.platform.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: ['pdf'],
-        allowMultiple: false,
-      );
-
-      if (result != null && result.files.single.path != null) {
-        setState(() {
-          _selectedDocument = File(result.files.single.path!);
-          _selectedFileName = result.files.single.name;
-        });
-      }
-    } catch (e) {
-      print("Error picking PDF: $e");
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: CustomText(text: "Error selecting PDF: $e")),
-      );
-    }
-  }
-
-  // ignore: unused_element
-  void _showImageSourceDialog() {
-    showDialog(
-      context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: CustomText(
-            text: "Select Source".tr,
-            weight: FontWeightConstants.medium,
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ListTile(
-                leading: Icon(Icons.camera_alt),
-                title: CustomText(text: "Take Photo".tr),
-                onTap: () {
-                  Navigator.pop(context);
-                  _pickImage(ImageSource.camera);
-                },
-              ),
-              ListTile(
-                leading: Icon(Icons.photo_library),
-                title: CustomText(text: "Choose from Gallery".tr),
-                onTap: () {
-                  Navigator.pop(context);
-                  _pickImage(ImageSource.gallery);
-                },
-              ),
-              ListTile(
-                leading: Icon(Icons.picture_as_pdf),
-                title: CustomText(text: "Select PDF File".tr),
-                onTap: () {
-                  Navigator.pop(context);
-                  _pickPDF();
-                },
-              ),
-            ],
-          ),
-        );
-      },
-    );
   }
 
   Future<void> _submitDocuments() async {
-    // Documents are uploaded later from the counselor dashboard.
     if (name == null || email == null || phone == null || password == null) {
       UIHelper.showBottomFlash(
         context,
@@ -165,12 +65,11 @@ class _DocumentRegistrationScreenState
     }
 
     try {
-      LoadingProvider loadingProvider = context.read<LoadingProvider>();
-      UserViewModel userViewModel = context.read<UserViewModel>();
+      final loadingProvider = context.read<LoadingProvider>();
+      final userViewModel = context.read<UserViewModel>();
 
       loadingProvider.showLoading();
 
-      // Format phone number
       String phoneNumber = phone!;
       if (phoneNumber.startsWith('++')) {
         phoneNumber = phoneNumber.substring(1);
@@ -179,10 +78,7 @@ class _DocumentRegistrationScreenState
         phoneNumber = '+$phoneNumber';
       }
 
-      print("Submitting counselor registration (documents later via dashboard)");
-      print("Phone: $phoneNumber");
-
-      // userDataHandling will handle success/error messages and navigation
+      // Register without file here — after success, open Document tab in profile.
       await userViewModel.registerUserWithAPI(
         context: context,
         name: name!,
@@ -196,109 +92,17 @@ class _DocumentRegistrationScreenState
         category_id: category_id ?? [],
         taxonomie_id: taxonomie_id ?? [],
         countryCode: countryCode,
+        countryIso2: countryIso2,
         verificationToken: verificationToken,
+        openDocumentsAfterRegister: true,
       );
-
-      // userDataHandling handles loading state and navigation
     } catch (e) {
-      LoadingProvider loadingProvider = context.read<LoadingProvider>();
-      loadingProvider.hideLoading();
-
-      print("Counselor registration error: $e");
+      context.read<LoadingProvider>().hideLoading();
       UIHelper.showBottomFlash(
         context,
         title: "",
         message: "Registration failed: ${e.toString()}",
         isError: true,
-      );
-    }
-  }
-
-  Widget _buildDocumentPreview() {
-    if (_selectedDocument == null) {
-      return Container(
-        width: 256,
-        height: 320,
-        alignment: Alignment.center,
-        child: Image.asset('images/certificate.png'),
-      );
-    }
-
-    // Check if it's a PDF file
-    if (_selectedFileName?.toLowerCase().endsWith('.pdf') ?? false) {
-      return Stack(
-        children: [
-          Container(
-            width: 256,
-            height: 320,
-            decoration: BoxDecoration(
-              color: context.surfaceAltColor(Color(0xFFF1F5F9)),
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: Color(0xFF246595), width: 2),
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.picture_as_pdf, size: 64, color: Color(0xFF246595)),
-                SizedBox(height: 16),
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 16),
-                  child: CustomText(
-                    text: _selectedFileName ?? 'PDF Document',
-                    color: context.themed(Color(0xFF374050), Colors.white),
-                    fontSize: 14,
-                    weight: FontWeightConstants.medium,
-                    align: TextAlign.center,
-                    maxlines: 2,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Positioned(
-            top: 0,
-            right: 0,
-            child: IconButton(
-              icon: Icon(Icons.close, color: Colors.red),
-              onPressed: () {
-                setState(() {
-                  _selectedDocument = null;
-                  _selectedFileName = null;
-                });
-              },
-            ),
-          ),
-        ],
-      );
-    } else {
-      // It's an image file
-      return Stack(
-        children: [
-          Container(
-            width: 256,
-            height: 320,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(8),
-              image: DecorationImage(
-                image: FileImage(_selectedDocument!),
-                fit: BoxFit.cover,
-              ),
-            ),
-          ),
-          Positioned(
-            top: 0,
-            right: 0,
-            child: IconButton(
-              icon: Icon(Icons.close, color: Colors.red),
-              onPressed: () {
-                setState(() {
-                  _selectedDocument = null;
-                  _selectedFileName = null;
-                });
-              },
-            ),
-          ),
-        ],
       );
     }
   }
@@ -333,7 +137,6 @@ class _DocumentRegistrationScreenState
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Introduction text
               CustomText(
                 text:
                     'Please upload documents such as certificates, experience records, education credentials, and training materials required for counselor activities. Documents will be approved after admin review.'.tr,
@@ -344,7 +147,6 @@ class _DocumentRegistrationScreenState
 
               SizedBox(height: 16),
 
-              // File upload guidelines
               Container(
                 padding: EdgeInsets.all(16),
                 decoration: BoxDecoration(
@@ -365,15 +167,17 @@ class _DocumentRegistrationScreenState
                           size: 21,
                         ),
                         SizedBox(width: 8),
-                        CustomText(
-                          text: 'File Upload Guidelines'.tr,
-                          color: context.themed(
-                            Color(0xFF374050),
-                            Colors.white,
+                        Expanded(
+                          child: CustomText(
+                            text: 'counselor_signup_docs_after_hint'.tr,
+                            color: context.themed(
+                              Color(0xFF374050),
+                              Colors.white,
+                            ),
+                            fontSize: 14,
+                            weight: FontWeightConstants.medium,
+                            height: 1.43,
                           ),
-                          fontSize: 14,
-                          weight: FontWeightConstants.medium,
-                          height: 1.43,
                         ),
                       ],
                     ),
@@ -399,7 +203,7 @@ class _DocumentRegistrationScreenState
 
               SizedBox(height: 32),
 
-              // Document preview
+              // Sample document preview (informational only — no upload here)
               Container(
                 width: double.infinity,
                 padding: EdgeInsets.all(15),
@@ -413,13 +217,17 @@ class _DocumentRegistrationScreenState
                 ),
                 child: Align(
                   alignment: Alignment.center,
-                  child: _buildDocumentPreview(),
+                  child: Container(
+                    width: 256,
+                    height: 320,
+                    alignment: Alignment.center,
+                    child: Image.asset('images/certificate.png'),
+                  ),
                 ),
               ),
 
               SizedBox(height: 32),
 
-              // How to take photos section
               CustomText(
                 text: 'How to Take Photos'.tr,
                 color: context.themed(Color(0xFF111726), Colors.white),
@@ -441,7 +249,6 @@ class _DocumentRegistrationScreenState
 
               SizedBox(height: 24),
 
-              // Sign up button
               SizedBox(
                 width: double.infinity,
                 height: 53,
@@ -465,7 +272,6 @@ class _DocumentRegistrationScreenState
 
               SizedBox(height: 24),
 
-              // Footer text
               CustomText(
                 text:
                     'You can start counseling activities normally after admin approval.'.tr,

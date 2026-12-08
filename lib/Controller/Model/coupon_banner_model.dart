@@ -139,6 +139,9 @@ class Advertisement {
   /// (legacy: `open_coin_charge`, `register_coupon`)
   final String ctaAction;
 
+  /// When false, the CTA button is hidden on the banner in the app.
+  final bool showCtaButton;
+
   final int? linkedCouponBannerId;
 
   /// Target counselor for the `open_counselor` CTA.
@@ -207,6 +210,7 @@ class Advertisement {
     this.buttonText,
     this.buttonColor,
     this.ctaAction = 'open_url',
+    this.showCtaButton = true,
     this.linkedCouponBannerId,
     this.linkedCounselorId,
     this.linkedCounselor,
@@ -251,6 +255,11 @@ class Advertisement {
       buttonText: json['button_text']?.toString(),
       buttonColor: json['button_color']?.toString(),
       ctaAction: (json['cta_action'] ?? 'open_url').toString().toLowerCase(),
+      showCtaButton: json['show_cta_button'] == null
+          ? true
+          : json['show_cta_button'] == true ||
+              json['show_cta_button'] == 1 ||
+              json['show_cta_button'] == '1',
       linkedCouponBannerId: json['linked_coupon_banner_id'] == null
           ? null
           : _asInt(json['linked_coupon_banner_id']),
@@ -317,6 +326,8 @@ class CouponBanner {
   final String startDate;
   final String endDate;
   final String discountAmount;
+  /// Fixed-amount USD discount; null/empty when not configured.
+  final String? discountAmountUsd;
   final int quantityIssued;
   final String couponType;
   final String couponScope;
@@ -330,6 +341,7 @@ class CouponBanner {
     required this.startDate,
     required this.endDate,
     required this.discountAmount,
+    this.discountAmountUsd,
     required this.quantityIssued,
     required this.couponType,
     required this.couponScope,
@@ -346,6 +358,7 @@ class CouponBanner {
       endDate: json['end_date']?.toString() ?? '',
       // API may send number (5000) or string ("5000.00").
       discountAmount: json['discount_amount']?.toString() ?? '0.00',
+      discountAmountUsd: json['discount_amount_usd']?.toString(),
       quantityIssued: Advertisement._asInt(json['quantity_issued']),
       couponType: json['coupon_type']?.toString() ?? '',
       couponScope: json['coupon_scope']?.toString() ?? '',
@@ -357,26 +370,38 @@ class CouponBanner {
 
   /// Headline discount label for My Coupons card (separate from [couponName]).
   String get displayDiscountLabel {
-    final normalized = discountAmount.replaceAll(',', '.').trim();
-    final amount = double.tryParse(normalized) ?? 0;
-    if (amount <= 0) return '';
-
     final type = couponType.toLowerCase();
     if (type == 'percentage') {
+      final normalized = discountAmount.replaceAll(',', '.').trim();
+      final amount = double.tryParse(normalized) ?? 0;
+      if (amount <= 0) return '';
       final whole = amount == amount.roundToDouble();
       final value = whole ? amount.toInt().toString() : normalized;
       return '$value%';
     }
     if (type == 'fixed') {
-      final whole = amount == amount.roundToDouble();
-      final value =
-          whole
-              ? amount.toInt().toString().replaceAllMapped(
-                RegExp(r'(\d)(?=(\d{3})+(?!\d))'),
-                (m) => '${m[1]},',
-              )
-              : normalized;
-      return '₩$value';
+      final parts = <String>[];
+      final krw = double.tryParse(discountAmount.replaceAll(',', '.').trim()) ?? 0;
+      if (krw > 0) {
+        final whole = krw == krw.roundToDouble();
+        final value =
+            whole
+                ? krw.toInt().toString().replaceAllMapped(
+                  RegExp(r'(\d)(?=(\d{3})+(?!\d))'),
+                  (m) => '${m[1]},',
+                )
+                : discountAmount;
+        parts.add('₩$value');
+      }
+      final usd =
+          double.tryParse(
+            (discountAmountUsd ?? '').replaceAll(',', '.').trim(),
+          ) ??
+          0;
+      if (usd > 0) {
+        parts.add('\$${usd.toStringAsFixed(usd == usd.roundToDouble() ? 0 : 2)}');
+      }
+      return parts.join(' / ');
     }
     return '';
   }
@@ -387,20 +412,27 @@ class CouponBanner {
 
   /// [coinSubtotalKrw] — coin line before VAT (used for **percentage** discounts).
   /// [invoiceTotalKrw] — coin + VAT (cap for **fixed** discounts).
+  ///
+  /// When [useUsd] is true, fixed discounts use [discountAmountUsd].
   double discountKrwForCoinCharge({
     required double coinSubtotalKrw,
     required double invoiceTotalKrw,
+    bool useUsd = false,
   }) {
-    final normalized = discountAmount.replaceAll(',', '.').trim();
-    final d = double.tryParse(normalized) ?? 0;
-    if (d <= 0) return 0;
     final type = couponType.toLowerCase();
     if (type == 'percentage') {
-      if (coinSubtotalKrw <= 0) return 0;
+      final normalized = discountAmount.replaceAll(',', '.').trim();
+      final d = double.tryParse(normalized) ?? 0;
+      if (d <= 0 || coinSubtotalKrw <= 0) return 0;
       return (coinSubtotalKrw * d) / 100.0;
     }
     if (type == 'fixed') {
-      if (invoiceTotalKrw <= 0) return 0;
+      final raw =
+          useUsd
+              ? (discountAmountUsd ?? '').replaceAll(',', '.').trim()
+              : discountAmount.replaceAll(',', '.').trim();
+      final d = double.tryParse(raw) ?? 0;
+      if (d <= 0 || invoiceTotalKrw <= 0) return 0;
       return d.clamp(0, invoiceTotalKrw);
     }
     return 0;

@@ -6,6 +6,7 @@ import 'dart:convert';
 
 import 'package:deepinheart/Controller/Model/feature_model.dart';
 import 'package:deepinheart/Controller/Model/freq_question_model.dart';
+import 'package:deepinheart/config/api_endpoints.dart';
 import 'package:deepinheart/services/translation_service.dart';
 import 'package:flutter/material.dart';
 
@@ -134,7 +135,7 @@ class Category {
         ? json["id"] as int
         : int.tryParse('${json["id"] ?? 0}') ?? 0,
     name: json["name"]?.toString() ?? '',
-    image: json["image"]?.toString() ?? '',
+    image: ApiEndPoints.fixApiUrl(json["image"]?.toString() ?? ''),
     description: json["description"]?.toString() ?? "",
     heroTitle: json["hero_title"]?.toString() ?? "",
     popularTitle: json["popular_title"]?.toString() ?? "",
@@ -162,7 +163,9 @@ class Category {
               json["sub_categories"].map((x) => SubCategory.fromJson(x)),
             )
             : [],
-    background_image: json["background_image"]?.toString() ?? "",
+    background_image: ApiEndPoints.fixApiUrl(
+      json["background_image"]?.toString() ?? '',
+    ),
   );
 
   Map<String, dynamic> toJson() => {
@@ -210,7 +213,7 @@ class SubCategory {
   factory SubCategory.fromJson(Map<String, dynamic> json) => SubCategory(
     id: json["id"] ?? 0,
     name: json["name"] ?? json["title"] ?? '',
-    iconUrl: json["icon_url"],
+    iconUrl: ApiEndPoints.fixApiUrl(json["icon_url"]?.toString() ?? ''),
     color: json["color"] ?? '#000000',
   );
 

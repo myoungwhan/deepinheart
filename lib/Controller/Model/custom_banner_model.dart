@@ -19,6 +19,9 @@ class BannerModel {
   bool isShowCoinIcon = true;
   final bool showMultipleUses;
 
+  /// When false, the CTA button is not rendered on the banner.
+  final bool showActionButton;
+
   // Constructor with default values
   BannerModel({
     required this.bannerName,
@@ -35,6 +38,7 @@ class BannerModel {
     this.customActionButton,
     this.isShowCoinIcon = true,
     this.showMultipleUses = false,
+    this.showActionButton = true,
   }) : exposureBegin = exposureBegin ?? DateTime.now(),
        exposureEnd = exposureEnd ?? DateTime.now().add(Duration(days: 30));
 }

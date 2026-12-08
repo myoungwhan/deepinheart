@@ -6,7 +6,14 @@
 -dontwarn com.reactnativestripesdk.** # If applicable
 -keep class com.stripe.** { *; }
 
-# Firebase and Google Play Services rules are typically handled by the libraries themselves.
+# Firebase Phone Auth / Play Integrity / reCAPTCHA (release minify)
+-keep class com.google.firebase.auth.** { *; }
+-keep class com.google.android.gms.internal.firebase-auth-api.** { *; }
+-keep class com.google.android.gms.auth.** { *; }
+-keep class com.google.android.play.core.integrity.** { *; }
+-keep class androidx.browser.** { *; }
+-dontwarn com.google.firebase.auth.**
+-dontwarn com.google.android.play.core.integrity.**
 
 # Agora RTC: Keep only essential classes for JNI and media processing
 -keep class io.agora.rtc.** { *; }

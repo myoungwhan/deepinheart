@@ -19,7 +19,10 @@ import 'dart:convert';
 import 'package:file_picker/file_picker.dart';
 
 class CustomerServiceScreen extends StatefulWidget {
-  const CustomerServiceScreen({Key? key}) : super(key: key);
+  /// When true, omit Scaffold/AppBar for embedding in a parent hub screen.
+  final bool embedded;
+
+  const CustomerServiceScreen({Key? key, this.embedded = false}) : super(key: key);
 
   @override
   State<CustomerServiceScreen> createState() => _CustomerServiceScreenState();
@@ -325,37 +328,7 @@ class _CustomerServiceScreenState extends State<CustomerServiceScreen> {
     final settingProvider = Provider.of<SettingProvider>(context);
     final settings = settingProvider.settings;
 
-    return Scaffold(
-      backgroundColor: isMainDark ? bgColordark : bgColor,
-      appBar: AppBar(
-        title: CustomText(
-          text: 'Customer Service'.tr,
-          fontSize: FontConstants.font_18,
-          weight: FontWeightConstants.bold,
-        ),
-        backgroundColor: isMainDark ? bgColordark : Colors.white,
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(
-            Icons.arrow_back,
-            color: isMainDark ? Colors.white : Colors.black,
-          ),
-          onPressed: () => Navigator.pop(context),
-        ),
-        flexibleSpace: Container(
-          decoration: BoxDecoration(
-            gradient:
-                isMainDark
-                    ? null
-                    : LinearGradient(
-                      colors: [Colors.white, Colors.white.withOpacity(0.95)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-          ),
-        ),
-      ),
-      body: RefreshIndicator(
+    final body = RefreshIndicator(
         onRefresh: _fetchInquiries,
         child: SingleChildScrollView(
           physics: AlwaysScrollableScrollPhysics(),
@@ -949,7 +922,43 @@ class _CustomerServiceScreenState extends State<CustomerServiceScreen> {
             ],
           ),
         ),
+      );
+
+    if (widget.embedded) {
+      return body;
+    }
+
+    return Scaffold(
+      backgroundColor: isMainDark ? bgColordark : bgColor,
+      appBar: AppBar(
+        title: CustomText(
+          text: 'Customer Service'.tr,
+          fontSize: FontConstants.font_18,
+          weight: FontWeightConstants.bold,
+        ),
+        backgroundColor: isMainDark ? bgColordark : Colors.white,
+        elevation: 0,
+        leading: IconButton(
+          icon: Icon(
+            Icons.arrow_back,
+            color: isMainDark ? Colors.white : Colors.black,
+          ),
+          onPressed: () => Navigator.pop(context),
+        ),
+        flexibleSpace: Container(
+          decoration: BoxDecoration(
+            gradient:
+                isMainDark
+                    ? null
+                    : LinearGradient(
+                      colors: [Colors.white, Colors.white.withOpacity(0.95)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+          ),
+        ),
       ),
+      body: body,
     );
   }
 

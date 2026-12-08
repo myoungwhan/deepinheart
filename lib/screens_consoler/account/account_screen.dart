@@ -1,9 +1,10 @@
 import 'package:auto_size_text/auto_size_text.dart';
-import 'package:deepinheart/screens/mypage/views/language_settings_dialog.dart';
+import 'package:deepinheart/screens/mypage/setting_screen.dart';
 import 'package:deepinheart/screens_consoler/account/tab_views/change_password_view.dart';
 import 'package:deepinheart/screens_consoler/account/tab_views/personal_view.dart';
 import 'package:deepinheart/screens_consoler/account/tab_views/services/service_views.dart';
 import 'package:deepinheart/screens_consoler/account/tab_views/upload_document_view.dart';
+import 'package:deepinheart/screens_consoler/notices_contact/notices_contact_screen.dart';
 import 'package:deepinheart/views/colors.dart';
 import 'package:deepinheart/views/consuler_custom_nav_bar.dart';
 import 'package:deepinheart/views/root_tab_exit_scope.dart';
@@ -14,7 +15,10 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 class AccountScreen extends StatefulWidget {
-  const AccountScreen({Key? key}) : super(key: key);
+  /// 0 Personal Info, 1 Password, 2 Document, 3 Services
+  final int initialTabIndex;
+
+  const AccountScreen({Key? key, this.initialTabIndex = 0}) : super(key: key);
 
   @override
   _AccountScreenState createState() => _AccountScreenState();
@@ -34,11 +38,12 @@ class _AccountScreenState extends State<AccountScreen>
 
   @override
   void initState() {
-    // TODO: implement initState
+    final tabCount = listTags.length;
+    final initial = widget.initialTabIndex.clamp(0, tabCount - 1);
     _tabController = TabController(
-      length: listTags.length,
+      length: tabCount,
       vsync: this,
-      initialIndex: 0,
+      initialIndex: initial,
     );
     super.initState();
   }
@@ -58,13 +63,24 @@ class _AccountScreenState extends State<AccountScreen>
         title: 'Account Settings'.tr,
         action: [
           IconButton(
-            icon: Icon(Icons.language, color: context.textPrimaryColor),
+            icon: Icon(
+              Icons.campaign_outlined,
+              color: context.textPrimaryColor,
+            ),
+            tooltip: 'Notices & Contact Us'.tr,
+            onPressed: () => Get.to(() => const NoticesContactScreen()),
+          ),
+          IconButton(
+            icon: Icon(Icons.settings, color: context.textPrimaryColor),
+            tooltip: 'Settings'.tr,
             onPressed: () async {
-              await showDialog(
-                context: context,
-                builder: (_) => LanguageDialog(),
+              await Get.to(
+                () => const SettingScreen(
+                  // Password is already a tab; notifications live on the dashboard.
+                  hideChangePassword: true,
+                  hideNotifications: true,
+                ),
               );
-              // Rebuild widget when language dialog closes to update translations
               if (mounted) {
                 setState(() {});
               }

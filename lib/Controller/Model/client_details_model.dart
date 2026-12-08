@@ -114,11 +114,19 @@ class ClientSummary {
 
 class RecentSession {
   final String dateLabel;
+  final String? timeLabel;
+  final String? durationLabel;
+  final String? startTime;
+  final String? endTime;
   final String category;
   final double? rating;
 
   RecentSession({
     required this.dateLabel,
+    this.timeLabel,
+    this.durationLabel,
+    this.startTime,
+    this.endTime,
     required this.category,
     this.rating,
   });
@@ -133,6 +141,10 @@ class RecentSession {
     }
     return RecentSession(
       dateLabel: json['date_label']?.toString() ?? '',
+      timeLabel: json['time_label']?.toString(),
+      durationLabel: json['duration_label']?.toString(),
+      startTime: json['start_time']?.toString(),
+      endTime: json['end_time']?.toString(),
       category: json['category']?.toString() ?? '',
       rating: rating,
     );

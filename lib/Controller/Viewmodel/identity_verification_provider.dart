@@ -59,7 +59,7 @@ class IdentityVerificationProvider extends ChangeNotifier {
   bool get isVerified => _identity != null;
   IdentityVerifyFailure get failure => _failure;
 
-  /// Message from the server (already localized by backend), if any.
+  /// Message from the server (English from API), if any.
   String? get serverMessage => _serverMessage;
 
   void reset() {
@@ -124,8 +124,10 @@ class IdentityVerificationProvider extends ChangeNotifier {
     required String js,
   }) {
     final completer = Completer<String?>();
+    Timer? closeFallback;
 
     void finish(String? v) {
+      closeFallback?.cancel();
       if (!completer.isCompleted) completer.complete(v);
     }
 
@@ -155,14 +157,28 @@ class IdentityVerificationProvider extends ChangeNotifier {
       },
       onClose: () {
         if (!kIsWeb) Bootpay().dismiss(context);
-        // Closed without done -> treated as cancelled.
-        finish(null);
+        // Bootpay often fires onClose before/around onDone after KCP success.
+        // Defer cancel so onDone can still deliver receipt_id.
+        closeFallback?.cancel();
+        closeFallback = Timer(const Duration(milliseconds: 800), () {
+          if (!completer.isCompleted) {
+            debugPrint('Bootpay onClose fallback → cancelled');
+            finish(null);
+          }
+        });
       },
       onIssued: (String data) {},
       onConfirm: (String data) => true,
       onDone: (String data) {
         debugPrint('Bootpay onDone: $data');
-        finish(_extractReceiptId(data));
+        final receiptId = _extractReceiptId(data);
+        if (receiptId == null || receiptId.isEmpty) {
+          debugPrint('Bootpay onDone missing receipt_id');
+          _failure = IdentityVerifyFailure.failed;
+          finish(null);
+          return;
+        }
+        finish(receiptId);
       },
     );
 
@@ -172,13 +188,26 @@ class IdentityVerificationProvider extends ChangeNotifier {
   String? _extractReceiptId(String raw) {
     try {
       final decoded = jsonDecode(raw);
-      if (decoded is Map) {
-        final direct = decoded['receipt_id'];
-        if (direct != null) return direct.toString();
-        final data = decoded['data'];
-        if (data is Map && data['receipt_id'] != null) {
-          return data['receipt_id'].toString();
+      if (decoded is! Map) return null;
+      final map = Map<String, dynamic>.from(decoded);
+
+      String? from(Map<String, dynamic> m) {
+        for (final key in ['receipt_id', 'receiptId', 'receiptID']) {
+          final v = m[key];
+          if (v != null && v.toString().trim().isNotEmpty) {
+            return v.toString().trim();
+          }
         }
+        return null;
+      }
+
+      final direct = from(map);
+      if (direct != null) return direct;
+
+      final data = map['data'];
+      if (data is Map) {
+        final nested = from(Map<String, dynamic>.from(data));
+        if (nested != null) return nested;
       }
     } catch (_) {}
     return null;
@@ -195,7 +224,7 @@ class IdentityVerificationProvider extends ChangeNotifier {
             },
             body: jsonEncode({'receipt_id': receiptId}),
           )
-          .timeout(const Duration(seconds: 30));
+          .timeout(const Duration(seconds: 45));
 
       Map<String, dynamic> body = {};
       try {

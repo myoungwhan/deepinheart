@@ -15,7 +15,9 @@ class CustomTextFieldPhone extends StatefulWidget {
   final TextEditingController? controller;
   final bool? isObscure;
   final Function(PhoneNumber)? onChanged;
+  final ValueChanged<dynamic>? onCountryChanged;
   final FormFieldValidator<PhoneNumber>? validator;
+  final String initialCountryCode;
   TextInputType? keyboard;
   FocusNode? focusNode;
   bool? isvalid;
@@ -28,6 +30,8 @@ class CustomTextFieldPhone extends StatefulWidget {
     this.isObscure,
     this.text,
     this.onChanged,
+    this.onCountryChanged,
+    this.initialCountryCode = 'KR',
     this.focusNode,
     this.isvalid,
     this.fkey,
@@ -94,11 +98,12 @@ class _CustomTextFieldPhoneState extends State<CustomTextFieldPhone> {
                 padding: EdgeInsets.symmetric(horizontal: 0),
                 child: IntlPhoneField(
                   key: widget.fkey,
-                  initialCountryCode: 'KR',
+                  initialCountryCode: widget.initialCountryCode,
                   autovalidateMode: AutovalidateMode.onUserInteraction,
                   obscureText:
                       widget.isObscure != null ? widget.isObscure! : false,
                   onChanged: widget.onChanged,
+                  onCountryChanged: widget.onCountryChanged,
                   validator: (value) {
                     final error =
                         widget.validator != null

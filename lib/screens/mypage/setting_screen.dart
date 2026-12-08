@@ -1,4 +1,5 @@
 import 'package:deepinheart/Controller/theme_controller.dart';
+import 'package:deepinheart/Controller/Viewmodel/userviewmodel.dart';
 import 'package:deepinheart/screens/mypage/views/change_password_dialog.dart';
 import 'package:deepinheart/screens/mypage/views/delete_account_dialog.dart';
 import 'package:deepinheart/screens/mypage/views/language_settings_dialog.dart';
@@ -10,9 +11,20 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:deepinheart/views/custom_text.dart';
 import 'package:deepinheart/views/ui_helpers.dart';
 import 'package:get/get.dart';
+import 'package:provider/provider.dart';
 
 class SettingScreen extends StatefulWidget {
-  const SettingScreen({Key? key}) : super(key: key);
+  /// Counselor Account already has a Password tab.
+  final bool hideChangePassword;
+
+  /// Counselor dashboard already hosts notification preferences.
+  final bool hideNotifications;
+
+  const SettingScreen({
+    Key? key,
+    this.hideChangePassword = false,
+    this.hideNotifications = false,
+  }) : super(key: key);
 
   @override
   _SettingScreenState createState() => _SettingScreenState();
@@ -35,24 +47,24 @@ class _SettingScreenState extends State<SettingScreen> {
         height: Get.height,
         child: ListView(
           children: [
-            SettingsTile(
-              themeController: themeController,
-              leadingIcon: SvgPicture.asset(
-                'images/lock.svg',
-                width: 24,
-                color: Colors.blue,
+            if (!widget.hideChangePassword)
+              SettingsTile(
+                themeController: themeController,
+                leadingIcon: SvgPicture.asset(
+                  'images/lock.svg',
+                  width: 24,
+                  color: Colors.blue,
+                ),
+                title: 'Change Password'.tr,
+                subtitle: 'Change regularly for security'.tr,
+                trailing: Icon(Icons.chevron_right, color: Colors.grey),
+                onTap: () {
+                  showDialog(
+                    context: context,
+                    builder: (_) => ChangePasswordDialog(),
+                  );
+                },
               ),
-              title: 'Change Password'.tr,
-              subtitle: 'Change regularly for security'.tr,
-              trailing: Icon(Icons.chevron_right, color: Colors.grey),
-              onTap: () {
-                // navigate to change password
-                showDialog(
-                  context: context,
-                  builder: (_) => ChangePasswordDialog(),
-                );
-              },
-            ),
             SettingsTile(
               themeController: themeController,
               leadingIcon: SvgPicture.asset(
@@ -68,8 +80,12 @@ class _SettingScreenState extends State<SettingScreen> {
                       ? 'English'
                       : 'Other',
               trailing: Icon(Icons.chevron_right, color: Colors.grey),
-              onTap: () {
-                showDialog(context: context, builder: (_) => LanguageDialog());
+              onTap: () async {
+                await showDialog(
+                  context: context,
+                  builder: (_) => LanguageDialog(),
+                );
+                if (mounted) setState(() {});
               },
             ),
             SettingsTile(
@@ -92,35 +108,35 @@ class _SettingScreenState extends State<SettingScreen> {
                   inactiveThumbColor: primaryColor,
                   activeColor: primaryColor,
                   activeTrackColor: primaryColor,
-
                   onChanged: (v) {
                     themeController.toggleDarkMode();
                   },
                 ),
               ),
             ),
-            SettingsTile(
-              themeController: themeController,
-              leadingIcon: SvgPicture.asset(
-                'images/bell.svg',
-                width: 24,
-                color: Colors.orange,
+            if (!widget.hideNotifications)
+              SettingsTile(
+                themeController: themeController,
+                leadingIcon: SvgPicture.asset(
+                  'images/bell.svg',
+                  width: 24,
+                  color: Colors.orange,
+                ),
+                title: 'Notifications'.tr,
+                subtitle: 'Push notifications and marketing preferences'.tr,
+                trailing: StatefulBuilder(
+                  builder:
+                      (ctx, setState) => Switch(
+                        value: notifications,
+                        trackOutlineColor: WidgetStateProperty.all(primaryColor),
+                        activeThumbColor: Colors.white,
+                        inactiveThumbColor: primaryColor,
+                        activeColor: primaryColor,
+                        activeTrackColor: primaryColor,
+                        onChanged: (v) => setState(() => notifications = v),
+                      ),
+                ),
               ),
-              title: 'Notifications'.tr,
-              subtitle: 'Push notifications and marketing preferences'.tr,
-              trailing: StatefulBuilder(
-                builder:
-                    (ctx, setState) => Switch(
-                      value: notifications,
-                      trackOutlineColor: WidgetStateProperty.all(primaryColor),
-                      activeThumbColor: Colors.white,
-                      inactiveThumbColor: primaryColor,
-                      activeColor: primaryColor,
-                      activeTrackColor: primaryColor,
-                      onChanged: (v) => setState(() => notifications = v),
-                    ),
-              ),
-            ),
             SettingsTile(
               themeController: themeController,
               leadingIcon: SvgPicture.asset(
@@ -131,18 +147,35 @@ class _SettingScreenState extends State<SettingScreen> {
               title: 'Delete Account'.tr,
               subtitle: 'Delete account and personal information'.tr,
               trailing: Icon(Icons.chevron_right, color: Colors.grey),
-              onTap: () {
-                // show delete confirmation
-                showDialog(
+              onTap: () async {
+                final vm = context.read<UserViewModel>();
+                final withdrawn = await showDialog<bool>(
                   context: context,
+                  barrierDismissible: false,
                   builder:
                       (_) => DeleteAccountDialog(
-                        onWithdraw: (password) async {
-                          // call your controller or API
-                          //   await userController.withdrawMembership(password);
-                        },
+                        isSocialAccount: vm.isSocialAccount,
+                        onWithdraw:
+                            ({required password, required confirm}) =>
+                                vm.withdrawMembership(
+                                  password: password,
+                                  confirm: confirm,
+                                ),
                       ),
                 );
+                if (withdrawn == true && context.mounted) {
+                  Get.snackbar(
+                    'Membership withdrawal'.tr,
+                    'Your account has been successfully withdrawn.'.tr,
+                    snackPosition: SnackPosition.TOP,
+                    backgroundColor: Colors.green.shade600,
+                    colorText: Colors.white,
+                    duration: const Duration(seconds: 4),
+                    margin: const EdgeInsets.all(16),
+                    borderRadius: 10,
+                  );
+                  await vm.finalizeAccountWithdrawal();
+                }
               },
             ),
           ],

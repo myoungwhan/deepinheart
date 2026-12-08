@@ -52,16 +52,28 @@ class _ServiceCategoryCardState extends State<ServiceCategoryCard> {
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Expanded(
-              //   constraints: BoxConstraints(maxWidth: 124),
-              child: Container(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.only(
-                    topLeft: Radius.circular(10),
-                    topRight: Radius.circular(10),
+              child: ClipRRect(
+                borderRadius: const BorderRadius.only(
+                  topLeft: Radius.circular(10),
+                  topRight: Radius.circular(10),
+                ),
+                child: CachedNetworkImage(
+                  imageUrl: widget.model.image,
+                  width: double.infinity,
+                  height: double.infinity,
+                  fit: BoxFit.cover,
+                  memCacheWidth: 400,
+                  errorWidget: (context, url, error) => Container(
+                    color: Colors.grey.shade200,
+                    alignment: Alignment.center,
+                    child: Icon(
+                      Icons.image_not_supported_outlined,
+                      color: Colors.grey.shade500,
+                      size: 28,
+                    ),
                   ),
-                  image: DecorationImage(
-                    image: CachedNetworkImageProvider(widget.model.image),
-                    fit: BoxFit.cover,
+                  placeholder: (context, url) => Container(
+                    color: Colors.grey.shade100,
                   ),
                 ),
               ),

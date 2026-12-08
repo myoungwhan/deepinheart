@@ -7,6 +7,7 @@ import 'package:deepinheart/Controller/Viewmodel/userviewmodel.dart';
 import 'package:deepinheart/config/api_endpoints.dart';
 import 'package:deepinheart/config/string_constants.dart';
 import 'package:http/http.dart' as http;
+import 'package:deepinheart/screens_consoler/notices_contact/notices_contact_screen.dart';
 import 'package:deepinheart/screens_consoler/widgets/fav_clients/fav_clients.dart';
 import 'package:deepinheart/screens_consoler/widgets/notification_icon_widget.dart';
 import 'package:deepinheart/screens_consoler/widgets/feedback/custom_feednack.dart';
@@ -190,6 +191,11 @@ class _DashboardScreenState extends State<DashboardScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Consumer<UserViewModel>(
+                  builder: (context, userViewModel, _) {
+                    return _buildApprovalBanner(context, userViewModel);
+                  },
+                ),
                 // Dashboard Grid
                 Consumer2<UserViewModel, SettingProvider>(
                   builder: (context, userViewModel, settingProvider, child) {
@@ -300,12 +306,139 @@ class _DashboardScreenState extends State<DashboardScreen>
 
                 // Notification Settings View
                 Container(width: Get.width, child: NotificationSettings()),
+
+                UIHelper.verticalSpaceSm,
+
+                Material(
+                  color: context.surfaceColor,
+                  borderRadius: BorderRadius.circular(12.r),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(12.r),
+                    onTap: () => Get.to(() => const NoticesContactScreen()),
+                    child: Container(
+                      width: Get.width,
+                      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(12.r),
+                        border: Border.all(
+                          color: context.borderThemeColor(const Color(0xFFE5E7EB)),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.campaign_outlined, color: primaryColor),
+                          SizedBox(width: 12.w),
+                          Expanded(
+                            child: CustomText(
+                              text: 'Notices & Contact Us'.tr,
+                              fontSize: FontConstants.font_16,
+                              weight: FontWeightConstants.medium,
+                            ),
+                          ),
+                          Icon(
+                            Icons.chevron_right,
+                            color: context.textSecondaryColor(Colors.grey),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
         ),
       ),
     ),
+    );
+  }
+
+  Widget _buildApprovalBanner(
+    BuildContext context,
+    UserViewModel userViewModel,
+  ) {
+    final data = userViewModel.userModel?.data;
+    final status = (data?.approvalStatus ?? '').trim().toLowerCase();
+    if (status.isEmpty || status == 'approve') {
+      return const SizedBox.shrink();
+    }
+
+    final reason = (data?.approvalReason ?? '').trim();
+    late final String title;
+    late final Color bg;
+    late final Color border;
+    late final Color iconColor;
+
+    if (status == 'reject') {
+      title = 'Application rejected'.tr;
+      bg = const Color(0xFFFEF2F2);
+      border = const Color(0xFFFECACA);
+      iconColor = const Color(0xFFDC2626);
+    } else if (status == 'hold') {
+      title = 'Application on hold'.tr;
+      bg = const Color(0xFFFFFBEB);
+      border = const Color(0xFFFDE68A);
+      iconColor = const Color(0xFFD97706);
+    } else {
+      // pending or unknown
+      title = 'Awaiting admin approval'.tr;
+      bg = const Color(0xFFEFF6FF);
+      border = const Color(0xFFBFDBFE);
+      iconColor = const Color(0xFF2563EB);
+    }
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: 12.h),
+      child: Container(
+        width: double.infinity,
+        padding: EdgeInsets.all(14.w),
+        decoration: BoxDecoration(
+          color: context.isDark ? bg.withOpacity(0.15) : bg,
+          borderRadius: BorderRadius.circular(12.r),
+          border: Border.all(color: border),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(Icons.info_outline, color: iconColor, size: 22.w),
+            SizedBox(width: 10.w),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  CustomText(
+                    text: title,
+                    fontSize: FontConstants.font_14,
+                    weight: FontWeightConstants.semiBold,
+                    color: context.themed(Colors.black87, Colors.white),
+                  ),
+                  if (status == 'reject' || status == 'hold') ...[
+                    SizedBox(height: 6.h),
+                    CustomText(
+                      text: reason.isNotEmpty
+                          ? reason
+                          : 'No reason provided'.tr,
+                      fontSize: FontConstants.font_13,
+                      weight: FontWeightConstants.regular,
+                      color: context.textSecondaryColor(Colors.black87),
+                    ),
+                  ] else ...[
+                    SizedBox(height: 6.h),
+                    CustomText(
+                      text:
+                          'You can start counseling activities normally after admin approval.'
+                              .tr,
+                      fontSize: FontConstants.font_13,
+                      weight: FontWeightConstants.regular,
+                      color: context.textSecondaryColor(Colors.black87),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -479,10 +612,18 @@ class _DashboardScreenState extends State<DashboardScreen>
       if (response.statusCode == 200 || response.statusCode == 201) {
         final responseBody = await response.stream.bytesToString();
         debugPrint('✅ Availability updated successfully: $responseBody');
+        // Keep local user model in sync so UI / next open reflects the switch.
+        final current = userViewModel.userModel;
+        if (current != null) {
+          current.data.isAvailable = isConsultationRoomActive;
+        }
         UIHelper.showBottomFlash(
           context,
           title: 'Success',
-          message: 'Availability updated successfully'.tr,
+          message:
+              isConsultationRoomActive
+                  ? 'Consultation room is now open.'.tr
+                  : 'Consultation room is now closed.'.tr,
           isError: false,
         );
       } else {

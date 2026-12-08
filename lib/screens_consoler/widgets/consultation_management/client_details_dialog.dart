@@ -353,26 +353,35 @@ class _ClientDetailsDialogState extends State<ClientDetailsDialog> {
 
   Widget _buildHeader() {
     return Container(
-      padding: EdgeInsets.fromLTRB(24.w, 16.h, 24.w, 17.h),
+      padding: EdgeInsets.fromLTRB(16.w, 8.h, 8.w, 8.h),
       decoration: BoxDecoration(
         border: Border(
           bottom: BorderSide(color: CounselorBookingDesignTokens.dividerGrey),
         ),
       ),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          CustomText(
-            text: 'Customer Details'.tr,
-            fontSize: FontConstants.font_18,
-            weight: FontWeightConstants.semiBold,
-            color: CounselorBookingDesignTokens.titleDark,
+          Expanded(
+            child: Padding(
+              padding: EdgeInsets.only(left: 8.w),
+              child: CustomText(
+                text: 'Customer Details'.tr,
+                fontSize: FontConstants.font_18,
+                weight: FontWeightConstants.semiBold,
+                color: CounselorBookingDesignTokens.titleDark,
+              ),
+            ),
           ),
-          GestureDetector(
-            onTap: () => Navigator.of(context).pop(),
-            child: Icon(
+          // Larger tap target so the close control is easy to hit on mobile.
+          IconButton(
+            onPressed: () => Navigator.of(context).pop(),
+            tooltip: 'Close'.tr,
+            constraints: BoxConstraints(minWidth: 48.w, minHeight: 48.h),
+            padding: EdgeInsets.all(12.w),
+            splashRadius: 24.r,
+            icon: Icon(
               Icons.close,
-              size: 20.sp,
+              size: 22.sp,
               color: CounselorBookingDesignTokens.labelGrey,
             ),
           ),
@@ -564,18 +573,47 @@ class _ClientDetailsDialogState extends State<ClientDetailsDialog> {
     final ratingText = session.rating != null
         ? '⭐ ${session.rating!.toStringAsFixed(1)}'
         : '';
+    final dateTimeParts = <String>[
+      if (session.dateLabel.isNotEmpty) session.dateLabel,
+      if (session.timeLabel != null && session.timeLabel!.isNotEmpty)
+        session.timeLabel!,
+    ];
+    final dateTimeLine = dateTimeParts.join(' · ');
+    final metaParts = <String>[
+      if (session.category.isNotEmpty) session.category,
+      if (session.durationLabel != null && session.durationLabel!.isNotEmpty)
+        session.durationLabel!,
+    ];
+    final metaLine = metaParts.join(' · ');
 
     return Padding(
-      padding: EdgeInsets.only(bottom: 8.h),
+      padding: EdgeInsets.only(bottom: 10.h),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
-            child: CustomText(
-              text: '${session.dateLabel} ${session.category}',
-              fontSize: FontConstants.font_14,
-              color: CounselorBookingDesignTokens.labelGrey,
-              maxlines: 1,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                CustomText(
+                  text: dateTimeLine.isNotEmpty
+                      ? dateTimeLine
+                      : session.category,
+                  fontSize: FontConstants.font_14,
+                  weight: FontWeightConstants.medium,
+                  color: CounselorBookingDesignTokens.titleDark,
+                  maxlines: 1,
+                ),
+                if (metaLine.isNotEmpty) ...[
+                  SizedBox(height: 2.h),
+                  CustomText(
+                    text: metaLine,
+                    fontSize: FontConstants.font_12,
+                    color: CounselorBookingDesignTokens.labelGrey,
+                    maxlines: 1,
+                  ),
+                ],
+              ],
             ),
           ),
           if (ratingText.isNotEmpty)

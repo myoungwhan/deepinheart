@@ -17,9 +17,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart' hide navigator;
 import 'package:http/http.dart' as http;
-import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
 import 'package:deepinheart/screens/calls/widgets/call_rating_dialog.dart';
+import 'package:deepinheart/services/call_permissions.dart';
 import 'package:deepinheart/services/call_state_manager.dart';
 import 'package:deepinheart/services/consult_now_coin_ui.dart';
 import 'package:deepinheart/utils/coin_balance_helper.dart';
@@ -124,24 +124,24 @@ class _WebrtcVoiceCallScreenState extends State<WebrtcVoiceCallScreen>
   bool _isDisposed = false;
   DateTime? _coinBillingStartedAt;
 
-  /// Prefer [WebRTCConfig] STUN (+ TURN when settings store `turn:user:pass@host:port`).
-  Map<String, dynamic> get _rtcConfig {
-    String? turnConfig;
+  int _iceRestartAttempts = 0;
+
+  String? get _adminTurnConfig {
     try {
-      if (mounted) {
-        final url = context
-                .read<SettingProvider>()
-                .settings
-                ?.mediaServerUrl
-                .trim() ??
-            '';
-        // Only treat as TURN when backend stores the expected TURN URI form.
-        if (url.startsWith('turn:')) {
-          turnConfig = url;
-        }
+      if (!mounted) return null;
+      final mediaUrl =
+          context.read<SettingProvider>().settings?.mediaServerUrl.trim() ??
+              '';
+      if (mediaUrl.toLowerCase().startsWith('turn:') ||
+          mediaUrl.toLowerCase().startsWith('turns:')) {
+        return mediaUrl;
       }
     } catch (_) {}
-    return WebRTCConfig.getPeerConnectionConfig(turnConfig);
+    return null;
+  }
+
+  Future<Map<String, dynamic>> _resolveRtcConfig() {
+    return WebRTCConfig.resolvePeerConnectionConfig(_adminTurnConfig);
   }
 
   @override
@@ -233,9 +233,23 @@ class _WebrtcVoiceCallScreenState extends State<WebrtcVoiceCallScreen>
     _isDisposed = true;
 
     try {
-      // If counselor was waiting and peer never joined, remove stale offer room.
+      // Only wipe a waiting room with no answer. Deleting after answer while ICE
+      // is still connecting strands the user on a dead offer/answer pair.
       if (_isCaller && !_remotePeerHadJoined) {
-        await _cleanupCallDocument();
+        try {
+          final snap = await _firestore
+              .collection('calls')
+              .doc(widget.channelName)
+              .get();
+          final data = snap.data();
+          final hasAnswer = data != null && data['answer'] != null;
+          final status = data?['status']?.toString();
+          if (!hasAnswer && status != 'active') {
+            await _cleanupCallDocument();
+          }
+        } catch (_) {
+          // Best-effort cleanup only.
+        }
       }
 
       _callTimer?.cancel();
@@ -413,7 +427,7 @@ class _WebrtcVoiceCallScreenState extends State<WebrtcVoiceCallScreen>
       }
 
       // Create peer connection
-      _peerConnection = await createPeerConnection(_rtcConfig);
+      _peerConnection = await createPeerConnection(await _resolveRtcConfig());
 
       // Add local audio tracks before creating offer/answer
       _localStream!.getTracks().forEach((track) {
@@ -524,15 +538,25 @@ class _WebrtcVoiceCallScreenState extends State<WebrtcVoiceCallScreen>
 
   void _writeIceCandidate(RTCIceCandidate candidate) {
     final collection = _isCaller ? 'callerCandidates' : 'calleeCandidates';
-    _firestore
-        .collection('calls')
-        .doc(widget.channelName)
-        .collection(collection)
-        .add({
-      'candidate': candidate.candidate,
-      'sdpMid': candidate.sdpMid,
-      'sdpMLineIndex': candidate.sdpMLineIndex,
-    });
+    unawaited(() async {
+      try {
+        await _retryFirestoreOperation(
+          operationName: 'write ICE candidate',
+          operation: () => _firestore
+              .collection('calls')
+              .doc(widget.channelName)
+              .collection(collection)
+              .add({
+            'candidate': candidate.candidate,
+            'sdpMid': candidate.sdpMid,
+            'sdpMLineIndex': candidate.sdpMLineIndex,
+          }),
+        );
+      } catch (e) {
+        debugPrint('⚠️ ICE candidate write failed, buffering: $e');
+        _pendingIceCandidates.add(candidate);
+      }
+    }());
   }
 
   void _markSignalingRoomReadyAndFlushIce() {
@@ -555,10 +579,28 @@ class _WebrtcVoiceCallScreenState extends State<WebrtcVoiceCallScreen>
       'isCounselor=${widget.isCounselor} appointmentId=${widget.appointmentId}',
     );
 
-    // Counselor always owns a fresh room (scheduled wait + avoid zombie offers).
+    // Counselor owns the offer. Reuse an in-flight answered room when possible
+    // so we do not strand a user who already answered the previous offer.
     if (widget.isCounselor) {
-      await _cleanupCallDocument();
       _isCaller = true;
+      try {
+        final existing = await callDoc.get();
+        final data = existing.data();
+        final status = data?['status']?.toString();
+        final hasAnswer = data != null && data['answer'] != null;
+        final hasOffer = data != null && data['offer'] != null;
+        final isLiveRoom =
+            hasOffer && (status == 'waiting' || status == 'active');
+
+        if (isLiveRoom && hasAnswer && status == 'active') {
+          debugPrint(
+            '📞 Counselor rejoin on live room ${widget.channelName} — '
+            'creating replacement offer (user will re-answer)',
+          );
+        }
+      } catch (_) {}
+
+      await _cleanupCallDocument();
       debugPrint(
         '📞 Counselor creating fresh offer on ${widget.channelName} '
         'isCaller=$_isCaller',
@@ -703,7 +745,7 @@ class _WebrtcVoiceCallScreenState extends State<WebrtcVoiceCallScreen>
 
     if (!mounted || _isDisposed || _localStream == null) return;
 
-    _peerConnection = await createPeerConnection(_rtcConfig);
+    _peerConnection = await createPeerConnection(await _resolveRtcConfig());
     _localStream!.getTracks().forEach((track) {
       _peerConnection!.addTrack(track, _localStream!);
     });
@@ -851,17 +893,7 @@ class _WebrtcVoiceCallScreenState extends State<WebrtcVoiceCallScreen>
         }
       });
 
-      // Listen for status changes
-      _callDocSubscription = callDoc.snapshots().listen((snapshot) {
-        final data = snapshot.data();
-        if (data == null) return;
-
-        if (data['status'] == 'ended' &&
-            !_isEndingCall &&
-            !_hasHandledSessionEnd) {
-          _handleRemoteCallEnded();
-        }
-      });
+      _watchCallDocumentAsCallee(callDoc);
 
       return true;
     } catch (e) {
@@ -876,6 +908,54 @@ class _WebrtcVoiceCallScreenState extends State<WebrtcVoiceCallScreen>
       }
       rethrow;
     }
+  }
+
+  /// After answering, keep watching so a counselor room wipe / new offer
+  /// can be re-answered instead of leaving both sides stuck.
+  void _watchCallDocumentAsCallee(
+    DocumentReference<Map<String, dynamic>> callDoc,
+  ) {
+    String? answeredOfferSdp;
+    _callDocSubscription?.cancel();
+    _callDocSubscription = callDoc.snapshots().listen((snapshot) async {
+      if (_isDisposed || _isEndingCall || _hasHandledSessionEnd) return;
+
+      if (!snapshot.exists || snapshot.data() == null) {
+        debugPrint(
+          'ℹ️ Call doc removed on ${widget.channelName} — wait for new offer',
+        );
+        await _resetPeerConnectionForRetry();
+        if (!mounted || _isDisposed) return;
+        final offerData = await _waitForCounselorOffer(callDoc);
+        if (offerData == null || !mounted || _isDisposed) return;
+        await _answerCall(callDoc, offerData);
+        return;
+      }
+
+      final data = snapshot.data()!;
+      if (data['status'] == 'ended') {
+        _handleRemoteCallEnded();
+        return;
+      }
+
+      final offer = data['offer'];
+      final offerSdp = offer is Map ? offer['sdp']?.toString() : null;
+      answeredOfferSdp ??= offerSdp;
+
+      if (data['status'] == 'waiting' &&
+          offerSdp != null &&
+          answeredOfferSdp != null &&
+          offerSdp != answeredOfferSdp &&
+          !_remotePeerHadJoined) {
+        debugPrint(
+          'ℹ️ New counselor offer on ${widget.channelName} — re-answering',
+        );
+        answeredOfferSdp = offerSdp;
+        await _resetPeerConnectionForRetry();
+        if (!mounted || _isDisposed) return;
+        await _answerCall(callDoc, data);
+      }
+    });
   }
 
   Future<void> _setRemoteAnswer(Map<String, dynamic> answerData) async {
@@ -1042,7 +1122,20 @@ class _WebrtcVoiceCallScreenState extends State<WebrtcVoiceCallScreen>
       _stopCoinDeduction();
       _stopCoinUpdateApiTimer();
       _handleSessionEnded();
-    } else {
+      return;
+    }
+
+    if (_iceRestartAttempts < WebRTCConfig.maxReconnectionAttempts) {
+      _iceRestartAttempts++;
+      debugPrint(
+        '🔁 ICE failed — restart attempt $_iceRestartAttempts/'
+        '${WebRTCConfig.maxReconnectionAttempts}',
+      );
+      unawaited(_attemptIceRestart());
+      return;
+    }
+
+    if (mounted) {
       setState(() {
         _isLoading = false;
       });
@@ -1058,6 +1151,36 @@ class _WebrtcVoiceCallScreenState extends State<WebrtcVoiceCallScreen>
         icon: Icon(Icons.wifi_off, color: Colors.white),
         shouldIconPulse: true,
       );
+    }
+  }
+
+  Future<void> _attemptIceRestart() async {
+    if (!mounted || _isDisposed || _hasHandledSessionEnd) return;
+
+    final callDoc = _firestore.collection('calls').doc(widget.channelName);
+    try {
+      await _resetPeerConnectionForRetry();
+      if (!mounted || _isDisposed) return;
+
+      if (_isCaller) {
+        await _cleanupCallDocument();
+        await _createCallOffer(callDoc);
+      } else {
+        final offerData = await _waitForCounselorOffer(callDoc);
+        if (offerData == null || !mounted || _isDisposed) return;
+        await _answerCall(callDoc, offerData);
+      }
+    } catch (e) {
+      debugPrint('❌ ICE restart failed: $e');
+      if (mounted && !_hasHandledSessionEnd) {
+        Get.snackbar(
+          'Connection Failed'.tr,
+          'Unable to connect to the call. Please try again.'.tr,
+          backgroundColor: Colors.red,
+          colorText: Colors.white,
+          snackPosition: SnackPosition.TOP,
+        );
+      }
     }
   }
 
@@ -1080,10 +1203,8 @@ class _WebrtcVoiceCallScreenState extends State<WebrtcVoiceCallScreen>
 
   // ─── Permissions ───────────────────────────────────────────────────
 
-  Future<bool> _requestPermissions() async {
-    PermissionStatus status = await Permission.microphone.request();
-    return status.isGranted;
-  }
+  Future<bool> _requestPermissions() =>
+      CallPermissions.request(needCamera: false);
 
   // ─── Call Timer ────────────────────────────────────────────────────
 
@@ -1453,6 +1574,10 @@ class _WebrtcVoiceCallScreenState extends State<WebrtcVoiceCallScreen>
         return;
       }
     } else {
+      // Counselor hangup: settle on server so revenue is not left at ₩0.
+      if (_remotePeerHadJoined) {
+        await _sendEndTimeApi();
+      }
       final userVm = Provider.of<UserViewModel>(context, listen: false);
       final coinPrice =
           context.read<SettingProvider>().coinPricePerUnit;
@@ -1886,7 +2011,9 @@ class _WebrtcVoiceCallScreenState extends State<WebrtcVoiceCallScreen>
       final bool counselorAcceptedCall = _remotePeerHadJoined;
 
       if (counselorAcceptedCall) {
-        _completeAppointmentApi();
+        // Settle coins via end_time before complete — otherwise Completed shows ₩0.
+        await _sendEndTimeApi();
+        await _completeAppointmentApi();
       }
 
       // Mark call as ended in Firestore

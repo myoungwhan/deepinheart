@@ -374,8 +374,38 @@ class CounselorAppointmentProvider extends ChangeNotifier {
       if (response != null &&
           response is Map<String, dynamic> &&
           response['success'] == true) {
-        _appointments.removeWhere((a) => a.id == appointmentId);
+        AppointmentData? removed;
+        for (final a in _appointments) {
+          if (a.id == appointmentId) {
+            removed = a;
+            break;
+          }
+        }
+        final clientId = removed?.user?.id;
+        final wasConsultNow = removed?.isConsultNow == true;
+
+        _appointments.removeWhere((a) {
+          if (a.id == appointmentId) return true;
+          // Sibling consult_now rows for same client are cleared on the server.
+          if (wasConsultNow &&
+              clientId != null &&
+              clientId > 0 &&
+              a.isConsultNow &&
+              (a.user?.id ?? 0) == clientId) {
+            final status = a.status.toLowerCase();
+            return status != 'confirmed' &&
+                status != 'canceled' &&
+                status != 'cancelled';
+          }
+          return false;
+        });
         notifyListeners();
+
+        // Refresh list so Reservation tab matches server after sibling cleanup.
+        if (overlayContext != null) {
+          // ignore: unawaited_futures
+          fetchAppointmentsSilently(overlayContext);
+        }
 
         if (overlayContext != null) {
           UIHelper.showBottomFlash(

@@ -1,3 +1,5 @@
+import 'package:deepinheart/config/api_endpoints.dart';
+
 class SettingsModel {
   final bool success;
   final String message;
@@ -344,8 +346,15 @@ class SettingsData {
       callServiceType: json['call_service_type']?.toString() ?? '',
       agoraAppId: json['agora_app_id']?.toString() ?? '',
       agoraAppCertificate: json['agora_app_certificate']?.toString() ?? '',
-      mediaServerUrl: json['webrtc_server_url']?.toString() ?? '',
-      mediaServerApiKey: json['webrtc_server_api_key']?.toString() ?? '',
+      mediaServerUrl: _normalizeMediaServerUrl(
+        json['webrtc_server_url']?.toString() ??
+            json['media_server_url']?.toString() ??
+            '',
+      ),
+      mediaServerApiKey:
+          json['webrtc_server_api_key']?.toString() ??
+          json['media_server_api_key']?.toString() ??
+          '',
       privacyPolicyLink: json['privacy_policy_link']?.toString() ?? '',
       termsOfUseLink: json['terms_of_use_link']?.toString() ?? '',
       marketingInfoLink: json['marketing_info_link']?.toString() ?? '',
@@ -365,6 +374,15 @@ class SettingsData {
       return value.map((k, v) => MapEntry(k.toString(), _parseBool(v)));
     }
     return const {'payapp': true};
+  }
+
+  /// Keep TURN URIs as-is; rewrite http(s) API hosts to the active origin.
+  static String _normalizeMediaServerUrl(String raw) {
+    final value = raw.trim();
+    if (value.isEmpty) return '';
+    if (value.toLowerCase().startsWith('turn:')) return value;
+    final fixed = ApiEndPoints.fixApiUrl(value);
+    return ApiEndPoints.normalizeMainUrl(fixed) ?? fixed;
   }
 
   /// Parse string "1"/"0" or bool to bool

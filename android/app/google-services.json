@@ -12,7 +12,36 @@
           "package_name": "com.deepinheart.deepinheart"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "720273151430-4o6a3gbs5nds02krq8h0a4h1053h03bg.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.deepinheart.deepinheart",
+            "certificate_hash": "5903a615cd3fb527d03f388c94bc027d0b03a330"
+          }
+        },
+        {
+          "client_id": "720273151430-fov6lqr40kis5fbpcncs5qn72tb7h5na.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.deepinheart.deepinheart",
+            "certificate_hash": "2e157d216426768e069225ba4eed80ee2de4d382"
+          }
+        },
+        {
+          "client_id": "720273151430-q6c7bt8gs0urldojkmrifjc8bsmtj3oc.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.deepinheart.deepinheart",
+            "certificate_hash": "dae530a164436f99fe314d58f7095c014057d631"
+          }
+        },
+        {
+          "client_id": "720273151430-n9b188lljo371kvgabn7vqdjhq878932.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyAw_GOOqwv0MiE62lWJ1d7Nkh6XMCuGMRU"
@@ -20,7 +49,19 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "720273151430-n9b188lljo371kvgabn7vqdjhq878932.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "720273151430-jqjav8s37bf8c3c81r55enaeac97sqqo.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.deepinheart.deepinheart"
+              }
+            }
+          ]
         }
       }
     }

@@ -19,10 +19,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
-import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:deepinheart/screens/calls/widgets/call_rating_dialog.dart';
+import 'package:deepinheart/services/call_permissions.dart';
 import 'package:deepinheart/services/call_state_manager.dart';
 import 'package:deepinheart/services/consult_now_coin_ui.dart';
 import 'package:deepinheart/utils/coin_balance_helper.dart';
@@ -1285,13 +1285,8 @@ class _VideoCallScreenState extends State<VideoCallScreen>
     }
   }
 
-  Future<bool> _requestPermissions() async {
-    Map<Permission, PermissionStatus> statuses =
-        await [Permission.microphone, Permission.camera].request();
-
-    return statuses[Permission.microphone]?.isGranted == true &&
-        statuses[Permission.camera]?.isGranted == true;
-  }
+  Future<bool> _requestPermissions() =>
+      CallPermissions.request(needCamera: true);
 
   void _startCallTimer() {
     // Only start call timer if not already running
@@ -2028,6 +2023,9 @@ class _VideoCallScreenState extends State<VideoCallScreen>
         debugPrint('✅ Rating dialog completed');
         return;
       }
+    } else if (_remotePeerHadJoined) {
+      // Counselor hangup: settle so revenue is not left at ₩0 if user only completes.
+      await _sendEndTimeApi();
     }
 
     debugPrint('⬅️ Ending call and going back');
@@ -2628,8 +2626,9 @@ class _VideoCallScreenState extends State<VideoCallScreen>
       final counselorImage = widget.counselorImage;
       final callDuration = _callDuration;
 
-      // Complete appointment API in background (don't await)
-      _completeAppointmentApi();
+      // Settle coins via end_time before complete — otherwise Completed shows ₩0.
+      await _sendEndTimeApi();
+      await _completeAppointmentApi();
 
       // Dispose resources
       await _dispose();

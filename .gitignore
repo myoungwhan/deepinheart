@@ -51,6 +51,8 @@ windows/build/
 .env
 .env.*
 
-# Cursor
+# Cursor / local agent docs (not for remote)
 .cursor/
+docs/
+memory-bank/
 

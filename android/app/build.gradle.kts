@@ -144,6 +144,11 @@ flutter {
 dependencies {
     implementation("androidx.multidex:multidex:2.0.1")
 
+    // Firebase Phone Auth: reCAPTCHA Custom Tabs (required for sideloaded / non-Play release APKs)
+    implementation("androidx.browser:browser:1.8.0")
+    // Play Integrity attestation when installed from Play Store
+    implementation("com.google.android.play:integrity:1.3.0")
+
     // Enable core library desugaring
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.0.4")
 }

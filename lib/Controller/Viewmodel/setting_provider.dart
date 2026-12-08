@@ -7,7 +7,7 @@ import 'package:deepinheart/config/api_endpoints.dart';
 import 'package:deepinheart/main.dart';
 import 'package:deepinheart/widgets/maintenance_dialog.dart';
 import 'package:deepinheart/widgets/emergency_notice_dialog.dart';
-import 'package:deepinheart/views/ui_helpers.dart';
+import 'package:deepinheart/screens/mypage/policy_webview_screen.dart';
 import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
@@ -566,18 +566,33 @@ class SettingProvider extends ChangeNotifier {
     return '${ApiEndPoints.siteOrigin}/marketing-information';
   }
 
-  void launchTermsPolicy() => launchPolicyUrl(termsOfUsePolicyUrl);
+  void launchTermsPolicy() => openPolicyInApp(
+        title: 'Terms of Service'.tr,
+        baseLink: termsOfUsePolicyUrl,
+      );
 
-  void launchPrivacyPolicy() => launchPolicyUrl(privacyPolicyUrl);
+  void launchPrivacyPolicy() => openPolicyInApp(
+        title: 'Privacy Policy'.tr,
+        baseLink: privacyPolicyUrl,
+      );
 
-  void launchMarketingPolicy() => launchPolicyUrl(marketingInfoPolicyUrl);
+  void launchMarketingPolicy() => openPolicyInApp(
+        title: 'Marketing Information'.tr,
+        baseLink: marketingInfoPolicyUrl,
+      );
 
-  void launchPolicyUrl(String baseLink) {
+  /// Opens policy pages inside the app (WebView), not the system browser.
+  void openPolicyInApp({required String title, required String baseLink}) {
     final url = localizedPolicyUrl(baseLink);
     if (url.isEmpty) {
       return;
     }
-    UIHelper.launchInBrowser1(Uri.parse(url));
+    Get.to(() => PolicyWebViewScreen(title: title, url: url));
+  }
+
+  @Deprecated('Use openPolicyInApp — policies open in-app now.')
+  void launchPolicyUrl(String baseLink) {
+    openPolicyInApp(title: 'Policy'.tr, baseLink: baseLink);
   }
 
   /// HTML for consultation booking cancellation/refund policy (admin EN/KO).

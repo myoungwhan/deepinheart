@@ -1,4 +1,5 @@
 import 'package:deepinheart/config/api_endpoints.dart';
+import 'package:deepinheart/config/webrtc_config.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:provider/provider.dart';
@@ -93,13 +94,35 @@ class CallEngineSelector {
     );
   }
 
-  /// Returns true when [mediaServerUrl] points at the same host as the app API origin.
+  /// Allowed hosts for HTTP(S) WebRTC "media server" URLs after migration.
+  /// Signaling itself uses Firestore; this URL is an admin allowlist marker
+  /// (or a TURN URI when it starts with `turn:`).
+  static const Set<String> _knownApiHosts = {
+    '8.213.156.13',
+    'deepinheart.page.place',
+    'deepinheart.app',
+    'deepinheart.aijsonviewer.online',
+    'deepinheart.savevidtool.com',
+  };
+
+  /// Returns true when [mediaServerUrl] is a usable WebRTC config after migrate.
   static bool _isAllowedWebRtcMediaServerUrl(String? mediaServerUrl) {
     if (mediaServerUrl == null || mediaServerUrl.trim().isEmpty) {
       return false;
     }
 
-    final mediaUri = Uri.tryParse(mediaServerUrl.trim());
+    final raw = mediaServerUrl.trim();
+
+    // TURN credentials may live on a different host than the Laravel API.
+    if (raw.toLowerCase().startsWith('turn:')) {
+      return WebRTCConfig.getTurnServers(raw).isNotEmpty;
+    }
+
+    // Rewrite historical API hosts → current production origin, then compare.
+    final rewritten = ApiEndPoints.fixApiUrl(raw);
+    final mediaUri = Uri.tryParse(
+      ApiEndPoints.normalizeMainUrl(rewritten) ?? rewritten,
+    );
     final productionUri = Uri.tryParse(ApiEndPoints.productionmainUrl);
     if (mediaUri == null ||
         productionUri == null ||
@@ -108,27 +131,33 @@ class CallEngineSelector {
       return false;
     }
 
-    return mediaUri.host.toLowerCase() == productionUri.host.toLowerCase();
+    final mediaHost = mediaUri.host.toLowerCase();
+    final productionHost = productionUri.host.toLowerCase();
+    if (mediaHost == productionHost) return true;
+
+    // Still allow known DeepInHeart API hosts so a half-migrated
+    // settings row does not hard-block calls.
+    return _knownApiHosts.contains(mediaHost);
   }
 
   static CallEngine getCurrentEngine() {
-   
     try {
       final settings = Provider.of<SettingProvider>(
         Get.context!,
         listen: false,
       ).settings;
-      
+
       final callServiceType = settings?.callServiceType.toLowerCase() ?? 'agora';
       final mediaServerUrl = settings?.mediaServerUrl ?? '';
       debugPrint(
-        '${ApiEndPoints.productionmainUrl} <=> $mediaServerUrl',
+        '📞 call engine check: ${ApiEndPoints.productionmainUrl} <=> $mediaServerUrl (type=$callServiceType)',
       );
       if (callServiceType == 'webrtc' &&
           !_isAllowedWebRtcMediaServerUrl(mediaServerUrl)) {
+        debugPrint('❌ WebRTC blocked: media server URL not allowed');
         return CallEngine.webrtc_error;
       }
-      
+
       switch (callServiceType) {
         case 'webrtc':
           return CallEngine.webrtc;

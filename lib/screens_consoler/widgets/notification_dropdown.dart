@@ -229,8 +229,10 @@ class NotificationDropdown extends StatelessWidget {
     final isDeleting =
         notificationProvider.isDeletingNotification(notification.id);
     final message = notificationData.localizedMessage;
-    final displayText =
-        message.length > 60 ? '${message.substring(0, 60)}...' : message;
+    final isAdmin = notificationData.isAdminMessage;
+    final displayText = isAdmin
+        ? message
+        : (message.length > 60 ? '${message.substring(0, 60)}...' : message);
 
     return GestureDetector(
       onTap: isDeleting
@@ -238,6 +240,12 @@ class NotificationDropdown extends StatelessWidget {
           : () async {
               if (!isRead) {
                 await notificationProvider.markAsRead(context, notification.id);
+              }
+              if (isAdmin && context.mounted) {
+                await _showAdminNotificationDetail(
+                  context,
+                  notificationData,
+                );
               }
             },
       child: Container(
@@ -314,6 +322,41 @@ class NotificationDropdown extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+
+  Future<void> _showAdminNotificationDetail(
+    BuildContext context,
+    NotificationData data,
+  ) async {
+    final title = (data.title ?? '').trim();
+    final body = (data.message ?? '').trim();
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) {
+        return AlertDialog(
+          title: CustomText(
+            text: title.isNotEmpty
+                ? title
+                : 'Approval decision reason'.tr,
+            fontSize: FontConstants.font_16,
+            weight: FontWeightConstants.semiBold,
+          ),
+          content: SingleChildScrollView(
+            child: CustomText(
+              text: body.isNotEmpty ? body : 'No reason provided'.tr,
+              fontSize: FontConstants.font_14,
+              weight: FontWeightConstants.regular,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: Text('Close'.tr),
+            ),
+          ],
+        );
+      },
     );
   }
 }

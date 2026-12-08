@@ -14,6 +14,8 @@ import 'package:deepinheart/Controller/Viewmodel/identity_verification_provider.
 import 'package:deepinheart/screens/mypage/views/language_settings_dialog.dart';
 import 'package:deepinheart/views/custom_appbar.dart';
 import 'package:deepinheart/views/logo_view.dart';
+import 'package:flutter/foundation.dart'
+    show debugPrint, defaultTargetPlatform, kIsWeb, TargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -66,14 +68,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
   String emailError = "";
   String phoneError = "";
 
-  String? selectedCountry;
+  /// Dial code digits only (e.g. `82`, `92`). Never include `+`.
+  String selectedCountry = '82';
+  String selectedIso2 = 'KR';
   TextEditingController phone = TextEditingController();
 
   // OTP verification variables
   String? verificationId;
   bool isOtpSent = false;
   bool isOtpVerified = false;
+  bool _otpRequestInFlight = false;
   int? resendToken;
+  Timer? _otpSafetyTimer;
   TextEditingController otpController = TextEditingController();
 
   List<FocusNode> otpFocusNodes = List.generate(6, (index) => FocusNode());
@@ -186,6 +192,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   @override
   void dispose() {
+    _cancelOtpSafetyTimer();
     _timer?.cancel();
     _emailCheckTimer?.cancel();
     email.removeListener(_onEmailChanged);
@@ -250,10 +257,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return otpController.text;
   }
 
-  /// Korea is the default in the phone picker; `selectedCountry` stays null
-  /// until the user changes it.
   bool get _isKoreaSelected {
-    final digits = (selectedCountry ?? '82').replaceAll(RegExp(r'\D'), '');
+    final digits = selectedCountry.replaceAll(RegExp(r'\D'), '');
     return digits == '82';
   }
 
@@ -288,212 +293,376 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     setState(() {
       nameController.text = result.name;
-      selectedCountry = '+82';
+      selectedCountry = '82';
+      selectedIso2 = 'KR';
       phone.text = result.phone;
     });
   }
 
+  /// Builds E.164 from dial code + national number.
+  /// Strips a leading trunk `0` (KR `010…` → `+8210…`, PK `03…` → `+923…`).
+  String _e164PhoneNumber() {
+    final countryDigits = selectedCountry.replaceAll(RegExp(r'\D'), '');
+    var national = phone.text.replaceAll(RegExp(r'\D'), '');
+    if (national.startsWith('0')) {
+      national = national.substring(1);
+    }
+    return '+$countryDigits$national';
+  }
+
+  /// Client-side E.164 checks before calling Firebase (clearer than raw Firebase text).
+  String? _validateE164ForOtp(String e164) {
+    final national = phone.text.replaceAll(RegExp(r'\D'), '');
+    final nationalNoTrunk =
+        national.startsWith('0') ? national.substring(1) : national;
+    final country = selectedCountry.replaceAll(RegExp(r'\D'), '');
+
+    if (nationalNoTrunk.isEmpty) {
+      return 'Please enter phone number'.tr;
+    }
+
+    // Reject obvious country/number mismatches (e.g. PK mobile under +82).
+    if (country == '82') {
+      // KR mobile: 10XXXXXXXX (10 digits starting with 10)
+      if (!RegExp(r'^10\d{8}$').hasMatch(nationalNoTrunk)) {
+        return 'phone_otp_invalid_number'.tr;
+      }
+    } else if (country == '92') {
+      // PK mobile: 3XXXXXXXXX (10 digits starting with 3)
+      if (!RegExp(r'^3\d{9}$').hasMatch(nationalNoTrunk)) {
+        return 'phone_otp_invalid_number'.tr;
+      }
+    } else if (nationalNoTrunk.length < 8 || nationalNoTrunk.length > 12) {
+      return 'phone_otp_invalid_number'.tr;
+    }
+
+    if (!RegExp(r'^\+[1-9]\d{7,14}$').hasMatch(e164)) {
+      return 'phone_otp_invalid_number'.tr;
+    }
+    return null;
+  }
+
+  void _cancelOtpSafetyTimer() {
+    _otpSafetyTimer?.cancel();
+    _otpSafetyTimer = null;
+  }
+
+  void _finishOtpRequest({required LoadingProvider loading}) {
+    _cancelOtpSafetyTimer();
+    _otpRequestInFlight = false;
+    loading.hideLoading();
+  }
+
+  /// Maps Firebase Phone Auth failures to a short, code-specific UI string.
+  String _phoneOtpErrorMessage(Object error) {
+    final raw = error is FirebaseAuthException
+        ? '${error.code} ${error.message ?? ''}'
+        : error.toString();
+    debugPrint('Firebase phone OTP error: $raw');
+
+    if (error is FirebaseAuthException) {
+      switch (error.code) {
+        case 'invalid-phone-number':
+          return 'phone_otp_invalid_number'.tr;
+        case 'too-many-requests':
+          return 'phone_otp_too_many_requests'.tr;
+        case 'quota-exceeded':
+          return 'phone_otp_quota_exceeded'.tr;
+        case 'session-expired':
+        case 'code-expired':
+          return 'phone_otp_code_expired'.tr;
+        case 'invalid-verification-code':
+        case 'invalid-verification-id':
+          return 'phone_otp_invalid_code'.tr;
+        case 'credential-already-in-use':
+        case 'account-exists-with-different-credential':
+        case 'email-already-in-use':
+          return 'phone_otp_already_registered'.tr;
+        case 'missing-client-identifier':
+        case 'app-not-authorized':
+        case 'invalid-app-credential':
+        case 'unknown':
+          // Android often returns unknown + Play Integrity / app identifier text.
+          break;
+        case 'network-request-failed':
+          return 'phone_otp_network_error'.tr;
+        case 'captcha-check-failed':
+        case 'web-context-cancelled':
+        case 'web-context-already-presented':
+          return 'phone_otp_recaptcha_failed'.tr;
+        case 'internal-error':
+          return 'phone_otp_internal_error'.tr;
+      }
+
+      final lower = '${error.code} ${error.message ?? ''}'.toLowerCase();
+      if (lower.contains('missing initial state') ||
+          lower.contains('sessionstorage') ||
+          lower.contains('storage-partitioned') ||
+          lower.contains('browser session')) {
+        return 'phone_otp_browser_state_error'.tr;
+      }
+      if (lower.contains('app identifier') ||
+          lower.contains('play integrity') ||
+          lower.contains('missing_client_identifier') ||
+          lower.contains('safety net') ||
+          lower.contains('at_hash') ||
+          lower.contains('app credential')) {
+        return 'phone_otp_app_identifier_error'.tr;
+      }
+      if (lower.contains('recaptcha') || lower.contains('captcha')) {
+        return 'phone_otp_recaptcha_failed'.tr;
+      }
+      if (lower.contains('blocked') || lower.contains('unusual activity')) {
+        return 'phone_otp_too_many_requests'.tr;
+      }
+      if (error.message?.trim().isNotEmpty == true) {
+        return error.message!;
+      }
+      return 'Verification failed'.tr;
+    }
+
+    final lower = error.toString().toLowerCase();
+    if (lower.contains('socket') ||
+        lower.contains('network') ||
+        lower.contains('timeout')) {
+      return 'phone_otp_network_error'.tr;
+    }
+    return 'Error sending OTP'.tr;
+  }
+
+  void _showOtpFlash(String message, {required bool isError}) {
+    if (!mounted) return;
+    UIHelper.showBottomFlash(
+      context,
+      title: "",
+      message: message,
+      isError: isError,
+    );
+  }
+
+  void _syncPhoneCountry({
+    required String dialCode,
+    required String iso2,
+  }) {
+    final next = dialCode.replaceAll(RegExp(r'\D'), '');
+    if (next.isEmpty) return;
+    setState(() {
+      if (next != '82' &&
+          context.read<IdentityVerificationProvider>().isVerified) {
+        context.read<IdentityVerificationProvider>().reset();
+      }
+      selectedCountry = next;
+      selectedIso2 = iso2.toUpperCase();
+      isOtpSent = false;
+      isOtpVerified = false;
+      verificationId = null;
+    });
+  }
+
+  static const MethodChannel _installSourceChannel =
+      MethodChannel('com.deepinheart.deepinheart/install_source');
+
+  /// Play Integrity only works for Play Store installs. Until the app is on
+  /// Play, sideloaded APKs must use reCAPTCHA (Custom Tabs).
+  Future<bool> _isInstalledFromPlayStore() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
+      return false;
+    }
+    try {
+      final result =
+          await _installSourceChannel.invokeMethod<bool>('isInstalledFromPlayStore');
+      return result == true;
+    } catch (e) {
+      debugPrint('install source check failed: $e');
+      return false;
+    }
+  }
+
+  /// True when Play Integrity / SafetyNet / app credential attestation failed.
+  bool _isAppVerifyFailure(FirebaseAuthException error) {
+    final code = error.code.toLowerCase();
+    if (code == 'missing-client-identifier' ||
+        code == 'invalid-app-credential' ||
+        code == 'app-not-authorized') {
+      return true;
+    }
+    final lower = '${error.code} ${error.message ?? ''}'.toLowerCase();
+    return lower.contains('app identifier') ||
+        lower.contains('play integrity') ||
+        lower.contains('safety net') ||
+        lower.contains('safetynet') ||
+        lower.contains('missing_client_identifier') ||
+        lower.contains('app credential');
+  }
+
   // Send OTP to phone number
-  Future<void> _sendOTP() async {
-    if (phone.text.isEmpty) {
-      UIHelper.showBottomFlash(
-        context,
-        title: "",
-        message: "Please enter phone number".tr,
-        isError: true,
-      );
+  Future<void> _sendOTP({bool? forceRecaptcha}) async {
+    if (_otpRequestInFlight) return;
+
+    if (phone.text.trim().isEmpty) {
+      _showOtpFlash('Please enter phone number'.tr, isError: true);
       return;
     }
 
+    final phoneNumber = _e164PhoneNumber();
+    final formatError = _validateE164ForOtp(phoneNumber);
+    if (formatError != null) {
+      _showOtpFlash(formatError, isError: true);
+      return;
+    }
+
+    // Not on Play Store yet → always start with reCAPTCHA (Integrity cannot pass).
+    final useRecaptcha = forceRecaptcha ??
+        !(await _isInstalledFromPlayStore());
+
+    final loadingProvider = context.read<LoadingProvider>();
+    _otpRequestInFlight = true;
+    loadingProvider.showLoading();
+
+    // If Firebase never calls codeSent/verificationFailed (reCAPTCHA hang), unlock UI.
+    _cancelOtpSafetyTimer();
+    _otpSafetyTimer = Timer(const Duration(seconds: 90), () {
+      if (!_otpRequestInFlight || !mounted) return;
+      _finishOtpRequest(loading: loadingProvider);
+      _showOtpFlash('phone_otp_timeout'.tr, isError: true);
+    });
+
     try {
-      LoadingProvider loadingProvider = context.read<LoadingProvider>();
-      loadingProvider.showLoading();
+      debugPrint('=== SENDING OTP DEBUG ===');
+      debugPrint("Phone Number: '$phoneNumber'");
+      debugPrint("Country Code: '$selectedCountry'");
+      debugPrint("ISO2: '$selectedIso2'");
+      debugPrint("Phone Text: '${phone.text}'");
+      debugPrint('forceResendingToken: $resendToken');
+      debugPrint('forceRecaptcha: $useRecaptcha');
+      debugPrint('=========================');
 
-      String phoneNumber = '${selectedCountry ?? ''}${phone.text}';
-      // Remove any double plus signs
-      if (phoneNumber.startsWith('++')) {
-        phoneNumber = phoneNumber.substring(1);
+      if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+        await FirebaseAuth.instance.setSettings(
+          forceRecaptchaFlow: useRecaptcha,
+        );
       }
-      // Ensure it starts with +
-      if (!phoneNumber.startsWith('+')) {
-        phoneNumber = '+$phoneNumber';
-      }
-
-      print("=== SENDING OTP DEBUG ===");
-      print("Phone Number: '$phoneNumber'");
-      print("Country Code: '$selectedCountry'");
-      print("Phone Text: '${phone.text}'");
-      print("=========================");
 
       await FirebaseAuth.instance.verifyPhoneNumber(
         phoneNumber: phoneNumber,
+        forceResendingToken: resendToken,
+        timeout: const Duration(seconds: 60),
         verificationCompleted: (PhoneAuthCredential credential) async {
-          // Auto-verification completed
-          await _verifyOTP(credential.smsCode ?? '');
+          if (!mounted) return;
+          _finishOtpRequest(loading: loadingProvider);
+          final code = credential.smsCode;
+          if (code != null && code.isNotEmpty) {
+            otpController.text = code;
+            await _verifyOTP(code);
+          } else {
+            await _completePhoneCredential(credential);
+          }
         },
         verificationFailed: (FirebaseAuthException e) {
-          loadingProvider.hideLoading();
-          UIHelper.showBottomFlash(
-            context,
-            title: "",
-            message: e.message ?? "Verification failed".tr,
-            isError: true,
+          if (!mounted) return;
+          debugPrint(
+            'verificationFailed code=${e.code} message=${e.message}',
           );
-        },
-        codeSent: (String verificationId, int? resendToken) {
-          loadingProvider.hideLoading();
 
-          print("=== OTP SENT DEBUG ===");
-          print("Verification ID: '$verificationId'");
-          print("Resend Token: $resendToken");
-          print("======================");
+          // Safety net: if Integrity path still fails, one reCAPTCHA retry.
+          if (!useRecaptcha &&
+              !kIsWeb &&
+              defaultTargetPlatform == TargetPlatform.android &&
+              _isAppVerifyFailure(e)) {
+            _finishOtpRequest(loading: loadingProvider);
+            debugPrint(
+              'App verify failed; retrying OTP with forceRecaptchaFlow',
+            );
+            Future.microtask(() => _sendOTP(forceRecaptcha: true));
+            return;
+          }
+
+          _finishOtpRequest(loading: loadingProvider);
+          _showOtpFlash(_phoneOtpErrorMessage(e), isError: true);
+        },
+        codeSent: (String verificationId, int? forceResendingToken) {
+          if (!mounted) return;
+          _finishOtpRequest(loading: loadingProvider);
+
+          debugPrint('=== OTP SENT DEBUG ===');
+          debugPrint("Verification ID: '$verificationId'");
+          debugPrint('Resend Token: $forceResendingToken');
+          debugPrint('======================');
 
           setState(() {
             this.verificationId = verificationId;
-            this.resendToken = resendToken;
+            resendToken = forceResendingToken;
             isOtpSent = true;
+            isOtpVerified = false;
           });
-          _startTimer(); // Start the countdown timer
-          UIHelper.showBottomFlash(
-            context,
-            title: "",
-            message: "OTP sent successfully".tr,
+          _startTimer();
+          _showOtpFlash(
+            'phone_otp_sent_to'.trParams({'phone': phoneNumber}),
             isError: false,
           );
         },
         codeAutoRetrievalTimeout: (String verificationId) {
           this.verificationId = verificationId;
         },
-        timeout: Duration(seconds: 60),
       );
     } catch (e) {
-      LoadingProvider loadingProvider = context.read<LoadingProvider>();
+      if (!mounted) return;
+      _finishOtpRequest(loading: loadingProvider);
+      _showOtpFlash(_phoneOtpErrorMessage(e), isError: true);
+    }
+  }
+
+  Future<void> _completePhoneCredential(PhoneAuthCredential credential) async {
+    final loadingProvider = context.read<LoadingProvider>();
+    loadingProvider.showLoading();
+    try {
+      try {
+        await FirebaseAuth.instance.signInWithCredential(credential);
+        await FirebaseAuth.instance.signOut();
+      } catch (signInError) {
+        final text = signInError.toString();
+        final pigeonGlitch = text.contains('PigeonUserDetails') ||
+            text.contains("type 'List<Object?>'");
+        if (!pigeonGlitch) rethrow;
+        try {
+          await FirebaseAuth.instance.signOut();
+        } catch (_) {}
+      }
+
+      _timer?.cancel();
+      if (!mounted) return;
+      setState(() => isOtpVerified = true);
       loadingProvider.hideLoading();
-      UIHelper.showBottomFlash(
-        context,
-        title: "",
-        message: "Error sending OTP: ${e.toString()}",
-        isError: true,
-      );
+      _showOtpFlash('Phone number verified successfully'.tr, isError: false);
+    } catch (e) {
+      loadingProvider.hideLoading();
+      _showOtpFlash(_phoneOtpErrorMessage(e), isError: true);
     }
   }
 
   // Verify OTP
   Future<void> _verifyOTP(String otp) async {
+    final code = otp.trim();
     if (verificationId == null) {
-      UIHelper.showBottomFlash(
-        context,
-        title: "",
-        message: "Please send OTP first".tr,
-        isError: true,
-      );
+      _showOtpFlash('Please send OTP first'.tr, isError: true);
+      return;
+    }
+    if (code.length != 6 || int.tryParse(code) == null) {
+      _showOtpFlash('Please enter 6-digit OTP'.tr, isError: true);
       return;
     }
 
-    print("=== OTP DEBUG INFO ===");
-    print("Entered OTP: '$otp'");
-    print("OTP Length: ${otp.length}");
-    print("Verification ID: '$verificationId'");
-    print("Phone Number: '+${selectedCountry ?? ''}${phone.text}'");
-    print("=====================");
+    debugPrint('=== OTP DEBUG INFO ===');
+    debugPrint("Entered OTP: '$code'");
+    debugPrint("Verification ID: '$verificationId'");
+    debugPrint("Phone Number: '${_e164PhoneNumber()}'");
+    debugPrint('=====================');
 
-    try {
-      LoadingProvider loadingProvider = context.read<LoadingProvider>();
-      loadingProvider.showLoading();
-
-      PhoneAuthCredential credential = PhoneAuthProvider.credential(
-        verificationId: verificationId!,
-        smsCode: otp,
-      );
-
-      print("Credential created successfully");
-
-      // Verify the credential by attempting to sign in
-      try {
-        UserCredential userCredential = await FirebaseAuth.instance
-            .signInWithCredential(credential);
-        print("Firebase sign in successful");
-        print("User ID: ${userCredential.user?.uid}");
-        print("Phone Number: ${userCredential.user?.phoneNumber}");
-
-        // Sign out immediately after verification
-        await FirebaseAuth.instance.signOut();
-        print("Signed out after verification");
-      } catch (signInError) {
-        // Check if this is the known type casting error that occurs AFTER successful authentication
-        if (signInError.toString().contains(
-              "is not a subtype of type 'PigeonUserDetails'",
-            ) ||
-            signInError.toString().contains("type 'List<Object?>'")) {
-          print(
-            "Type casting error after successful authentication - treating as success",
-          );
-          // Firebase has already authenticated the user (we can see this in logs)
-          // This is a known issue with Firebase Auth plugin
-          // Try to sign out the current user if any
-          try {
-            await FirebaseAuth.instance.signOut();
-            print("Signed out after type error");
-          } catch (signOutError) {
-            print("Sign out error (can be ignored): $signOutError");
-          }
-        } else {
-          // This is a real authentication error, rethrow it
-          print("Real authentication error: $signInError");
-          rethrow;
-        }
-      }
-
-      _timer?.cancel(); // Stop the timer
-      setState(() {
-        isOtpVerified = true;
-      });
-
-      loadingProvider.hideLoading();
-      UIHelper.showBottomFlash(
-        context,
-        title: "",
-        message: "Phone number verified successfully".tr,
-        isError: false,
-      );
-    } catch (e) {
-      LoadingProvider loadingProvider = context.read<LoadingProvider>();
-      loadingProvider.hideLoading();
-
-      print("=== OTP VERIFICATION ERROR ===");
-      print("Error Type: ${e.runtimeType}");
-      print("Error Message: ${e.toString()}");
-      if (e is FirebaseAuthException) {
-        print("Firebase Error Code: ${e.code}");
-        print("Firebase Error Message: ${e.message}");
-      }
-      print("==============================");
-
-      String errorMessage = "Invalid OTP. Please try again".tr;
-      if (e is FirebaseAuthException) {
-        switch (e.code) {
-          case 'invalid-verification-code':
-            errorMessage = "Invalid verification code".tr;
-            break;
-          case 'invalid-verification-id':
-            errorMessage = "Invalid verification ID".tr;
-            break;
-          case 'session-expired':
-            errorMessage =
-                "Verification session expired. Please request a new code".tr;
-            break;
-          default:
-            errorMessage = e.message ?? "Verification failed".tr;
-        }
-      }
-
-      UIHelper.showBottomFlash(
-        context,
-        title: "",
-        message: errorMessage,
-        isError: true,
-      );
-    }
+    final credential = PhoneAuthProvider.credential(
+      verificationId: verificationId!,
+      smsCode: code,
+    );
+    await _completePhoneCredential(credential);
   }
 
   // Register user method
@@ -525,13 +694,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       if (useIdentity) {
         phoneNumber = '+${identity.phone.replaceAll(RegExp(r'\D'), '')}';
       } else if (settingProvider.isPhoneRegistrationEnabled) {
-        phoneNumber = '${selectedCountry ?? ''}${phone.text}';
-        if (phoneNumber.startsWith('++')) {
-          phoneNumber = phoneNumber.substring(1);
-        }
-        if (!phoneNumber.startsWith('+')) {
-          phoneNumber = '+$phoneNumber';
-        }
+        phoneNumber = _e164PhoneNumber();
         print("Phone Number: $phoneNumber");
       }
 
@@ -550,6 +713,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         documentPath: null, // No document for regular users
         category_id: null, // No specialties for regular users
         countryCode: useIdentity ? '82' : null,
+        countryIso2: useIdentity ? 'KR' : selectedIso2,
         verificationToken: useIdentity ? identity.token : null,
       );
 
@@ -875,18 +1039,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                     return null;
                                   },
                                   controller: phone,
+                                  onCountryChanged: (country) {
+                                    _syncPhoneCountry(
+                                      dialCode: country.dialCode,
+                                      iso2: country.code,
+                                    );
+                                  },
                                   onChanged: (data) {
+                                    _syncPhoneCountry(
+                                      dialCode: data.countryCode,
+                                      iso2: data.countryISOCode,
+                                    );
                                     setState(() {
-                                      final next = data.countryCode
-                                          .replaceAll(RegExp(r'\D'), '');
-                                      if (next != '82' &&
-                                          idProvider.isVerified) {
-                                        idProvider.reset();
-                                      }
-                                      selectedCountry = data.countryCode;
                                       phone.text = data.number;
-                                      isOtpSent = false;
-                                      isOtpVerified = false;
                                     });
                                   },
                                 ),
@@ -1236,8 +1401,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           'phone':
                               identityRequired
                                   ? identityProvider.identity!.phone
-                                  : '${selectedCountry ?? ''}${phone.text}',
+                                  : _e164PhoneNumber(),
                           'country_code': identityRequired ? '82' : null,
+                          'country_iso2': identityRequired ? 'KR' : selectedIso2,
                           'verification_token':
                               identityRequired
                                   ? identityProvider.identity!.token
@@ -1293,31 +1459,119 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   Widget _buildTermsAgreement() {
-    return CheckboxListTile(
-      value: _isChecked,
-      contentPadding: EdgeInsets.zero,
-      title: CustomText(
-        text: "I agree to the Terms of Service and Privacy Policy".tr,
-        fontSize: FontConstants.font_12,
+    return Container(
+      margin: EdgeInsets.only(top: 4.h, bottom: 4.h),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(12.r),
+        border: Border.all(color: borderColor),
       ),
-      controlAffinity: ListTileControlAffinity.leading,
-      checkboxScaleFactor: 1.2,
-      subtitle: InkWell(
-        onTap: () {
-          context.read<SettingProvider>().launchTermsPolicy();
-        },
-        child: CustomText(
-          text: "View Terms".tr,
-          fontSize: 12.0.sp,
-          weight: FontWeightConstants.medium,
-          color: primaryColor,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Agree row — whole row toggles checkbox
+          InkWell(
+            onTap: () {
+              setState(() {
+                _isChecked = !_isChecked;
+              });
+            },
+            borderRadius: BorderRadius.vertical(top: Radius.circular(12.r)),
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(10.w, 10.h, 12.w, 10.h),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    width: 22.w,
+                    height: 22.w,
+                    child: Checkbox(
+                      value: _isChecked,
+                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      visualDensity: VisualDensity.compact,
+                      side: const BorderSide(color: hintColor, width: 1.4),
+                      activeColor: primaryColor,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(4.r),
+                      ),
+                      onChanged: (val) {
+                        setState(() {
+                          _isChecked = val ?? false;
+                        });
+                      },
+                    ),
+                  ),
+                  SizedBox(width: 10.w),
+                  Expanded(
+                    child: Text(
+                      'I agree to the Terms of Service and Privacy Policy'.tr,
+                      style: TextStyle(
+                        fontSize: FontConstants.font_13,
+                        color: darkGrey,
+                        height: 1.35,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Divider(height: 1, thickness: 1, color: borderColor),
+          // Full-width policy rows — easy to tap, clear hierarchy
+          _buildPolicyRow(
+            label: 'Terms of Service'.tr,
+            onTap: () => context.read<SettingProvider>().launchTermsPolicy(),
+          ),
+          Divider(height: 1, thickness: 1, color: borderColor.withValues(alpha: 0.7)),
+          _buildPolicyRow(
+            label: 'Privacy Policy'.tr,
+            onTap: () => context.read<SettingProvider>().launchPrivacyPolicy(),
+            isLast: true,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPolicyRow({
+    required String label,
+    required VoidCallback onTap,
+    bool isLast = false,
+  }) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: isLast
+            ? BorderRadius.vertical(bottom: Radius.circular(12.r))
+            : BorderRadius.zero,
+        child: SizedBox(
+          height: 48.h,
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: 14.w),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: FontConstants.font_13,
+                      color: primaryColor,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  size: 20.sp,
+                  color: hintColor,
+                ),
+              ],
+            ),
+          ),
         ),
       ),
-      onChanged: (val) {
-        setState(() {
-          _isChecked = val ?? false;
-        });
-      },
     );
   }
 }
