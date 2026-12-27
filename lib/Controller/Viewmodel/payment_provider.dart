@@ -6,6 +6,7 @@ import 'package:deepinheart/config/api_endpoints.dart';
 import 'package:deepinheart/config/paypal_config.dart' as paypal_cfg;
 import 'package:deepinheart/config/payment_config.dart' as payment_env;
 import 'package:deepinheart/screens/counselor/views/dialogs/message_alert_dialog.dart';
+import 'package:deepinheart/screens/mypage/coins/coin_hostory_screen.dart';
 import 'package:deepinheart/screens/mypage/coins/payapp_checkout_screen.dart';
 import 'package:deepinheart/views/colors.dart';
 import 'package:flutter/material.dart';
@@ -615,6 +616,10 @@ class PaymentProvider extends ChangeNotifier {
                 child: ElevatedButton(
                   onPressed: () {
                     Get.back(); // Close dialog
+                    // Leave charging and open coin history after a successful purchase.
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      Get.off(() => CoinHistoryPage());
+                    });
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: primaryColor,
@@ -1004,15 +1009,21 @@ class PaymentProvider extends ChangeNotifier {
       if (response.statusCode == 200) {
         final responseData = jsonDecode(response.body);
         debugPrint('Coin History API Response: $responseData');
-        return responseData;
-      } else {
-        debugPrint('Failed to fetch coin history: ${response.body}');
-        return {
-          'success': false,
-          'message': 'Failed to fetch coin history',
-          'data': null,
-        };
+        return _normalizeCoinHistoryResponse(responseData);
       }
+
+      // Older API returned 404 when the user has no transactions yet.
+      if (response.statusCode == 404) {
+        debugPrint('Coin history empty (404 treated as empty list)');
+        return _emptyCoinHistoryResponse();
+      }
+
+      debugPrint('Failed to fetch coin history: ${response.body}');
+      return {
+        'success': false,
+        'message': 'Failed to fetch coin history',
+        'data': null,
+      };
     } catch (e) {
       debugPrint('Error fetching coin history: $e');
       return {
@@ -1021,6 +1032,66 @@ class PaymentProvider extends ChangeNotifier {
         'data': null,
       };
     }
+  }
+
+  Map<String, dynamic> _emptyCoinHistoryResponse({int totalAvailable = 0}) {
+    return {
+      'success': true,
+      'message': 'No history found',
+      'data': {
+        'total_available': totalAvailable,
+        'total_used': 0,
+        'total_charge': 0,
+        'histories': <dynamic>[],
+      },
+    };
+  }
+
+  Map<String, dynamic> _normalizeCoinHistoryResponse(dynamic responseData) {
+    if (responseData is! Map) {
+      return {
+        'success': false,
+        'message': 'Failed to fetch coin history',
+        'data': null,
+      };
+    }
+
+    final map = Map<String, dynamic>.from(responseData);
+    final message = (map['message'] ?? '').toString().toLowerCase();
+
+    // Treat empty / Not Found payloads as a successful empty history.
+    if (map['success'] != true) {
+      if (message.contains('not found')) {
+        return _emptyCoinHistoryResponse();
+      }
+      return {
+        'success': false,
+        'message': map['message'] ?? 'Failed to fetch coin history',
+        'data': map['data'],
+      };
+    }
+
+    final data = map['data'];
+    if (data == null) {
+      return _emptyCoinHistoryResponse();
+    }
+
+    if (data is Map) {
+      final dataMap = Map<String, dynamic>.from(data);
+      dataMap['histories'] ??= <dynamic>[];
+      dataMap['total_available'] = _asCoinInt(dataMap['total_available']);
+      dataMap['total_used'] = _asCoinInt(dataMap['total_used']);
+      dataMap['total_charge'] = _asCoinInt(dataMap['total_charge']);
+      map['data'] = dataMap;
+    }
+
+    return map;
+  }
+
+  int _asCoinInt(dynamic value) {
+    if (value is int) return value;
+    if (value is num) return value.toInt();
+    return int.tryParse('$value') ?? 0;
   }
 
   /// Fetch coin packages and store in provider

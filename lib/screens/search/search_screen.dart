@@ -8,6 +8,7 @@ import 'package:deepinheart/config/api_endpoints.dart';
 import 'package:deepinheart/screens/counselor/counselor_detail_screen.dart';
 import 'package:deepinheart/screens/home/widget/advoisor_card.dart';
 import 'package:deepinheart/screens/home/widget/advoisor_tile.dart';
+import 'package:deepinheart/screens/home/widget/counselor_name_with_country.dart';
 import 'package:deepinheart/screens/home/widget/sub_category_chip.dart';
 import 'package:deepinheart/views/app_icons.dart';
 import 'package:deepinheart/views/colors.dart';
@@ -24,7 +25,13 @@ import 'package:http/http.dart' as http;
 import 'dart:convert';
 
 class SearchScreen extends StatefulWidget {
-  const SearchScreen({Key? key}) : super(key: key);
+  /// Initial sort tab: Recommended | Popular | Rating
+  final String initialTab;
+
+  const SearchScreen({
+    Key? key,
+    this.initialTab = 'Recommended',
+  }) : super(key: key);
 
   @override
   State<SearchScreen> createState() => _SearchScreenState();
@@ -40,13 +47,17 @@ class _SearchScreenState extends State<SearchScreen> {
   List<CounselorData> _filteredCounselors = [];
   List<CounselorData> _allCounselors = [];
 
-  String _selectedTab = 'Recommended'; // Recommended, Popular, Rating
+  late String _selectedTab; // Recommended, Popular, Rating
   bool _isLoading = true;
   ServiceProvider? _serviceProvider;
 
   @override
   void initState() {
     super.initState();
+    final tab = widget.initialTab.trim();
+    _selectedTab = (tab == 'Popular' || tab == 'Rating' || tab == 'Recommended')
+        ? tab
+        : 'Recommended';
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _serviceProvider = context.read<ServiceProvider>();
@@ -828,11 +839,12 @@ class _SearchScreenState extends State<SearchScreen> {
                   Row(
                     children: [
                       Expanded(
-                        child: CustomText(
-                          text: currentCounselor.displayName,
+                        child: CounselorNameWithCountry(
+                          name: currentCounselor.displayName,
+                          countryIso: currentCounselor.countryIso,
                           fontSize: FontConstants.font_16,
                           weight: FontWeightConstants.semiBold,
-                          color: context.textPrimaryColor,
+                          nameColor: context.textPrimaryColor,
                         ),
                       ),
                       SvgPicture.asset(
@@ -912,24 +924,10 @@ class _SearchScreenState extends State<SearchScreen> {
                   ),
                   UIHelper.verticalSpaceSm5,
                   // Status
-                  Row(
-                    children: [
-                      Flexible(
-                        child: SubCategoryChip(
-                          text: getAvailabilityText(currentCounselor),
-                          color: getAvailabilityColor(currentCounselor),
-                          isHaveCircle: true,
-                        ),
-                      ),
-                      if (currentCounselor.countryIso.isNotEmpty) ...[
-                        SizedBox(width: 6.w),
-                        CustomText(
-                          text: currentCounselor.countryIso,
-                          fontSize: FontConstants.font_12,
-                          weight: FontWeightConstants.medium,
-                        ),
-                      ],
-                    ],
+                  SubCategoryChip(
+                    text: getAvailabilityText(currentCounselor),
+                    color: getAvailabilityColor(currentCounselor),
+                    isHaveCircle: true,
                   ),
                   if (currentCounselor.introduction.isNotEmpty) ...[
                     UIHelper.verticalSpaceSm5,

@@ -6,6 +6,7 @@ import 'package:deepinheart/Controller/Viewmodel/userviewmodel.dart';
 import 'package:deepinheart/main.dart';
 import 'package:deepinheart/screens/counselor/counselor_detail_screen.dart';
 import 'package:deepinheart/screens/home/widget/advoisor_card.dart';
+import 'package:deepinheart/screens/home/widget/counselor_name_with_country.dart';
 import 'package:deepinheart/screens/home/widget/sub_category_chip.dart';
 import 'package:deepinheart/views/app_icons.dart';
 import 'package:deepinheart/views/colors.dart';
@@ -212,16 +213,17 @@ class AdvoisorTile extends StatelessWidget {
                           // 🔹 Title Row (Name + Coins)'   v
                           Row(
                             children: [
-                              CustomText(
-                                text:
-                                    currentCounselor.nickName.isNotEmpty
-                                        ? currentCounselor.nickName
-                                        : currentCounselor.name,
-
-                                fontSize: FontConstants.font_16,
-                                weight: FontWeightConstants.medium,
+                              Expanded(
+                                child: CounselorNameWithCountry(
+                                  name:
+                                      currentCounselor.nickName.isNotEmpty
+                                          ? currentCounselor.nickName
+                                          : currentCounselor.name,
+                                  countryIso: currentCounselor.countryIso,
+                                  fontSize: FontConstants.font_16,
+                                  weight: FontWeightConstants.medium,
+                                ),
                               ),
-                              const Spacer(),
                               SvgPicture.asset(
                                 AppIcons.coinsvg,
                                 width: 28,

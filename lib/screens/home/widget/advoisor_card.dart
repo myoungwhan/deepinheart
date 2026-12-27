@@ -6,6 +6,7 @@ import 'package:deepinheart/config/string_constants.dart';
 import 'package:deepinheart/main.dart';
 import 'package:deepinheart/screens/counselor/counselor_detail_screen.dart';
 import 'package:deepinheart/screens/home/widget/advoisor_tile.dart';
+import 'package:deepinheart/screens/home/widget/counselor_name_with_country.dart';
 import 'package:deepinheart/screens/home/widget/sub_category_chip.dart';
 import 'package:deepinheart/views/app_icons.dart';
 import 'package:deepinheart/views/colors.dart';
@@ -109,14 +110,14 @@ class AdvisorCardView extends StatelessWidget {
                     ),
                   ),
                   UIHelper.verticalSpaceSm,
-                  CustomText(
-                    text:
+                  CounselorNameWithCountry(
+                    name:
                         currentCounselor.nickName.isNotEmpty
                             ? currentCounselor.nickName
                             : currentCounselor.name,
+                    countryIso: currentCounselor.countryIso,
                     fontSize: FontConstants.font_14,
                     weight: FontWeightConstants.medium,
-                    maxlines: 1,
                   ),
                   UIHelper.verticalSpaceSm5,
                   CustomText(
@@ -257,25 +258,11 @@ class AdvisorCardView extends StatelessWidget {
                     ],
                   ),
                   //  UIHelper.verticalSpaceSm5,
-                  Row(
-                    children: [
-                      Flexible(
-                        child: SubCategoryChip(
-                          height: 35.0.h,
-                          text: getAvailabilityText(currentCounselor),
-                          color: getAvailabilityColor(currentCounselor),
-                          isHaveCircle: true,
-                        ),
-                      ),
-                      if (currentCounselor.countryIso.isNotEmpty) ...[
-                        SizedBox(width: 6.w),
-                        CustomText(
-                          text: currentCounselor.countryIso,
-                          fontSize: FontConstants.font_12,
-                          weight: FontWeightConstants.medium,
-                        ),
-                      ],
-                    ],
+                  SubCategoryChip(
+                    height: 35.0.h,
+                    text: getAvailabilityText(currentCounselor),
+                    color: getAvailabilityColor(currentCounselor),
+                    isHaveCircle: true,
                   ),
                 ],
               ),

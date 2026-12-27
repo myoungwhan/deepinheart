@@ -147,9 +147,24 @@ class NotificationData {
           !isConsultNowRequest &&
           !isMessage);
 
+  bool get isCounselorApprovalMessage {
+    final heading = (title ?? '').toLowerCase();
+    final body = (message ?? '').toLowerCase();
+    return heading.contains('counselor application') ||
+        heading.contains('상담사 신청') ||
+        body.contains('counselor application') ||
+        body.contains('상담사 신청');
+  }
+
   String get displayMessage {
     final body = message?.trim() ?? '';
     final heading = title?.trim() ?? '';
+
+    // Approval notices: body alone (avoids "title: body" duplication).
+    if (isCounselorApprovalMessage) {
+      if (body.isNotEmpty) return body;
+      if (heading.isNotEmpty) return heading;
+    }
 
     if (heading.isNotEmpty && body.isNotEmpty) {
       return '$heading: $body';
@@ -169,6 +184,20 @@ class NotificationData {
     return 'New notification';
   }
 
+  /// Localized title for admin/approval detail dialogs.
+  String get localizedTitle {
+    final heading = (title ?? '').trim();
+    if (heading.isEmpty) return 'Approval decision reason'.tr;
+    return _localizeApprovalText(heading);
+  }
+
+  /// Localized body for admin/approval detail dialogs.
+  String get localizedBody {
+    final body = (message ?? '').trim();
+    if (body.isEmpty) return 'No reason provided'.tr;
+    return _localizeApprovalText(body);
+  }
+
   String get localizedMessage {
     final name = userName?.trim() ?? '';
     if (isConsultNowRequest && name.isNotEmpty) {
@@ -178,6 +207,9 @@ class NotificationData {
     }
 
     final raw = displayMessage;
+    if (isCounselorApprovalMessage) {
+      return _localizeApprovalText(raw);
+    }
     if (raw == 'New Appointment Request') {
       return 'New Appointment Request'.tr;
     }
@@ -209,6 +241,74 @@ class NotificationData {
       return 'New notification'.tr;
     }
     return raw;
+  }
+
+  /// Maps stored English approval copy (and common variants) to localized strings.
+  static String _localizeApprovalText(String text) {
+    final t = text.trim();
+
+    const approvedBodyEn =
+        'Your counselor application has been approved. You can now use counselor features.';
+    const approvedTitleEn = 'Counselor application approved';
+    const rejectedTitleEn = 'Counselor application rejected';
+    const holdTitleEn = 'Counselor application on hold';
+    const rejectedBodyPrefixEn =
+        'Your counselor application was rejected. Reason: ';
+    const holdBodyPrefixEn = 'Your counselor application is on hold. Reason: ';
+
+    if (t == approvedBodyEn ||
+        t == '$approvedTitleEn: $approvedBodyEn' ||
+        t.startsWith('$approvedTitleEn:') &&
+            t.contains('has been approved')) {
+      return 'counselor_application_approved_body'.tr;
+    }
+    if (t == approvedTitleEn) {
+      return 'counselor_application_approved_title'.tr;
+    }
+    if (t == rejectedTitleEn) {
+      return 'counselor_application_rejected_title'.tr;
+    }
+    if (t == holdTitleEn) {
+      return 'counselor_application_hold_title'.tr;
+    }
+    if (t.startsWith(rejectedBodyPrefixEn)) {
+      final reason = t.substring(rejectedBodyPrefixEn.length).trim();
+      return 'counselor_application_rejected_body'.trParams({
+        'reason': reason,
+      });
+    }
+    if (t.startsWith('$rejectedTitleEn:')) {
+      final rest = t.substring(rejectedTitleEn.length + 1).trim();
+      if (rest.startsWith(rejectedBodyPrefixEn)) {
+        final reason = rest.substring(rejectedBodyPrefixEn.length).trim();
+        return 'counselor_application_rejected_body'.trParams({
+          'reason': reason,
+        });
+      }
+      if (rest.isNotEmpty) {
+        return 'counselor_application_rejected_body'.trParams({
+          'reason': rest,
+        });
+      }
+      return 'counselor_application_rejected_title'.tr;
+    }
+    if (t.startsWith(holdBodyPrefixEn)) {
+      final reason = t.substring(holdBodyPrefixEn.length).trim();
+      return 'counselor_application_hold_body'.trParams({'reason': reason});
+    }
+    if (t.startsWith('$holdTitleEn:')) {
+      final rest = t.substring(holdTitleEn.length + 1).trim();
+      if (rest.startsWith(holdBodyPrefixEn)) {
+        final reason = rest.substring(holdBodyPrefixEn.length).trim();
+        return 'counselor_application_hold_body'.trParams({'reason': reason});
+      }
+      if (rest.isNotEmpty) {
+        return 'counselor_application_hold_body'.trParams({'reason': rest});
+      }
+      return 'counselor_application_hold_title'.tr;
+    }
+
+    return t.tr;
   }
 
   IconData get notificationIcon {

@@ -83,13 +83,27 @@ class _CoinHistoryPageState extends State<CoinHistoryPage>
       );
       final response = await paymentProvider.fetchCoinHistory();
 
-      if (response['success'] == true && response['data'] != null) {
-        final data = response['data'];
+      final data = response['data'];
+      final message = (response['message'] ?? '').toString().toLowerCase();
+      final isEmptyHistory =
+          response['success'] != true &&
+          (data == null ||
+              (data is Map &&
+                  ((data['histories'] as List?)?.isEmpty ?? true))) &&
+          (message.contains('not found') || message.contains('no history'));
+
+      if ((response['success'] == true && data != null) || isEmptyHistory) {
+        final historyData = data is Map ? data : <String, dynamic>{};
         setState(() {
-          _totalAvailable = math.max(0, (data['total_available'] ?? 0) as int);
+          _totalAvailable = math.max(
+            0,
+            historyData['total_available'] is int
+                ? historyData['total_available'] as int
+                : int.tryParse('${historyData['total_available'] ?? 0}') ?? 0,
+          );
 
           _histories =
-              (data['histories'] as List?)
+              (historyData['histories'] as List?)
                   ?.map((item) => CoinHistoryItem.fromJson(item))
                   .toList() ??
               [];

@@ -329,22 +329,18 @@ class NotificationDropdown extends StatelessWidget {
     BuildContext context,
     NotificationData data,
   ) async {
-    final title = (data.title ?? '').trim();
-    final body = (data.message ?? '').trim();
     await showDialog<void>(
       context: context,
       builder: (ctx) {
         return AlertDialog(
           title: CustomText(
-            text: title.isNotEmpty
-                ? title
-                : 'Approval decision reason'.tr,
+            text: data.localizedTitle,
             fontSize: FontConstants.font_16,
             weight: FontWeightConstants.semiBold,
           ),
           content: SingleChildScrollView(
             child: CustomText(
-              text: body.isNotEmpty ? body : 'No reason provided'.tr,
+              text: data.localizedBody,
               fontSize: FontConstants.font_14,
               weight: FontWeightConstants.regular,
             ),

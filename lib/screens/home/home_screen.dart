@@ -10,6 +10,7 @@ import 'package:deepinheart/screens/home/detail_screens/fortune_telling_screen.d
 import 'package:deepinheart/screens/home/detail_screens/tarot_reading_screen.dart';
 import 'package:deepinheart/screens/home/widget/advoisor_card.dart';
 import 'package:deepinheart/screens/home/widget/advoisor_tile.dart';
+import 'package:deepinheart/screens/home/widget/counselor_country_filter_dropdown.dart';
 import 'package:deepinheart/screens/home/widget/custom_titlewithbutton.dart';
 import 'package:deepinheart/screens/home/widget/service_category_card.dart';
 import 'package:deepinheart/screens/home/widget/advertisement_popup_dialog.dart';
@@ -317,7 +318,11 @@ class _HomeScreenState extends State<HomeScreen>
                           //  UIHelper.verticalSpaceL,
                           CustomTitleWithButton(
                             title: "Popular Advisors".tr,
-                            onButtonPressed: () {},
+                            onButtonPressed: () {
+                              Get.to(
+                                () => const SearchScreen(initialTab: 'Popular'),
+                              );
+                            },
                           ),
 
                           // UIHelper.verticalSpaceSm,
@@ -366,8 +371,18 @@ class _HomeScreenState extends State<HomeScreen>
                           ),
 
                           UIHelper.verticalSpaceMd,
-                          CustomTitleWithButton(
-                            title: "Available Counselors".tr,
+                          Row(
+                            children: [
+                              Expanded(
+                                child: CustomText(
+                                  text: "Available Counselors".tr,
+                                  height: 1.5,
+                                  weight: FontWeightConstants.medium,
+                                  fontSize: FontConstants.font_16,
+                                ),
+                              ),
+                              const CounselorCountryFilterDropdown(),
+                            ],
                           ),
                           UIHelper.verticalSpaceMd,
 

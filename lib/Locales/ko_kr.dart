@@ -1113,6 +1113,15 @@ const Map<String, String> koKR = {
   "Awaiting admin approval": "관리자 승인 대기 중",
   "Approval decision reason": "승인 결정 사유",
   "No reason provided": "사유가 없습니다",
+  "counselor_application_approved_title": "상담사 신청이 승인되었습니다",
+  "counselor_application_approved_body":
+      "상담사 신청이 승인되었습니다. 이제 상담사 기능을 이용하실 수 있습니다.",
+  "counselor_application_rejected_title": "상담사 신청이 거절되었습니다",
+  "counselor_application_rejected_body":
+      "상담사 신청이 거절되었습니다. 사유: @reason",
+  "counselor_application_hold_title": "상담사 신청이 보류되었습니다",
+  "counselor_application_hold_body":
+      "상담사 신청이 보류되었습니다. 사유: @reason",
 
   // Firebase phone OTP (Identity Verification OFF)
   "Verification failed": "인증에 실패했습니다",

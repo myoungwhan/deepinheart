@@ -1075,6 +1075,15 @@ const Map<String, String> enUS = {
   "Awaiting admin approval": "Awaiting admin approval",
   "Approval decision reason": "Approval decision reason",
   "No reason provided": "No reason provided",
+  "counselor_application_approved_title": "Counselor application approved",
+  "counselor_application_approved_body":
+      "Counselor application approved. You can now use counselor features.",
+  "counselor_application_rejected_title": "Counselor application rejected",
+  "counselor_application_rejected_body":
+      "Counselor application rejected. Reason: @reason",
+  "counselor_application_hold_title": "Counselor application on hold",
+  "counselor_application_hold_body":
+      "Counselor application on hold. Reason: @reason",
 
   // Firebase phone OTP (Identity Verification OFF)
   "Verification failed": "Verification failed",
