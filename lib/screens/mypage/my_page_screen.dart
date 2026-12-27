@@ -17,10 +17,14 @@ import 'package:deepinheart/screens/mypage/setting_screen.dart';
 import 'package:deepinheart/screens/mypage/announcements/announcements_screen.dart';
 import 'package:deepinheart/screens/mypage/views/profile_tile.dart';
 import 'package:deepinheart/screens/mypage/views/session_tile.dart';
+import 'package:deepinheart/screens/reservations/views/user_reservation_details_screen.dart';
+import 'package:deepinheart/screens_consoler/widgets/notification_icon_widget.dart';
 import 'package:deepinheart/views/app_icons.dart';
+import 'package:deepinheart/views/colors.dart';
 import 'package:deepinheart/views/custom_appbar.dart';
 import 'package:deepinheart/views/custom_button.dart';
 import 'package:deepinheart/views/custom_nav_bar.dart';
+import 'package:deepinheart/views/root_tab_exit_scope.dart';
 import 'package:deepinheart/views/custom_text.dart';
 import 'package:deepinheart/views/font_constants.dart';
 import 'package:deepinheart/views/ui_helpers.dart';
@@ -81,7 +85,8 @@ class _MyPageScreenState extends State<MyPageScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return RefreshIndicator(
+    return RootTabExitScope(
+      child: RefreshIndicator(
       onRefresh: () async {
         await Provider.of<UserViewModel>(
           context,
@@ -97,6 +102,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
 
           leading: Container(width: 0),
           action: [
+            const NotificationIconWidget(),
             IconButton(
               onPressed: () {
                 Get.to(SettingScreen());
@@ -195,7 +201,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
 
                         return SessionTile(
                           imageUrl: appointment.counselor.image,
-                          name: appointment.counselor.name,
+                          name: appointment.counselor.displayName,
                           category: _getCategory(appointment).tr,
                           date: appointment.date ?? '',
                           duration:
@@ -204,6 +210,14 @@ class _MyPageScreenState extends State<MyPageScreen> {
                               'Coins'.tr,
                           description: appointment.consultationContent ?? '',
                           method: appointment.methodText.tr,
+                          onTap: () {
+                            Get.to(
+                              () => UserReservationDetailsScreen(
+                                reservation: appointment.toLegacyReservation(),
+                                appointment: appointment,
+                              ),
+                            );
+                          },
                         );
                       },
                     ),
@@ -231,30 +245,17 @@ class _MyPageScreenState extends State<MyPageScreen> {
                       title: "Terms of Service".tr,
                       icon: Icons.pages,
                       onTap: () {
-                        UIHelper.launchInBrowser1(
-                          Uri.parse(
-                            context
-                                .read<SettingProvider>()
-                                .settingsModel!
-                                .data
-                                .privacyPolicyLink,
-                          ),
-                        );
+                        context.read<SettingProvider>().launchTermsPolicy();
                       },
                     ),
                     Divider(thickness: 0.3),
-                    context
-                            .read<SettingProvider>()
-                            .settingsModel!
-                            .data
-                            .termsOfUseLink
-                            .isNotEmpty
-                        ? supportTile(
-                          title: "Privacy Policy".tr,
-                          icon: Icons.policy,
-                          onTap: () {},
-                        )
-                        : SizedBox.shrink(),
+                    supportTile(
+                      title: "Privacy Policy".tr,
+                      icon: Icons.policy,
+                      onTap: () {
+                        context.read<SettingProvider>().launchPrivacyPolicy();
+                      },
+                    ),
                     UIHelper.verticalSpaceL,
                     CustomButton(
                       () {
@@ -269,11 +270,81 @@ class _MyPageScreenState extends State<MyPageScreen> {
                         );
                       },
                       text: "Logout".tr,
-                      color: Colors.white,
-                      textcolor: Colors.black,
-                      buttonBorderColor: Color(0xffD1D5DB),
+                      color: context.surfaceColor,
+                      textcolor: context.textPrimaryColor,
+                      buttonBorderColor: context.borderThemeColor(
+                        Color(0xffD1D5DB),
+                      ),
                     ),
                     UIHelper.verticalSpaceL,
+                    Consumer<SettingProvider>(
+                      builder: (context, settingProvider, _) {
+                        final footer = settingProvider.companyFooterText().trim();
+                        if (footer.isEmpty) {
+                          return const SizedBox.shrink();
+                        }
+                        final lines = footer
+                            .split('\n')
+                            .map((l) => l.trim())
+                            .where((l) => l.isNotEmpty)
+                            .toList();
+                        if (lines.isEmpty) {
+                          return const SizedBox.shrink();
+                        }
+
+                        // Match bottom-nav unselected label brightness (Booking).
+                        final muted =
+                            isMainDark
+                                ? Colors.white60
+                                : const Color(0xff6B7280);
+                        final primary =
+                            isMainDark
+                                ? Colors.white70
+                                : const Color(0xff6B7280);
+
+                        return Padding(
+                          padding: EdgeInsets.fromLTRB(8.w, 8.h, 8.w, 20.h),
+                          child: Column(
+                            children: [
+                              Divider(
+                                height: 1,
+                                thickness: 0.5,
+                                color:
+                                    isMainDark
+                                        ? Colors.white12
+                                        : const Color(0xffE5E7EB),
+                              ),
+                              SizedBox(height: 16.h),
+                              Text(
+                                lines.first,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: FontConstants.font_11,
+                                  height: 1.4,
+                                  letterSpacing: 0.2,
+                                  color: primary,
+                                  fontWeight: FontWeightConstants.medium,
+                                ),
+                              ),
+                              if (lines.length > 1) ...[
+                                SizedBox(height: 8.h),
+                                Text(
+                                  lines.skip(1).join('\n'),
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: FontConstants.font_10,
+                                    height: 1.55,
+                                    letterSpacing: 0.15,
+                                    color: muted,
+                                    fontWeight: FontWeightConstants.regular,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        );
+                      },
+                    ),
                   ],
                 );
               },
@@ -281,6 +352,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
           ),
         ).paddingAll(15.w),
       ),
+    ),
     );
   }
 
@@ -309,9 +381,10 @@ class _MyPageScreenState extends State<MyPageScreen> {
 }
 
 Container coinBanner(double coinCount, {txt, bool isShowChargeButton = true}) {
+  final safeCoinCount = coinCount < 0 ? 0 : coinCount;
   return Container(
     //  height: 113,
-    height: 96.h,
+    height: 106.h,
     width: Get.width,
     padding: const EdgeInsets.symmetric(horizontal: 17.8, vertical: 12),
     decoration: ShapeDecoration(
@@ -351,7 +424,10 @@ Container coinBanner(double coinCount, {txt, bool isShowChargeButton = true}) {
               ),
               UIHelper.verticalSpaceSm5,
               CustomText(
-                text: UIHelper.getCurrencyFormate(coinCount) + ' ' + 'Coins'.tr,
+                text:
+                    UIHelper.getCurrencyFormate(safeCoinCount) +
+                    ' ' +
+                    'Coins'.tr,
                 fontSize: FontConstants.font_20,
                 weight: FontWeightConstants.bold,
                 color: Colors.white,

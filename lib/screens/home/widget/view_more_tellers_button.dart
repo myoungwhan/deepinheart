@@ -9,8 +9,8 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 
 class ViewMoreTellersButton extends StatelessWidget {
-  String text;
-  Function onTap;
+  final String text;
+  final Function onTap;
   ViewMoreTellersButton({Key? key, required this.text, required this.onTap})
     : super(key: key);
 

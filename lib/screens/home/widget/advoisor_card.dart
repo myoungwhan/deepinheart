@@ -1,18 +1,17 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:deepinheart/Controller/Model/counselor_model.dart';
-import 'package:deepinheart/Controller/Model/texnomy_model.dart';
 import 'package:deepinheart/Controller/Viewmodel/service_provider.dart';
 import 'package:deepinheart/Controller/Viewmodel/userviewmodel.dart';
 import 'package:deepinheart/config/string_constants.dart';
 import 'package:deepinheart/main.dart';
 import 'package:deepinheart/screens/counselor/counselor_detail_screen.dart';
 import 'package:deepinheart/screens/home/widget/advoisor_tile.dart';
+import 'package:deepinheart/screens/home/widget/counselor_name_with_country.dart';
 import 'package:deepinheart/screens/home/widget/sub_category_chip.dart';
 import 'package:deepinheart/views/app_icons.dart';
 import 'package:deepinheart/views/colors.dart';
 import 'package:deepinheart/views/custom_text.dart';
 import 'package:deepinheart/views/font_constants.dart';
-import 'package:deepinheart/views/rating_view.dart';
 import 'package:deepinheart/views/ui_helpers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -22,8 +21,8 @@ import 'package:provider/provider.dart';
 import 'package:shape_of_view_null_safe/shape_of_view_null_safe.dart';
 
 class AdvisorCardView extends StatelessWidget {
-  CounselorData model;
-  int sectionId;
+  final CounselorData model;
+  final int sectionId;
   AdvisorCardView({Key? key, required this.model, this.sectionId = 0})
     : super(key: key);
   @override
@@ -95,26 +94,30 @@ class AdvisorCardView extends StatelessWidget {
                                 : testuserprofile,
                         placeholder:
                             (context, url) => Container(
-                              color: Colors.grey.shade200,
+                              color: context.surfaceAltColor(
+                                Colors.grey.shade200,
+                              ),
                               child: Icon(Icons.person, color: Colors.grey),
                             ),
                         errorWidget:
                             (context, url, error) => Container(
-                              color: Colors.grey.shade200,
+                              color: context.surfaceAltColor(
+                                Colors.grey.shade200,
+                              ),
                               child: Icon(Icons.person, color: Colors.grey),
                             ),
                       ),
                     ),
                   ),
                   UIHelper.verticalSpaceSm,
-                  CustomText(
-                    text:
+                  CounselorNameWithCountry(
+                    name:
                         currentCounselor.nickName.isNotEmpty
                             ? currentCounselor.nickName
                             : currentCounselor.name,
+                    countryIso: currentCounselor.countryIso,
                     fontSize: FontConstants.font_14,
                     weight: FontWeightConstants.medium,
-                    maxlines: 1,
                   ),
                   UIHelper.verticalSpaceSm5,
                   CustomText(
@@ -181,18 +184,20 @@ class AdvisorCardView extends StatelessWidget {
                         return taxonomy.name;
                       }
 
-                      // First try to get categories with translated names
-                      final categories =
-                          currentCounselor.specialties
-                              .expand((s) => s.categories)
-                              .map((c) => getCategoryName(c))
-                              .where((name) => name.isNotEmpty)
-                              .take(2)
-                              .toList();
+                      // Prefer categories for the active home tab section.
+                      final sectionSpecialties = currentCounselor.specialties
+                          .where((s) => sectionId == 0 || s.id == sectionId);
+
+                      final categories = sectionSpecialties
+                          .expand((s) => s.categories)
+                          .map((c) => getCategoryName(c))
+                          .where((name) => name.isNotEmpty)
+                          .take(2)
+                          .toList();
 
                       // If categories are empty, fallback to taxonomies with translated names
                       if (categories.isEmpty) {
-                        return currentCounselor.specialties
+                        return sectionSpecialties
                             .expand((s) => s.taxonomies)
                             .map((t) => getTaxonomyName(t))
                             .where((name) => name.isNotEmpty)
@@ -216,7 +221,9 @@ class AdvisorCardView extends StatelessWidget {
                         fontSize: FontConstants.font_13,
                         weight: FontWeightConstants.regular,
                         maxlines: 2,
-                        color: Color(0xff4B5563),
+                        color: context.textSecondaryColor(
+                          const Color(0xff4B5563),
+                        ),
                       ),
 
                   UIHelper.verticalSpaceSm5,
@@ -226,7 +233,7 @@ class AdvisorCardView extends StatelessWidget {
                       // UIHelper.horizontalSpaceSm,
                       CustomText(
                         text:
-                            "${currentCounselor.rating} (${currentCounselor.ratingCount})",
+                            "${currentCounselor.rating.toStringAsFixed(1)} (${currentCounselor.ratingCount})",
                         fontSize: FontConstants.font_12,
                         weight: FontWeightConstants.regular,
                       ),
@@ -252,11 +259,9 @@ class AdvisorCardView extends StatelessWidget {
                   ),
                   //  UIHelper.verticalSpaceSm5,
                   SubCategoryChip(
-                    height: 30.0.h,
+                    height: 35.0.h,
                     text: getAvailabilityText(currentCounselor),
-                    color: getAvailabilityColor(
-                      currentCounselor,
-                    ), // Gray for Offline
+                    color: getAvailabilityColor(currentCounselor),
                     isHaveCircle: true,
                   ),
                 ],
@@ -270,26 +275,21 @@ class AdvisorCardView extends StatelessWidget {
 }
 
 String getAvailabilityText(CounselorData model) {
-  // If counselor is logged in and available
+  if (model.in_session) {
+    return "In Session".tr;
+  }
   if (model.isOnline && model.isAvailable) {
-    return "Available".tr; // "상담가능"
+    return "Available".tr;
   }
-  // If counselor is in a consultation session
-  else if (model.in_session) {
-    return "In Session".tr; // "상담중"
-  }
-  // If counselor is not logged in
-  else {
-    return "Reservable".tr; // "예약가능"
-  }
+  return "Reservable".tr;
 }
 
 Color getAvailabilityColor(CounselorData model) {
+  if (model.in_session) {
+    return Color(0xffEF4444);
+  }
   if (model.isOnline && model.isAvailable) {
     return Color(0xff22C55E);
-  } else if (model.in_session) {
-    return Color(0xffEF4444);
-  } else {
-    return Color(0xff1E40AF);
   }
+  return Color(0xff1E40AF);
 }

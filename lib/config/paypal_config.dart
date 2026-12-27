@@ -1,25 +1,45 @@
-/// Payment Configuration (PayPal & Stripe)
+/// PayPal / Stripe payment configuration.
 ///
-/// IMPORTANT: Replace these values with your actual credentials
-///
-/// PayPal: https://developer.paypal.com/
-/// Stripe: https://dashboard.stripe.com/
-
+/// PayPal Client ID, Secret, and sandbox mode are loaded from the admin API
+/// (`/payment-config`) at runtime. Hardcoded values below are fallbacks only
+/// until the API responds.
 class PaymentConfig {
-  // ==================== PayPal Configuration ====================
-  static const String paypalClientId =
-      "AW1TdvpSGbIM5iP4HJNI5TyTmwpY9Gv9dYw8_8yW5lYIbCqf326vrkrp0ce9TAqjEGMHiV3OqJM_aRT0";
+  // ==================== PayPal (runtime from admin; fallbacks) ====================
+  static String _paypalClientId = '';
+  static String _paypalSecretKey = '';
+  static bool _paypalSandboxMode = true;
+  static bool _paypalCredentialsValid = true;
+  static bool _paypalConfigLoaded = false;
 
-  static const String paypalSecretKey =
-      "EHHtTDjnmTZATYBPiGzZC_AZUfMpMAzj2VZUeqlFUrRJA_C0pQNCxDccB5qoRQSEdcOnnKQhycuOWdP9";
+  static String get paypalClientId => _paypalClientId;
+  static String get paypalSecretKey => _paypalSecretKey;
+  static bool get paypalSandboxMode => _paypalSandboxMode;
+  static bool get paypalConfigLoaded => _paypalConfigLoaded;
+  static bool get hasPayPalCredentials =>
+      _paypalClientId.isNotEmpty && _paypalSecretKey.isNotEmpty;
+
+  /// False when the server confirmed PayPal rejects the saved keys.
+  static bool get paypalCredentialsValid => _paypalCredentialsValid;
+
+  /// Apply credentials returned by authenticated `/payment-config`.
+  /// [sandbox] is the environment the server verified the keys against.
+  static void applyFromApi({
+    required String clientId,
+    required String secret,
+    required bool sandbox,
+    bool credentialsValid = true,
+  }) {
+    _paypalClientId = clientId.trim();
+    _paypalSecretKey = secret.trim();
+    _paypalSandboxMode = sandbox;
+    _paypalCredentialsValid = credentialsValid;
+    _paypalConfigLoaded = true;
+  }
 
   static const String paypalReturnURL =
       'https://sprawberry.ktechclans.com/return';
   static const String paypalCancelURL =
       'https://sprawberry.ktechclans.com/cancel';
-
-  // Set to true for testing, false for production
-  static const bool paypalSandboxMode = true;
 
   // ==================== Stripe Configuration ====================
   static const String stripePublishableKey =
@@ -29,24 +49,18 @@ class PaymentConfig {
       "sk_test_51Rqgc3QGTy9gtb15BsZFshL0hv8D4sDnaNlUrC4zJM9mKp7bu51MKi1fK06co78XEasnoR7IfiUiuQrm4cTxwpas00JOoDqpGT";
 
   // ==================== Currency Configuration ====================
-  // Currency for PayPal transactions (PayPal typically uses USD)
   static const String paypalCurrency = "USD";
-
-  // Currency for Stripe transactions (lowercase for Stripe API)
-  // KRW is a zero-decimal currency (no cents/decimals, uses whole numbers)
-  static const String stripeCurrency = "krw"; // Korean Won
-
-  // Your local currency for display
+  static const String stripeCurrency = "krw";
   static const String localCurrency = "KRW";
 }
 
-// Backward compatibility alias
+/// Backward compatibility alias — reads runtime PayPal values from [PaymentConfig].
 class PayPalConfig {
-  static const String clientId = PaymentConfig.paypalClientId;
-  static const String secretKey = PaymentConfig.paypalSecretKey;
+  static String get clientId => PaymentConfig.paypalClientId;
+  static String get secretKey => PaymentConfig.paypalSecretKey;
   static const String PayPalReturnURL = PaymentConfig.paypalReturnURL;
   static const String PayPalCancelURL = PaymentConfig.paypalCancelURL;
-  static const bool sandboxMode = PaymentConfig.paypalSandboxMode;
+  static bool get sandboxMode => PaymentConfig.paypalSandboxMode;
   static const String paypalCurrency = PaymentConfig.paypalCurrency;
   static const String localCurrency = PaymentConfig.localCurrency;
 }

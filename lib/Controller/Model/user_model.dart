@@ -44,6 +44,9 @@ class Data {
   String? address2;
   String? zip;
   String? introduction;
+  /// Counselor admin decision: approve | reject | hold | pending
+  String? approvalStatus;
+  String? approvalReason;
   //add "coins" rating
   int? coins;
   double? rating;
@@ -51,6 +54,13 @@ class Data {
   bool? in_session;
   bool? isOnline;
   String? lastSeen;
+
+  /// Nickname when set; otherwise legal name.
+  String get displayName {
+    final nick = nickName.trim();
+    if (nick.isNotEmpty) return nick;
+    return name.trim();
+  }
 
   Data({
     required this.id,
@@ -68,6 +78,8 @@ class Data {
     this.address2,
     this.zip,
     this.introduction,
+    this.approvalStatus,
+    this.approvalReason,
     this.coins,
     this.rating,
     this.isAvailable,
@@ -84,7 +96,7 @@ class Data {
     phone: json["phone"].toString(),
     role: json["role"],
     profileImage: json["profile_image"],
-    socialType: json["social_type"],
+    socialType: json["social_type"]?.toString() ?? '',
     specialties: List<Specialty>.from(
       json["specialties"].map((x) => Specialty.fromJson(x)),
     ),
@@ -94,12 +106,16 @@ class Data {
     address2: json["address2"],
     zip: json["zip"],
     introduction: json["introduction"],
+    approvalStatus: json["approval_status"]?.toString(),
+    approvalReason: json["approval_reason"]?.toString(),
     coins: json["coins"] ?? 0,
     rating: double.tryParse(json["rating"].toString()) ?? 0.0,
-    isAvailable: json["is_available"] ?? true,
-    isOnline: json["is_online"] ?? false,
+    isAvailable: json["is_available"] == null
+        ? true
+        : (json["is_available"] == true || json["is_available"] == 1),
+    isOnline: json["is_online"] == true || json["is_online"] == 1,
     lastSeen: json["last_seen"] ?? "Never",
-    in_session: json["in_session"] ?? false,
+    in_session: json["in_session"] == true || json["in_session"] == 1,
   );
 
   Map<String, dynamic> toJson() => {
@@ -118,6 +134,8 @@ class Data {
     "address2": address2,
     "zip": zip,
     "introduction": introduction,
+    "approval_status": approvalStatus,
+    "approval_reason": approvalReason,
     "is_available": isAvailable,
     "is_online": isOnline,
     "last_seen": lastSeen,

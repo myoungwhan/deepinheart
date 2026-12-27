@@ -46,7 +46,7 @@ class _ChangePasswordViewState extends State<ChangePasswordView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: context.surfaceColor,
       body: SingleChildScrollView(
         padding: EdgeInsets.all(16.w),
         child: Column(
@@ -64,8 +64,8 @@ class _ChangePasswordViewState extends State<ChangePasswordView> {
       width: double.infinity,
       padding: EdgeInsets.all(24.w),
       decoration: BoxDecoration(
-        border: Border.all(color: borderColor),
-        color: Colors.white,
+        border: Border.all(color: context.borderThemeColor(borderColor)),
+        color: context.surfaceColor,
         borderRadius: BorderRadius.circular(16.r),
         boxShadow: [
           BoxShadow(
@@ -85,7 +85,7 @@ class _ChangePasswordViewState extends State<ChangePasswordView> {
               text: "Change Password".tr,
               fontSize: FontConstants.font_18,
               weight: FontWeightConstants.bold,
-              color: Colors.black,
+              color: context.textPrimaryColor,
             ),
             UIHelper.verticalSpaceMd,
 

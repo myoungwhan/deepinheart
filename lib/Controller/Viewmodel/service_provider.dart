@@ -15,6 +15,8 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'dart:async';
 
 enum enumServiceSection { Fortune, Counseling }
 
@@ -35,6 +37,15 @@ class ServiceProvider extends ChangeNotifier {
 
   bool isLoadingCounselors = false;
   String? counselorError;
+
+  /// ISO alpha-3 filter shared by home and search. Null means all countries.
+  String? selectedCountryIso;
+  int countryFilterVersion = 0;
+  bool _countryReady = false;
+
+  Timer? _counselorStatusPollTimer;
+  int _counselorStatusPollRefCount = 0;
+  static const Duration _counselorStatusPollInterval = Duration(seconds: 10);
 
   // Make these static so they can be used in field initializers:
   static final List<FreqQuestionModel> listQuestionFortunes = [
@@ -231,7 +242,7 @@ class ServiceProvider extends ChangeNotifier {
       questions: ServiceProvider.listQuestionCounselings,
     ),
     ServiceCategoryModel(
-      title: 'Counseling',
+      title: 'Psychology',
       img: 'images/Counseling.png',
       description:
           'Receive guidance on various issues including stress, anxiety, relationships, and personal growth.',
@@ -272,11 +283,52 @@ class ServiceProvider extends ChangeNotifier {
   ];
 
   // Fetch counselors from API
-  Future<void> fetchCounselorsFroutune() async {
-    try {
-      isLoadingCounselors = true;
-      counselorError = null;
+  Future<void> ensureCountryLoaded() async {
+    if (_countryReady) return;
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getString('selected_counselor_country');
+    selectedCountryIso =
+        (saved == null || saved.trim().isEmpty) ? null : saved.trim().toUpperCase();
+    _countryReady = true;
+  }
+
+  String _countryQuery() {
+    final iso = selectedCountryIso;
+    if (iso == null || iso.isEmpty) return '';
+    return '&country=${Uri.encodeComponent(iso)}';
+  }
+
+  Future<void> setSelectedCountry(String? iso) async {
+    final next =
+        (iso == null || iso.trim().isEmpty) ? null : iso.trim().toUpperCase();
+    if (next == selectedCountryIso && _countryReady) {
       notifyListeners();
+      return;
+    }
+    selectedCountryIso = next;
+    _countryReady = true;
+    final prefs = await SharedPreferences.getInstance();
+    if (next == null) {
+      await prefs.remove('selected_counselor_country');
+    } else {
+      await prefs.setString('selected_counselor_country', next);
+    }
+    notifyListeners();
+    if (userViewModel.texnomyData != null) {
+      await pullRefresh();
+    }
+    countryFilterVersion++;
+    notifyListeners();
+  }
+
+  Future<void> fetchCounselorsFroutune({bool isSilently = false}) async {
+    await ensureCountryLoaded();
+    try {
+      if (!isSilently) {
+        isLoadingCounselors = true;
+        counselorError = null;
+        notifyListeners();
+      }
 
       // Get UserViewModel to access the token
 
@@ -297,7 +349,7 @@ class ServiceProvider extends ChangeNotifier {
       var request = http.Request(
         'GET',
         Uri.parse(
-          '${ApiEndPoints.BASE_URL}users?role=counselor&section_id=${userViewModel.texnomyData!.fortune.id}',
+          '${ApiEndPoints.BASE_URL}users?role=counselor&section_id=${userViewModel.texnomyData!.fortune.id}${_countryQuery()}',
         ),
       );
 
@@ -322,16 +374,21 @@ class ServiceProvider extends ChangeNotifier {
     } catch (e) {
       counselorError = 'Error fetching counselors: $e';
     } finally {
-      isLoadingCounselors = false;
-      notifyListeners();
+      if (!isSilently) {
+        isLoadingCounselors = false;
+        notifyListeners();
+      }
     }
   }
 
-  Future<void> fetchCounselorsCounseling() async {
+  Future<void> fetchCounselorsCounseling({bool isSilently = false}) async {
+    await ensureCountryLoaded();
     try {
-      isLoadingCounselors = true;
-      counselorError = null;
-      notifyListeners();
+      if (!isSilently) {
+        isLoadingCounselors = true;
+        counselorError = null;
+        notifyListeners();
+      }
 
       // Get UserViewModel to access the token
 
@@ -352,7 +409,7 @@ class ServiceProvider extends ChangeNotifier {
       var request = http.Request(
         'GET',
         Uri.parse(
-          '${ApiEndPoints.BASE_URL}users?role=counselor&section_id=${userViewModel.texnomyData!.counseling.id}',
+          '${ApiEndPoints.BASE_URL}users?role=counselor&section_id=${userViewModel.texnomyData!.counseling.id}${_countryQuery()}',
         ),
       );
 
@@ -376,19 +433,24 @@ class ServiceProvider extends ChangeNotifier {
     } catch (e) {
       counselorError = 'Error fetching counselors: $e';
     } finally {
-      isLoadingCounselors = false;
-      notifyListeners();
+      if (!isSilently) {
+        isLoadingCounselors = false;
+        notifyListeners();
+      }
     }
   }
 
   Future<List<CounselorData>> fetchCounselorsByCategory(
-    String categoryId,
-  ) async {
+    String categoryId, {
+    bool showGlobalLoading = true,
+  }) async {
     print("****" + categoryId);
 
     List<CounselorData> counselors = [];
     try {
-      userViewModel.setLoading(true);
+      if (showGlobalLoading) {
+        userViewModel.setLoading(true);
+      }
 
       // Make API call to fetch counselors by category
       final response = await http.get(
@@ -429,7 +491,9 @@ class ServiceProvider extends ChangeNotifier {
       debugPrint('Error fetching counselors by category: $e');
       counselorError = 'Error: $e';
     } finally {
-      userViewModel.setLoading(false);
+      if (showGlobalLoading) {
+        userViewModel.setLoading(false);
+      }
     }
     return counselors;
   }
@@ -439,6 +503,7 @@ class ServiceProvider extends ChangeNotifier {
     int sectionId, {
     bool isSilently = false,
   }) async {
+    await ensureCountryLoaded();
     List<CounselorData> topCounselors = [];
     try {
       if (!isSilently) {
@@ -447,7 +512,7 @@ class ServiceProvider extends ChangeNotifier {
 
       // Make API call to fetch top advisors
       final response = await http.get(
-        Uri.parse('${ApiEndPoints.BASE_URL}top-advisor?section_id=$sectionId'),
+        Uri.parse('${ApiEndPoints.BASE_URL}top-advisor?section_id=$sectionId${_countryQuery()}'),
         headers: {
           'Authorization': 'Bearer ${await userViewModel.getToken()}',
           'Accept': 'application/json',
@@ -490,6 +555,7 @@ class ServiceProvider extends ChangeNotifier {
     int sectionId, {
     bool isSilently = false,
   }) async {
+    await ensureCountryLoaded();
     List<CounselorData> popularCounselors = [];
     try {
       if (!isSilently) {
@@ -499,7 +565,7 @@ class ServiceProvider extends ChangeNotifier {
       // Make API call to fetch popular advisors
       final response = await http.get(
         Uri.parse(
-          '${ApiEndPoints.BASE_URL}popular-advisors?section_id=$sectionId',
+          '${ApiEndPoints.BASE_URL}popular-advisors?section_id=$sectionId${_countryQuery()}',
         ),
         headers: {
           'Authorization': 'Bearer ${await userViewModel.getToken()}',
@@ -549,11 +615,13 @@ class ServiceProvider extends ChangeNotifier {
   }
 
   Future pullRefreshSilently() async {
-    // Refresh main counselor lists (used by advoisor_tile.dart)
-    await fetchCounselorsFroutune();
-    await fetchCounselorsCounseling();
+    if (userViewModel.texnomyData == null) return;
 
-    // Refresh top and popular advisors
+    await fetchCounselorsFroutune(isSilently: true);
+    await fetchCounselorsCounseling(isSilently: true);
+
+    userViewModel.fetchBannersAndCoupons();
+
     await fetchTopAdvisors(
       userViewModel.texnomyData!.fortune.id,
       isSilently: true,
@@ -573,13 +641,72 @@ class ServiceProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  // Get counselor by ID
-  CounselorData? getCounselorById(int id) {
-    try {
-      return counselorsFortune.firstWhere((counselor) => counselor.id == id);
-    } catch (e) {
-      return null;
+  void startCounselorStatusPolling() {
+    _counselorStatusPollRefCount++;
+    if (_counselorStatusPollTimer != null) return;
+
+    _counselorStatusPollTimer = Timer.periodic(
+      _counselorStatusPollInterval,
+      (_) => pullRefreshSilently(),
+    );
+  }
+
+  void stopCounselorStatusPolling() {
+    if (_counselorStatusPollRefCount > 0) {
+      _counselorStatusPollRefCount--;
     }
+    if (_counselorStatusPollRefCount > 0) return;
+
+    _counselorStatusPollTimer?.cancel();
+    _counselorStatusPollTimer = null;
+  }
+
+  @override
+  void dispose() {
+    _counselorStatusPollTimer?.cancel();
+    super.dispose();
+  }
+
+  /// Finds a counselor in any loaded list (fortune, counseling, top, popular).
+  CounselorData? findCounselorById(int id) {
+    for (final list in [
+      counselorsFortune,
+      counselorsCounseling,
+      topcounselorsFortune,
+      topcounselorsCounseling,
+      popularAdvisorsFortune,
+      popularAdvisorsCounseling,
+    ]) {
+      for (final counselor in list) {
+        if (counselor.id == id) return counselor;
+      }
+    }
+    return null;
+  }
+
+  /// Backward-compatible alias.
+  CounselorData? getCounselorById(int id) => findCounselorById(id);
+
+  /// Resolves full [CounselorData] for profile navigation (cache, then category API).
+  Future<CounselorData?> resolveCounselorById(
+    int counselorId, {
+    int? categoryId,
+    bool showGlobalLoading = false,
+  }) async {
+    final cached = findCounselorById(counselorId);
+    if (cached != null) return cached;
+
+    if (categoryId != null && categoryId > 0) {
+      final counselors = await fetchCounselorsByCategory(
+        '$categoryId',
+        showGlobalLoading: showGlobalLoading,
+      );
+      for (final counselor in counselors) {
+        if (counselor.id == counselorId) return counselor;
+      }
+    }
+
+    return null;
   }
 
   // Get counselors by specialty

@@ -86,7 +86,9 @@ class _PersonalViewState extends State<PersonalView> {
         _nameController.text = userData.data.name;
         _emailController.text = userData.data.email;
         _nicknameController.text = userData.data.nickName;
-        _mobileController.text = userData.data.phone.toString();
+        _mobileController.text = UIHelper.formatKoreanPhoneNumber(
+          userData.data.phone.toString(),
+        );
         _zipCodeController.text = userData.data.zip ?? '';
         _addressController.text = userData.data.address1 ?? '';
         _suiteController.text = userData.data.address2 ?? '';
@@ -174,7 +176,7 @@ class _PersonalViewState extends State<PersonalView> {
     return Consumer2<UserViewModel, LoadingProvider>(
       builder: (context, userViewModel, loadingProvider, child) {
         return Scaffold(
-          backgroundColor: Color(0xFFF5F5F5),
+          backgroundColor: context.themed(Color(0xFFF5F5F5), darkScaffoldColor),
           body:
               loadingProvider.isLoading
                   ? Center(
@@ -183,7 +185,7 @@ class _PersonalViewState extends State<PersonalView> {
                     ),
                   )
                   : Container(
-                    color: Colors.white,
+                    color: context.surfaceColor,
                     child: SingleChildScrollView(
                       padding: EdgeInsets.all(15.w),
                       child: Column(
@@ -210,9 +212,9 @@ class _PersonalViewState extends State<PersonalView> {
       width: Get.width,
       padding: EdgeInsets.all(15.w),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.surfaceColor,
         borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: borderColor),
+        border: Border.all(color: context.borderThemeColor(borderColor)),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.05),
@@ -245,7 +247,7 @@ class _PersonalViewState extends State<PersonalView> {
                               color: _profileImage != null ||
                                       (profileImageUrl != null &&
                                           profileImageUrl!.isNotEmpty)
-                                  ? Colors.grey[200]
+                                  ? context.surfaceAltColor(Colors.grey[200]!)
                                   : Color(0xff4A90E2),
                               image:
                                   _profileImage != null
@@ -290,7 +292,7 @@ class _PersonalViewState extends State<PersonalView> {
                                   color: primaryColorConsulor,
                                   shape: BoxShape.circle,
                                   border: Border.all(
-                                    color: Colors.white,
+                                    color: context.surfaceColor,
                                     width: 2,
                                   ),
                                 ),
@@ -314,39 +316,16 @@ class _PersonalViewState extends State<PersonalView> {
             // Name Field - only show if enabled
             Consumer<SettingProvider>(
               builder: (context, settingProvider, child) {
-                final minLength = settingProvider.minNicknameLength;
-                final maxLength = settingProvider.maxNicknameLength;
-                final allowSpecialChars =
-                    settingProvider.allowSpecialCharactersInNickname;
-
                 if (!settingProvider.isProfileNameEnabled) {
                   return SizedBox.shrink();
                 }
                 return Customtextfield(
                   controller: _nameController,
                   required: true,
+                  readOnly: true,
                   hint: "Enter your name".tr,
                   text: "Name".tr,
                   keyboard: TextInputType.name,
-                  autovalidateMode: AutovalidateMode.onUserInteraction,
-                  validator: (value) {
-                    if (value!.isEmpty) {
-                      return "Please enter your name".tr;
-                    }
-                    if (value.length < minLength) {
-                      return "Name must be at least $minLength characters long"
-                          .tr;
-                    }
-                    if (value.length > maxLength) {
-                      return "Name must be at most $maxLength characters long"
-                          .tr;
-                    }
-                    if (!allowSpecialChars &&
-                        !RegExp(r'^[a-zA-Z0-9]+$').hasMatch(value)) {
-                      return "Name must only contain letters and numbers".tr;
-                    }
-                    return null;
-                  },
                 );
               },
             ),
@@ -396,7 +375,7 @@ class _PersonalViewState extends State<PersonalView> {
             Customtextfield(
               controller: _mobileController,
               required: true,
-              hint: "Enter your mobile number".tr,
+              hint: "82-010-0000-0000".tr,
               text: "Mobile Number".tr,
               keyboard: TextInputType.phone,
 
@@ -414,7 +393,7 @@ class _PersonalViewState extends State<PersonalView> {
               text: "Address Information *".tr,
               fontSize: FontConstants.font_16,
               weight: FontWeightConstants.medium,
-              color: Colors.black,
+              color: context.textPrimaryColor,
             ),
             UIHelper.verticalSpaceSm,
 
@@ -486,19 +465,26 @@ class _PersonalViewState extends State<PersonalView> {
           text: "Gender".tr,
           fontSize: FontConstants.font_16,
           weight: FontWeightConstants.medium,
-          color: Colors.black,
+          color: context.textPrimaryColor,
         ),
         UIHelper.verticalSpaceSm,
         Container(
           width: double.infinity,
           padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 0.h),
           decoration: BoxDecoration(
-            color: Colors.grey.withOpacity(0.05),
+            color: context.themed(
+              Colors.grey.withOpacity(0.05),
+              darkSurfaceAltColor,
+            ),
             borderRadius: BorderRadius.circular(7.0),
-            border: Border.all(width: 0.5),
+            border: Border.all(
+              width: 0.5,
+              color: context.themed(const Color(0xFF000000), darkBorderColor),
+            ),
           ),
           child: DropdownButtonHideUnderline(
             child: DropdownButton<String>(
+              dropdownColor: context.isDark ? darkSurfaceAltColor : null,
               value:
                   ['Male', 'Female', 'Other'].contains(_selectedGender)
                       ? _selectedGender
@@ -517,7 +503,7 @@ class _PersonalViewState extends State<PersonalView> {
                         text: gender.tr,
                         fontSize: FontConstants.font_14,
                         weight: FontWeightConstants.regular,
-                        color: Colors.black,
+                        color: context.textPrimaryColor,
                       ),
                     );
                   }).toList(),
@@ -540,8 +526,8 @@ class _PersonalViewState extends State<PersonalView> {
       width: double.infinity,
       padding: EdgeInsets.all(24.w),
       decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border.all(color: borderColor),
+        color: context.surfaceColor,
+        border: Border.all(color: context.borderThemeColor(borderColor)),
         borderRadius: BorderRadius.circular(16.r),
         boxShadow: [
           BoxShadow(
@@ -554,7 +540,7 @@ class _PersonalViewState extends State<PersonalView> {
       child: CustomButton(
         _logout,
         text: "Logout".tr,
-        color: Colors.white,
+        color: context.surfaceColor,
         textcolor: Colors.red,
         fsize: FontConstants.font_16,
         weight: FontWeightConstants.medium,
@@ -612,7 +598,7 @@ class _PersonalViewState extends State<PersonalView> {
         final result = await userViewModel.updatePersonalInfo(
           gender: _selectedGender.toLowerCase(),
           nickName: _nicknameController.text,
-          phone: _mobileController.text,
+          phone: UIHelper.normalizePhoneForApi(_mobileController.text),
           address1: _addressController.text,
           address2: _suiteController.text,
           introduction: _introductionController.text,

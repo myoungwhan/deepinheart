@@ -6,6 +6,7 @@ import 'dart:convert';
 
 import 'package:deepinheart/Controller/Model/feature_model.dart';
 import 'package:deepinheart/Controller/Model/freq_question_model.dart';
+import 'package:deepinheart/config/api_endpoints.dart';
 import 'package:deepinheart/services/translation_service.dart';
 import 'package:flutter/material.dart';
 
@@ -85,6 +86,13 @@ class Counseling {
     "categories": List<dynamic>.from(categories.map((x) => x.toJson())),
     "taxonomies": List<dynamic>.from(taxonomies.map((x) => x.toJson())),
   };
+
+  Taxonomy? taxonomyByPosition(String position) {
+    for (final t in taxonomies) {
+      if (t.position == position) return t;
+    }
+    return null;
+  }
 }
 
 class Category {
@@ -94,6 +102,9 @@ class Category {
   String image;
   String background_image;
   String description;
+  String heroTitle;
+  String popularTitle;
+  String featuresTitle;
   String position;
   String screenNumber;
   int status;
@@ -106,6 +117,9 @@ class Category {
     required this.name,
     required this.image,
     required this.description,
+    this.heroTitle = '',
+    this.popularTitle = '',
+    this.featuresTitle = '',
     required this.position,
     required this.screenNumber,
     required this.status,
@@ -117,13 +131,20 @@ class Category {
   });
 
   factory Category.fromJson(Map<String, dynamic> json) => Category(
-    id: json["id"],
-    name: json["name"],
-    image: json["image"],
-    description: json["description"],
-    position: json["position"],
-    screenNumber: json["screen_number"],
-    status: json["status"],
+    id: json["id"] is int
+        ? json["id"] as int
+        : int.tryParse('${json["id"] ?? 0}') ?? 0,
+    name: json["name"]?.toString() ?? '',
+    image: ApiEndPoints.fixApiUrl(json["image"]?.toString() ?? ''),
+    description: json["description"]?.toString() ?? "",
+    heroTitle: json["hero_title"]?.toString() ?? "",
+    popularTitle: json["popular_title"]?.toString() ?? "",
+    featuresTitle: json["features_title"]?.toString() ?? "",
+    position: json["position"]?.toString() ?? "1",
+    screenNumber: json["screen_number"]?.toString() ?? "1",
+    status: json["status"] is int
+        ? json["status"] as int
+        : int.tryParse('${json["status"] ?? 1}') ?? 1,
     features:
         json.containsKey('features')
             ? List<FeatureModel>.from(
@@ -142,7 +163,9 @@ class Category {
               json["sub_categories"].map((x) => SubCategory.fromJson(x)),
             )
             : [],
-    background_image: json["background_image"] ?? "",
+    background_image: ApiEndPoints.fixApiUrl(
+      json["background_image"]?.toString() ?? '',
+    ),
   );
 
   Map<String, dynamic> toJson() => {
@@ -150,6 +173,9 @@ class Category {
     "name": name,
     "image": image,
     "description": description,
+    "hero_title": heroTitle,
+    "popular_title": popularTitle,
+    "features_title": featuresTitle,
     "position": position,
     "screen_number": screenNumber,
     "status": status,
@@ -159,6 +185,16 @@ class Category {
   Future<String> getTranslatedName() async {
     return await translationService.translate(name);
   }
+
+  /// Admin-configured title, or [fallback] when empty (already localized if needed).
+  String displayHeroTitle(String fallback) =>
+      heroTitle.isNotEmpty ? heroTitle : fallback;
+
+  String displayPopularTitle(String fallback) =>
+      popularTitle.isNotEmpty ? popularTitle : fallback;
+
+  String displayFeaturesTitle(String fallback) =>
+      featuresTitle.isNotEmpty ? featuresTitle : fallback;
 }
 
 class SubCategory {
@@ -177,7 +213,7 @@ class SubCategory {
   factory SubCategory.fromJson(Map<String, dynamic> json) => SubCategory(
     id: json["id"] ?? 0,
     name: json["name"] ?? json["title"] ?? '',
-    iconUrl: json["icon_url"],
+    iconUrl: ApiEndPoints.fixApiUrl(json["icon_url"]?.toString() ?? ''),
     color: json["color"] ?? '#000000',
   );
 
@@ -212,8 +248,8 @@ class Taxonomy {
   factory Taxonomy.fromJson(Map<String, dynamic> json) => Taxonomy(
     id: json["id"],
     name: json["name"],
-    position: json["position"] ?? "1",
-    screenNumber: json["screen_number"] ?? "1",
+    position: json["position"]?.toString() ?? "1",
+    screenNumber: json["screen_number"]?.toString() ?? "1",
     status: json["status"] ?? 1,
     taxonomieItems:
         json.containsKey('taxonomie_items')

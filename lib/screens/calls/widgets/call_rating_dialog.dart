@@ -42,6 +42,11 @@ class _CallRatingDialogState extends State<CallRatingDialog>
   late AnimationController _animationController;
   late Animation<double> _scaleAnimation;
 
+  void _closeRatingDialog({bool skipped = true}) {
+    if (!mounted) return;
+    Navigator.of(context).pop({'skipped': skipped});
+  }
+
   @override
   void initState() {
     super.initState();
@@ -142,7 +147,7 @@ class _CallRatingDialogState extends State<CallRatingDialog>
           //   backgroundColor: Colors.red,
           //   colorText: Colors.white,
           // );
-          Get.back();
+          _closeRatingDialog();
         }
       } else {
         // Get.snackbar(
@@ -152,7 +157,7 @@ class _CallRatingDialogState extends State<CallRatingDialog>
         //   backgroundColor: Colors.red,
         //   colorText: Colors.white,
         // );
-        Get.back();
+        _closeRatingDialog();
       }
     } catch (e) {
       debugPrint('Error submitting review: $e');
@@ -163,11 +168,13 @@ class _CallRatingDialogState extends State<CallRatingDialog>
       //   backgroundColor: Colors.red,
       //   colorText: Colors.white,
       // );
-      Get.back();
+      _closeRatingDialog();
     } finally {
-      setState(() {
-        _isSubmitting = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isSubmitting = false;
+        });
+      }
     }
   }
 
@@ -222,7 +229,7 @@ class _CallRatingDialogState extends State<CallRatingDialog>
                           color: Colors.white,
                         ),
                         GestureDetector(
-                          onTap: () => Get.back(),
+                          onTap: () => _closeRatingDialog(),
                           child: Container(
                             padding: EdgeInsets.all(6.w),
                             decoration: BoxDecoration(
@@ -416,7 +423,7 @@ class _CallRatingDialogState extends State<CallRatingDialog>
                           child: SizedBox(
                             height: 50.h,
                             child: OutlinedButton(
-                              onPressed: () => Get.back(),
+                              onPressed: () => _closeRatingDialog(),
                               style: OutlinedButton.styleFrom(
                                 side: BorderSide(
                                   color:

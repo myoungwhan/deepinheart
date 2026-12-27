@@ -13,6 +13,8 @@ import '../Locales/ar_sa.dart';
 import '../Locales/en_us.dart';
 
 class LocalizationService extends Translations {
+  static final RxInt localeVersion = 0.obs;
+
   // Default locale
   // static final locale = Locale('ar', 'SA');
   static final locale = Locale('ko', 'KR');
@@ -47,6 +49,8 @@ class LocalizationService extends Translations {
     final locale = _getLocaleFromLanguage(lang);
     Get.updateLocale(locale);
 
+    localeVersion.value++;
+
     // Reinitialize translation service for new locale
     await translationService.onLocaleChange();
 
@@ -58,7 +62,9 @@ class LocalizationService extends Translations {
     for (int i = 0; i < langs.length; i++) {
       if (lang == langs[i]) return locales[i];
     }
-    return Get.locale!;
+    if (lang == 'ko') return locales[0];
+    if (lang == 'en') return locales[1];
+    return Get.locale ?? locales.first;
   }
 
   /// Returns the API language code ('ko' or 'en') based on current locale

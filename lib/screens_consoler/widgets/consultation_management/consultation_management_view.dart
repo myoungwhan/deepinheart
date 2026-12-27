@@ -45,11 +45,11 @@ class _ConsultationManagementViewState
       elevation: 2,
 
       shape: RoundedRectangleBorder(
-        side: BorderSide(width: 1, color: borderColor),
+        side: BorderSide(width: 1, color: context.borderThemeColor()),
         borderRadius: BorderRadius.circular(16.r),
       ),
       child: SizedBox(
-        width: Get.width,
+        width: double.infinity,
 
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -66,7 +66,7 @@ class _ConsultationManagementViewState
                     fontSize: FontConstants.font_15,
                     height: 1.3,
                     weight: FontWeightConstants.semiBold,
-                    color: Color(0xFF111726),
+                    color: context.themed(Color(0xFF111726), Colors.white),
                   ),
                   UIHelper.horizontalSpaceMd,
                   Expanded(
@@ -85,7 +85,7 @@ class _ConsultationManagementViewState
                 ],
               ),
             ),
-            Divider(thickness: 1, color: borderColor),
+            Divider(thickness: 1, color: context.borderThemeColor()),
 
             //UIHelper.verticalSpaceMd,
 
@@ -133,13 +133,13 @@ class _ConsultationManagementViewState
 
         switch (selectedTab) {
           case ConsultationTab.reservation:
+            final reservationData = _reservationDashboardData(
+              provider.appointments,
+            );
             return _buildAppointmentList(
-              provider.appointments
-                  .where(
-                    (appointment) =>
-                        appointment.status.toLowerCase() != 'confirmed',
-                  )
-                  .toList(),
+              reservationData.appointments,
+              consultNowRequestCountsByAppointmentId:
+                  reservationData.consultNowCountByAppointmentId,
             );
 
           case ConsultationTab.completed:
@@ -152,14 +152,17 @@ class _ConsultationManagementViewState
     );
   }
 
-  Widget _buildAppointmentList(List<AppointmentData> appointments) {
+  Widget _buildAppointmentList(
+    List<AppointmentData> appointments, {
+    Map<int, int>? consultNowRequestCountsByAppointmentId,
+  }) {
     if (appointments.isEmpty) {
       return Padding(
         padding: EdgeInsets.all(50),
         child: Center(
           child: CustomText(
-            text: 'No appointments found'.tr,
-            color: lightGREY,
+            text: 'No consultation reservation data available yet.'.tr,
+            color: context.textSecondaryColor(lightGREY),
             fontSize: FontConstants.font_14,
           ),
         ),
@@ -172,32 +175,24 @@ class _ConsultationManagementViewState
     final endIndex = (startIndex + _itemsPerPage).clamp(0, appointments.length);
     final paginatedAppointments = appointments.sublist(startIndex, endIndex);
 
-    return Builder(
-      builder: (context) {
-        return Column(
-          children: [
-            // Appointment list
-            ListView.builder(
-              itemCount: paginatedAppointments.length,
-              shrinkWrap: true,
-              physics: NeverScrollableScrollPhysics(),
-              itemBuilder:
-                  (context, index) => Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 5),
-                    child: ConsultaionCardview(
-                      type: selectedTab,
-                      appointment: paginatedAppointments[index],
-                    ),
-                  ),
+    return Column(
+      children: [
+        for (final appointment in paginatedAppointments)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 5),
+            child: ConsultaionCardview(
+              key: ValueKey(appointment.id),
+              type: selectedTab,
+              appointment: appointment,
+              consultNowRequestCount:
+                  consultNowRequestCountsByAppointmentId?[appointment.id],
             ),
-            // Pagination controls (only show if more than 10 items)
-            if (appointments.length > _itemsPerPage) ...[
-              UIHelper.verticalSpaceSm,
-              _buildPaginationControls(totalPages, appointments.length),
-            ],
-          ],
-        );
-      },
+          ),
+        if (appointments.length > _itemsPerPage) ...[
+          UIHelper.verticalSpaceSm,
+          _buildPaginationControls(totalPages, appointments.length),
+        ],
+      ],
     );
   }
 
@@ -205,8 +200,10 @@ class _ConsultationManagementViewState
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
       decoration: BoxDecoration(
-        color: Colors.grey.shade50,
-        border: Border(top: BorderSide(color: borderColor, width: 1)),
+        color: context.surfaceAltColor(Colors.grey.shade50),
+        border: Border(
+          top: BorderSide(color: context.borderThemeColor(), width: 1),
+        ),
       ),
       child: Row(
         children: [
@@ -217,7 +214,7 @@ class _ConsultationManagementViewState
               '${"Page".tr} $_currentPage / $totalPages (${totalItems} ${"items".tr})',
               style: TextStyle(
                 fontSize: FontConstants.font_12,
-                color: Colors.grey.shade700,
+                color: context.textSecondaryColor(Colors.grey.shade700),
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -287,7 +284,9 @@ class _ConsultationManagementViewState
                             color:
                                 isCurrentPage
                                     ? primaryColor
-                                    : Colors.grey.shade300,
+                                    : context.borderThemeColor(
+                                      Colors.grey.shade300,
+                                    ),
                             width: 1,
                           ),
                         ),
@@ -298,7 +297,9 @@ class _ConsultationManagementViewState
                             color:
                                 isCurrentPage
                                     ? Colors.white
-                                    : Colors.grey.shade700,
+                                    : context.textSecondaryColor(
+                                      Colors.grey.shade700,
+                                    ),
                             weight:
                                 isCurrentPage
                                     ? FontWeightConstants.semiBold
@@ -337,6 +338,105 @@ class _ConsultationManagementViewState
     );
   }
 
+  /// Booked appointments: show all. [consult_now]: one row per client (user), newest only,
+  /// with [consultNowCountByAppointmentId] on that row's appointment id = total consult_now
+  /// requests from that client in the open (non-confirmed) list.
+  _ReservationDashboardData _reservationDashboardData(
+    List<AppointmentData> appointments,
+  ) {
+    final open = appointments.where((a) {
+      final status = a.status.toLowerCase();
+      return status != 'confirmed' &&
+          status != 'canceled' &&
+          status != 'cancelled';
+    }).toList();
+
+    final booked = open.where((a) => !a.isConsultNow).toList();
+    final consultNow = open.where((a) => a.isConsultNow).toList();
+
+    final Map<String, int> consultCountByClientKey = {};
+    for (final c in consultNow) {
+      final key = _consultNowGroupKey(c);
+      consultCountByClientKey[key] = (consultCountByClientKey[key] ?? 0) + 1;
+    }
+
+    // Newest open row per client (highest id) so method/channel match the
+    // user's latest request — not an older accepted voice over a new video.
+    final Map<String, AppointmentData> latestConsultByClient = {};
+    for (final c in consultNow) {
+      final key = _consultNowGroupKey(c);
+      final existing = latestConsultByClient[key];
+      if (existing == null || c.id > existing.id) {
+        latestConsultByClient[key] = c;
+      }
+    }
+
+    final Map<int, int> countByAppointmentId = {};
+    for (final e in latestConsultByClient.entries) {
+      final total = consultCountByClientKey[e.key] ?? 1;
+      countByAppointmentId[e.value.id] = total;
+    }
+
+    final merged = [...booked, ...latestConsultByClient.values];
+    merged.sort(_compareNewestFirst);
+    return _ReservationDashboardData(merged, countByAppointmentId);
+  }
+
+  /// Groups consult-now rows by client (user id, else name, else this row only).
+  String _consultNowGroupKey(AppointmentData a) {
+    final u = a.user;
+    if (u != null) {
+      if (u.id != 0) return 'id:${u.id}';
+      final n = u.displayName.trim();
+      if (n.isNotEmpty) return 'name:$n';
+    }
+    return 'solo:${a.id}';
+  }
+
+  DateTime? _latestActivityDateTime(AppointmentData a) {
+    try {
+      if (a.date != null && a.date!.trim().isNotEmpty) {
+        final d = DateTime.parse(a.date!);
+        final st = a.startTime;
+        if (st != null && st.trim().isNotEmpty) {
+          final parsed = DateTime.tryParse(st);
+          if (parsed != null) {
+            return DateTime(
+              d.year,
+              d.month,
+              d.day,
+              parsed.hour,
+              parsed.minute,
+              parsed.second,
+            );
+          }
+        }
+        return d;
+      }
+      final st = a.startTime;
+      if (st != null && st.trim().isNotEmpty) {
+        final parsed = DateTime.tryParse(st);
+        if (parsed != null) return parsed;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  /// Negative if [a] should appear before [b] (newer / higher priority first).
+  int _compareNewestFirst(AppointmentData a, AppointmentData b) {
+    final da = _latestActivityDateTime(a);
+    final db = _latestActivityDateTime(b);
+    if (da != null && db != null) {
+      final c = da.compareTo(db);
+      if (c != 0) return -c;
+    } else if (da != null) {
+      return -1;
+    } else if (db != null) {
+      return 1;
+    }
+    return b.id.compareTo(a.id);
+  }
+
   Widget _buildScheduleView(CounselorAppointmentProvider provider) {
     final consultationDates = provider.appointmentDates;
 
@@ -350,4 +450,14 @@ class _ConsultationManagementViewState
       consultationDates: consultationDates,
     );
   }
+}
+
+class _ReservationDashboardData {
+  final List<AppointmentData> appointments;
+  final Map<int, int> consultNowCountByAppointmentId;
+
+  const _ReservationDashboardData(
+    this.appointments,
+    this.consultNowCountByAppointmentId,
+  );
 }

@@ -3,10 +3,10 @@ import 'package:deepinheart/Controller/Model/counselor_model.dart';
 import 'package:deepinheart/Controller/Model/services_model.dart';
 import 'package:deepinheart/Controller/Viewmodel/service_provider.dart';
 import 'package:deepinheart/Controller/Viewmodel/userviewmodel.dart';
-import 'package:deepinheart/config/string_constants.dart';
 import 'package:deepinheart/main.dart';
 import 'package:deepinheart/screens/counselor/counselor_detail_screen.dart';
 import 'package:deepinheart/screens/home/widget/advoisor_card.dart';
+import 'package:deepinheart/screens/home/widget/counselor_name_with_country.dart';
 import 'package:deepinheart/screens/home/widget/sub_category_chip.dart';
 import 'package:deepinheart/views/app_icons.dart';
 import 'package:deepinheart/views/colors.dart';
@@ -159,13 +159,49 @@ class AdvoisorTile extends StatelessWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // 👤 Leading Photo
-                    CircleAvatar(
-                      radius: 25, // 👈 Thoda bada kiya
-                      backgroundImage: CachedNetworkImageProvider(
-                        currentCounselor.profileImage,
-                      ),
-                      backgroundColor: primaryColor.withOpacity(0.1),
+                    // Profile photo with live status dot
+                    Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        CircleAvatar(
+                          radius: 25,
+                          backgroundImage:
+                              currentCounselor.profileImage.isNotEmpty
+                                  ? CachedNetworkImageProvider(
+                                    currentCounselor.profileImage,
+                                  )
+                                  : null,
+                          backgroundColor: primaryColor.withOpacity(0.1),
+                          child:
+                              currentCounselor.profileImage.isEmpty
+                                  ? Icon(
+                                    Icons.person,
+                                    color: primaryColor,
+                                    size: 28,
+                                  )
+                                  : null,
+                        ),
+                        Positioned(
+                          bottom: 0,
+                          right: 0,
+                          child: Container(
+                            width: 14,
+                            height: 14,
+                            decoration: BoxDecoration(
+                              color: getAvailabilityColor(currentCounselor),
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: context.themed(
+                                  Colors.white,
+                                  const Color(0xff2C2C2E),
+                                ),
+                                width: 2,
+                              ),
+                            ),
+                          ),
+                        ),
+                     
+                      ],
                     ),
                     const SizedBox(width: 12),
 
@@ -177,16 +213,17 @@ class AdvoisorTile extends StatelessWidget {
                           // 🔹 Title Row (Name + Coins)'   v
                           Row(
                             children: [
-                              CustomText(
-                                text:
-                                    currentCounselor.nickName.isNotEmpty
-                                        ? currentCounselor.nickName
-                                        : currentCounselor.name,
-
-                                fontSize: FontConstants.font_16,
-                                weight: FontWeightConstants.medium,
+                              Expanded(
+                                child: CounselorNameWithCountry(
+                                  name:
+                                      currentCounselor.nickName.isNotEmpty
+                                          ? currentCounselor.nickName
+                                          : currentCounselor.name,
+                                  countryIso: currentCounselor.countryIso,
+                                  fontSize: FontConstants.font_16,
+                                  weight: FontWeightConstants.medium,
+                                ),
                               ),
-                              const Spacer(),
                               SvgPicture.asset(
                                 AppIcons.coinsvg,
                                 width: 28,
@@ -278,18 +315,24 @@ class AdvoisorTile extends StatelessWidget {
                                 return taxonomy.name;
                               }
 
-                              // First try to get categories with translated names
-                              final categories =
-                                  currentCounselor.specialties
-                                      .expand((s) => s.categories)
-                                      .map((c) => getCategoryName(c))
-                                      .where((name) => name.isNotEmpty)
-                                      .take(2)
-                                      .toList();
+                              // Prefer categories for the active home tab section.
+                              final sectionSpecialties = currentCounselor
+                                  .specialties
+                                  .where(
+                                    (s) =>
+                                        sectionId == 0 || s.id == sectionId,
+                                  );
+
+                              final categories = sectionSpecialties
+                                  .expand((s) => s.categories)
+                                  .map((c) => getCategoryName(c))
+                                  .where((name) => name.isNotEmpty)
+                                  .take(2)
+                                  .toList();
 
                               // If categories are empty, fallback to taxonomies with translated names
                               if (categories.isEmpty) {
-                                return currentCounselor.specialties
+                                return sectionSpecialties
                                     .expand((s) => s.taxonomies)
                                     .map((t) => getTaxonomyName(t))
                                     .where((name) => name.isNotEmpty)
@@ -329,7 +372,7 @@ class AdvoisorTile extends StatelessWidget {
                               const SizedBox(width: 4),
                               CustomText(
                                 text:
-                                    currentCounselor.rating.toString() +
+                                    currentCounselor.rating.toStringAsFixed(1) +
                                     "(${currentCounselor.ratingCount})",
                                 fontSize: FontConstants.font_12,
                                 weight: FontWeightConstants.regular,

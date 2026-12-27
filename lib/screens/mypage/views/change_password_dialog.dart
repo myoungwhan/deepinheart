@@ -235,7 +235,7 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
                           .tr,
                   fontSize: 12,
                   weight: FontWeight.w400,
-                  color: Colors.black54,
+                  color: context.textSecondaryColor(Colors.black54),
                 ),
                 UIHelper.verticalSpaceMd,
 

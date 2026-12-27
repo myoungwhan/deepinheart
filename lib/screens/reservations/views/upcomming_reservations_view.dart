@@ -1,4 +1,5 @@
 import 'package:deepinheart/Controller/Viewmodel/booking_viewmodel.dart';
+import 'package:deepinheart/screens/reservations/user_reservation_ui_helpers.dart';
 import 'package:deepinheart/screens/reservations/views/reservation_card.dart';
 import 'package:deepinheart/services/translation_service.dart';
 import 'package:deepinheart/views/colors.dart';
@@ -93,23 +94,27 @@ class _UpcommingReservationsViewState extends State<UpcommingReservationsView> {
                                     text: asyncSnapshot.data ?? group.title,
                                     fontSize: FontConstants.font_14,
                                     weight: FontWeightConstants.medium,
-                                    color:
-                                        Get.isDarkMode
-                                            ? Colors.white
-                                            : Color(0xff374151),
+                                    color: context.themed(
+                                      Color(0xff374151),
+                                      Colors.white,
+                                    ),
                                   )
                                   : SizedBox.shrink(),
                         ),
                       );
                     },
                   ),
-                  // Appointments in this group
-                  ...group.appointments.map((appointment) {
+                  // Appointments in this group (Consult Now duplicates collapsed)
+                  ...UserReservationUiHelpers.groupUpcomingAppointments(
+                    group.appointments,
+                  ).map((item) {
+                    final appointment = item.appointment;
                     final reservation = appointment.toLegacyReservation();
                     return ReservationCard(
                       res: reservation,
                       appointment: appointment,
                       isUpcomming: true,
+                      attemptCount: item.attemptCount,
                     );
                   }).toList(),
                 ],

@@ -7,6 +7,7 @@ import 'package:deepinheart/views/colors.dart';
 import 'package:deepinheart/views/custom_text.dart';
 import 'package:deepinheart/views/font_constants.dart';
 import 'package:deepinheart/views/text_styles.dart';
+import 'package:deepinheart/views/ui_helpers.dart';
 
 // Korean Phone Number Formatter
 class KoreanPhoneNumberFormatter extends TextInputFormatter {
@@ -15,33 +16,24 @@ class KoreanPhoneNumberFormatter extends TextInputFormatter {
     TextEditingValue oldValue,
     TextEditingValue newValue,
   ) {
-    // Remove all non-digit characters
-    String digitsOnly = newValue.text.replaceAll(RegExp(r'[^\d]'), '');
+    var digitsOnly = newValue.text.replaceAll(RegExp(r'[^\d]'), '');
 
-    // Limit to 11 digits (Korean mobile numbers)
-    if (digitsOnly.length > 11) {
-      digitsOnly = digitsOnly.substring(0, 11);
+    if (digitsOnly.startsWith('010') && !digitsOnly.startsWith('82010')) {
+      digitsOnly = '82$digitsOnly';
+    } else if (!digitsOnly.startsWith('82') && digitsOnly.startsWith('0')) {
+      digitsOnly = '82$digitsOnly';
     }
 
-    // Format Korean phone number
-    String formatted = _formatKoreanPhoneNumber(digitsOnly);
+    if (digitsOnly.length > 13) {
+      digitsOnly = digitsOnly.substring(0, 13);
+    }
+
+    final formatted = UIHelper.formatKoreanPhoneNumber(digitsOnly);
 
     return TextEditingValue(
       text: formatted,
       selection: TextSelection.collapsed(offset: formatted.length),
     );
-  }
-
-  String _formatKoreanPhoneNumber(String digitsOnly) {
-    if (digitsOnly.length <= 3) {
-      return digitsOnly;
-    } else if (digitsOnly.length <= 7) {
-      return '${digitsOnly.substring(0, 3)}-${digitsOnly.substring(3)}';
-    } else if (digitsOnly.length <= 11) {
-      return '${digitsOnly.substring(0, 3)}-${digitsOnly.substring(3, 7)}-${digitsOnly.substring(7)}';
-    } else {
-      return '${digitsOnly.substring(0, 3)}-${digitsOnly.substring(3, 7)}-${digitsOnly.substring(7)}';
-    }
   }
 }
 
@@ -199,18 +191,18 @@ class _CustomtextfieldState extends State<Customtextfield> {
               });
               return error;
             },
-            // inputFormatters: [
-            //   widget.formate ??
-            //       (widget.keyboard == TextInputType.phone
-            //           ? KoreanPhoneNumberFormatter()
-            //           : widget.keyboard == TextInputType.number ||
-            //               widget.keyboard ==
-            //                   TextInputType.numberWithOptions(decimal: true)
-            //           ? ThousandsFormatter(allowFraction: true)
-            //           : TextInputFormatter.withFunction(
-            //             (oldValue, newValue) => newValue,
-            //           )),
-            // ],
+            inputFormatters: [
+              widget.formate ??
+                  (widget.keyboard == TextInputType.phone
+                      ? KoreanPhoneNumberFormatter()
+                      : widget.keyboard == TextInputType.number ||
+                          widget.keyboard ==
+                              TextInputType.numberWithOptions(decimal: true)
+                      ? ThousandsFormatter(allowFraction: true)
+                      : TextInputFormatter.withFunction(
+                        (oldValue, newValue) => newValue,
+                      )),
+            ],
             style: textStyleRobotoRegular(
               fontSize: FontConstants.font_14,
               color: Get.isDarkMode ? Colors.white : Colors.black,
@@ -228,7 +220,7 @@ class _CustomtextfieldState extends State<Customtextfield> {
                       : Colors.grey.withOpacity(0.05),
               hintText:
                   widget.keyboard == TextInputType.phone
-                      ? (widget.hint ?? "010-1234-5678")
+                      ? (widget.hint ?? "82-010-0000-0000")
                       : widget.hint,
               hintStyle: textStyleRobotoRegular(
                 fontSize: FontConstants.font_14,

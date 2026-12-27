@@ -1,4 +1,7 @@
-/// Model for Conversations API response
+import 'package:deepinheart/services/kst_date_time_service.dart';
+import 'package:get/get.dart';
+
+/// Model for inbox Conversations API response.
 class ConversationsResponse {
   final bool success;
   final String message;
@@ -24,46 +27,96 @@ class ConversationsResponse {
 }
 
 class ConversationData {
-  final LastMessage lastMessage;
-  final ConversationAppointment appointment;
+  final int id;
+  final int userId;
+  final int counselorId;
+  final String? lastMessageAt;
+  final int unreadCount;
+  final LastMessage? lastMessage;
+  final ConversationPerson? user;
+  final ConversationPerson? counselor;
 
-  ConversationData({required this.lastMessage, required this.appointment});
+  ConversationData({
+    required this.id,
+    required this.userId,
+    required this.counselorId,
+    this.lastMessageAt,
+    this.unreadCount = 0,
+    this.lastMessage,
+    this.user,
+    this.counselor,
+  });
 
   factory ConversationData.fromJson(Map<String, dynamic> json) {
     return ConversationData(
-      lastMessage: LastMessage.fromJson(json['last_message'] ?? {}),
-      appointment: ConversationAppointment.fromJson(json['appointment'] ?? {}),
+      id: json['id'] ?? 0,
+      userId: json['user_id'] ?? 0,
+      counselorId: json['counselor_id'] ?? 0,
+      lastMessageAt: json['last_message_at']?.toString(),
+      unreadCount: json['unread_count'] is int
+          ? json['unread_count'] as int
+          : int.tryParse(json['unread_count']?.toString() ?? '0') ?? 0,
+      lastMessage: json['last_message'] != null
+          ? LastMessage.fromJson(json['last_message'])
+          : null,
+      user: json['user'] != null
+          ? ConversationPerson.fromJson(json['user'])
+          : null,
+      counselor: json['counselor'] != null
+          ? ConversationPerson.fromJson(json['counselor'])
+          : null,
     );
   }
 
-  /// Get the other user's name (for counselor view, this is the client)
-  String get clientName => appointment.user?.name ?? 'Unknown';
+  String partnerName({required bool isCounselorView}) =>
+      isCounselorView
+          ? (user?.displayName.isNotEmpty == true
+              ? user!.displayName
+              : 'Unknown')
+          : (counselor?.displayName.isNotEmpty == true
+              ? counselor!.displayName
+              : 'Unknown');
 
-  /// Get the other user's image
-  String? get clientImage => appointment.user?.image;
+  String? partnerImage({required bool isCounselorView}) =>
+      isCounselorView ? user?.image : counselor?.image;
 
-  /// Get client initial for avatar
-  String get clientInitial =>
-      clientName.isNotEmpty ? clientName[0].toUpperCase() : '?';
+  bool partnerIsOnline({required bool isCounselorView}) =>
+      isCounselorView
+          ? (user?.isOnline ?? false)
+          : (counselor?.isOnline ?? false);
 
-  /// Check if has unread messages
-  bool get hasUnread => lastMessage.readAt == null;
+  String partnerInitial({required bool isCounselorView}) {
+    final name = partnerName(isCounselorView: isCounselorView);
+    return name.isNotEmpty ? name[0].toUpperCase() : '?';
+  }
 
-  /// Get formatted time
+  int? partnerId({required bool isCounselorView}) =>
+      isCounselorView ? user?.id : counselor?.id;
+
+  bool get hasUnread =>
+      unreadCount > 0 || (lastMessage != null && lastMessage!.readAt == null);
+
   String get formattedTime {
-    try {
-      final date = DateTime.parse(lastMessage.createdAt);
-      final now = DateTime.now();
-      final today = DateTime(now.year, now.month, now.day);
-      final messageDate = DateTime(date.year, date.month, date.day);
+    final createdAt = lastMessage?.createdAt;
+    if (createdAt == null || createdAt.isEmpty) return '';
 
-      if (messageDate == today) {
-        // Today - show time
+    try {
+      final date = KstDateTimeService.parseApiDateTime(createdAt);
+      final now = KstDateTimeService.nowKst();
+      final today =
+          KstDateTimeService.kstDateOnly(now.year, now.month, now.day);
+      final messageDate =
+          KstDateTimeService.kstDateOnly(date.year, date.month, date.day);
+
+      if (KstDateTimeService.isSameKstDay(messageDate, today)) {
         final hour =
             date.hour > 12 ? date.hour - 12 : (date.hour == 0 ? 12 : date.hour);
         final period = date.hour >= 12 ? 'PM' : 'AM';
         return '$hour:${date.minute.toString().padLeft(2, '0')} $period';
-      } else if (messageDate == today.subtract(Duration(days: 1))) {
+      } else if (KstDateTimeService.isSameKstDay(
+        messageDate,
+        today.subtract(const Duration(days: 1)),
+      )) {
         return 'Yesterday';
       } else {
         return '${date.month}/${date.day}/${date.year}';
@@ -73,11 +126,10 @@ class ConversationData {
     }
   }
 
-  /// Get display message (filter system messages)
   String get displayMessage {
-    final msg = lastMessage.message;
-    if (msg == '[SESSION_ENDED_BY_USER]') {
-      return 'Session ended';
+    final msg = lastMessage?.message ?? '';
+    if (msg.isEmpty) {
+      return 'Start the conversation!'.tr;
     }
     return msg;
   }
@@ -85,173 +137,70 @@ class ConversationData {
 
 class LastMessage {
   final int id;
-  final int appointmentId;
+  final int? appointmentId;
+  final int? conversationId;
   final int senderId;
   final int receiverId;
   final String message;
   final String? file;
   final String createdAt;
   final String? readAt;
-  final MessageUser? sender;
-  final MessageUser? receiver;
 
   LastMessage({
     required this.id,
-    required this.appointmentId,
+    this.appointmentId,
+    this.conversationId,
     required this.senderId,
     required this.receiverId,
     required this.message,
     this.file,
     required this.createdAt,
     this.readAt,
-    this.sender,
-    this.receiver,
   });
 
   factory LastMessage.fromJson(Map<String, dynamic> json) {
     return LastMessage(
       id: json['id'] ?? 0,
-      appointmentId: json['appointment_id'] ?? 0,
+      appointmentId: json['appointment_id'],
+      conversationId: json['conversation_id'],
       senderId: json['sender_id'] ?? 0,
       receiverId: json['receiver_id'] ?? 0,
       message: json['message'] ?? '',
       file: json['file'],
       createdAt: json['created_at'] ?? '',
       readAt: json['read_at'],
-      sender:
-          json['sender'] != null ? MessageUser.fromJson(json['sender']) : null,
-      receiver:
-          json['receiver'] != null
-              ? MessageUser.fromJson(json['receiver'])
-              : null,
     );
   }
 }
 
-class MessageUser {
+class ConversationPerson {
   final int id;
   final String name;
+  final String nickName;
   final String? image;
   final bool isOnline;
   final String lastSeen;
 
-  MessageUser({
+  ConversationPerson({
     required this.id,
     required this.name,
+    this.nickName = '',
     this.image,
     this.isOnline = false,
     this.lastSeen = 'Never',
   });
 
-  factory MessageUser.fromJson(Map<String, dynamic> json) {
-    return MessageUser(
+  String get displayName {
+    final nick = nickName.trim();
+    if (nick.isNotEmpty) return nick;
+    return name.trim();
+  }
+
+  factory ConversationPerson.fromJson(Map<String, dynamic> json) {
+    return ConversationPerson(
       id: json['id'] ?? 0,
       name: json['name'] ?? '',
-      image: json['image'],
-      isOnline: json['is_online'] ?? false,
-      lastSeen: json['last_seen'] ?? 'Never',
-    );
-  }
-}
-
-class ConversationAppointment {
-  final int id;
-  final String? date;
-  final String status;
-  final String counselorStatus;
-  final String method;
-  final int methodCoins;
-  final String? consultationContent;
-  final String type;
-  final String? startTime;
-  final String? endTime;
-  final int reservedCoins;
-  final String chanelId;
-  final double? rating;
-  final AppointmentPerson? counselor;
-  final AppointmentPerson? user;
-  final bool isTroat;
-
-  ConversationAppointment({
-    required this.id,
-    this.date,
-    required this.status,
-    required this.counselorStatus,
-    required this.method,
-    required this.methodCoins,
-    this.consultationContent,
-    required this.type,
-    this.startTime,
-    this.endTime,
-    required this.reservedCoins,
-    required this.chanelId,
-    this.rating,
-    this.counselor,
-    this.user,
-    required this.isTroat,
-  });
-
-  factory ConversationAppointment.fromJson(Map<String, dynamic> json) {
-    return ConversationAppointment(
-      id: json['id'] ?? 0,
-      date: json['date'],
-      status: json['status'] ?? '',
-      counselorStatus: json['counselor_status'] ?? '',
-      method: json['method'] ?? '',
-      methodCoins: json['method_coins'] ?? 0,
-      consultationContent: json['counsultaion_content'],
-      type: json['type'] ?? '',
-      startTime: json['start_time'],
-      endTime: json['end_time'],
-      reservedCoins: json['reserved_coins'] ?? 0,
-      chanelId: json['chanel_id'] ?? '',
-      rating: _parseDouble(json['rating']),
-      counselor:
-          json['counselor'] != null
-              ? AppointmentPerson.fromJson(json['counselor'])
-              : null,
-      user:
-          json['user'] != null
-              ? AppointmentPerson.fromJson(json['user'])
-              : null,
-      isTroat: json.containsKey('is_tarot') ? json['is_tarot'] == 1 : false,
-    );
-  }
-
-  static double? _parseDouble(dynamic value) {
-    if (value == null) return null;
-    if (value is double) return value;
-    if (value is int) return value.toDouble();
-    if (value is String) return double.tryParse(value);
-    return null;
-  }
-
-  /// Check if session is completed
-  bool get isCompleted =>
-      status.toLowerCase() == 'confirmed' ||
-      status.toLowerCase() == 'completed' ||
-      status.toLowerCase() == 'cancelled';
-}
-
-class AppointmentPerson {
-  final int id;
-  final String name;
-  final String? image;
-  final bool isOnline;
-  final String lastSeen;
-
-  AppointmentPerson({
-    required this.id,
-    required this.name,
-    this.image,
-    this.isOnline = false,
-    this.lastSeen = 'Never',
-  });
-
-  factory AppointmentPerson.fromJson(Map<String, dynamic> json) {
-    return AppointmentPerson(
-      id: json['id'] ?? 0,
-      name: json['name'] ?? '',
+      nickName: json['nick_name']?.toString() ?? '',
       image: json['image'],
       isOnline: json['is_online'] ?? false,
       lastSeen: json['last_seen'] ?? 'Never',

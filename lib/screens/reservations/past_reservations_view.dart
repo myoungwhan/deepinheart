@@ -85,7 +85,7 @@ class PastReservationsView extends StatelessWidget {
                       text: group.title,
                       fontSize: FontConstants.font_16,
                       weight: FontWeightConstants.bold,
-                      color: Colors.grey[700],
+                      color: context.textSecondaryColor(Colors.grey[700]!),
                     ),
                   ),
                 ),

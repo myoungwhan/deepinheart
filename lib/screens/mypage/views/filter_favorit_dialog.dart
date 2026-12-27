@@ -1,3 +1,4 @@
+import 'package:deepinheart/views/colors.dart';
 import 'package:deepinheart/views/custom_button.dart';
 import 'package:deepinheart/views/custom_text.dart';
 import 'package:flutter/material.dart';
@@ -21,10 +22,10 @@ class FavoriteFilterDialog extends StatelessWidget {
             text: 'Filter',
             fontSize: 18,
             weight: FontWeight.w500,
-            color: Colors.black,
+            color: context.textPrimaryColor,
           ),
           IconButton(
-            icon: Icon(Icons.close, color: Colors.black),
+            icon: Icon(Icons.close, color: context.textPrimaryColor),
             onPressed: () {
               Navigator.pop(context);
             },
@@ -38,38 +39,62 @@ class FavoriteFilterDialog extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Categories Section
-            _buildFilterSection('Categories', [
-              _buildCheckbox('Tarot', _controller.selectedCategories, 'Tarot'),
+            _buildFilterSection(context, 'Categories', [
               _buildCheckbox(
+                context,
+                'Tarot',
+                _controller.selectedCategories,
+                'Tarot',
+              ),
+              _buildCheckbox(
+                context,
                 'Psychology',
                 _controller.selectedCategories,
                 'Psychology',
               ),
               _buildCheckbox(
+                context,
                 'Destiny',
                 _controller.selectedCategories,
                 'Destiny',
               ),
               _buildCheckbox(
+                context,
                 'Fortune',
                 _controller.selectedCategories,
                 'Fortune',
               ),
-              _buildCheckbox('Life', _controller.selectedCategories, 'Life'),
+              _buildCheckbox(
+                context,
+                'Life',
+                _controller.selectedCategories,
+                'Life',
+              ),
             ]),
 
             // Rating Section
-            _buildFilterSection('Rating', [
-              _buildRadioButton('5.0+', 5, _controller.selectedRating),
-              _buildRadioButton('4.0+', 4, _controller.selectedRating),
-              _buildRadioButton('3.0+', 3, _controller.selectedRating),
+            _buildFilterSection(context, 'Rating', [
+              _buildRadioButton(context, '5.0+', 5, _controller.selectedRating),
+              _buildRadioButton(context, '4.0+', 4, _controller.selectedRating),
+              _buildRadioButton(context, '3.0+', 3, _controller.selectedRating),
             ]),
 
             // Sort By Section
-            _buildFilterSection('Sort by', [
-              _buildRadioButton('Highest Rating', 1, _controller.selectedSort),
-              _buildRadioButton('Most Reviews', 2, _controller.selectedSort),
+            _buildFilterSection(context, 'Sort by', [
               _buildRadioButton(
+                context,
+                'Highest Rating',
+                1,
+                _controller.selectedSort,
+              ),
+              _buildRadioButton(
+                context,
+                'Most Reviews',
+                2,
+                _controller.selectedSort,
+              ),
+              _buildRadioButton(
+                context,
                 'Recently Favorited',
                 3,
                 _controller.selectedSort,
@@ -100,7 +125,11 @@ class FavoriteFilterDialog extends StatelessWidget {
   }
 
   // Helper method to build sections
-  Widget _buildFilterSection(String title, List<Widget> children) {
+  Widget _buildFilterSection(
+    BuildContext context,
+    String title,
+    List<Widget> children,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -108,7 +137,7 @@ class FavoriteFilterDialog extends StatelessWidget {
           text: title,
           fontSize: 14,
           weight: FontWeight.w500,
-          color: Colors.black,
+          color: context.textPrimaryColor,
         ),
         SizedBox(height: 8),
         Column(children: children),
@@ -119,6 +148,7 @@ class FavoriteFilterDialog extends StatelessWidget {
 
   // Helper method to create checkbox for categories
   Widget _buildCheckbox(
+    BuildContext context,
     String label,
     RxList<String> selectedValues,
     String value,
@@ -142,7 +172,7 @@ class FavoriteFilterDialog extends StatelessWidget {
             text: label,
             fontSize: 14,
             weight: FontWeight.w400,
-            color: Colors.black,
+            color: context.textPrimaryColor,
           ),
         ],
       );
@@ -150,7 +180,12 @@ class FavoriteFilterDialog extends StatelessWidget {
   }
 
   // Helper method to create radio button for rating and sort by sections
-  Widget _buildRadioButton(String label, int value, RxInt selectedValue) {
+  Widget _buildRadioButton(
+    BuildContext context,
+    String label,
+    int value,
+    RxInt selectedValue,
+  ) {
     return Obx(() {
       return Row(
         mainAxisSize: MainAxisSize.min,
@@ -166,7 +201,7 @@ class FavoriteFilterDialog extends StatelessWidget {
             text: label,
             fontSize: 14,
             weight: FontWeight.w400,
-            color: Colors.black,
+            color: context.textPrimaryColor,
           ),
         ],
       );

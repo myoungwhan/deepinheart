@@ -7,6 +7,7 @@
 // ignore_for_file: type=lint
 
 import 'package:agora_rtc_engine/agora_rtc_engine_web.dart';
+import 'package:app_links_web/app_links_web.dart';
 import 'package:audio_session/audio_session_web.dart';
 import 'package:cloud_firestore_web/cloud_firestore_web.dart';
 import 'package:connectivity_plus/src/connectivity_plus_web.dart';
@@ -39,6 +40,7 @@ import 'package:flutter_web_plugins/flutter_web_plugins.dart';
 void registerPlugins([final Registrar? pluginRegistrar]) {
   final Registrar registrar = pluginRegistrar ?? webPluginRegistrar;
   AgoraRtcEngineWeb.registerWith(registrar);
+  AppLinksPluginWeb.registerWith(registrar);
   AudioSessionWeb.registerWith(registrar);
   FirebaseFirestoreWeb.registerWith(registrar);
   ConnectivityPlusWebPlugin.registerWith(registrar);

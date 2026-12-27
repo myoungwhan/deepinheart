@@ -1,3 +1,4 @@
+import 'package:deepinheart/views/colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:deepinheart/views/custom_text.dart';
@@ -21,16 +22,20 @@ class TimePeriodSelector extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
       children: [
-        _buildPeriodButton(TimePeriod.day, 'Day'.tr),
+        _buildPeriodButton(context, TimePeriod.day, 'Day'.tr),
         //  SizedBox(width: 2.w),
-        _buildPeriodButton(TimePeriod.week, 'Week'.tr),
+        _buildPeriodButton(context, TimePeriod.week, 'Week'.tr),
         //SizedBox(width: 2.w),
-        _buildPeriodButton(TimePeriod.month, 'Month'.tr),
+        _buildPeriodButton(context, TimePeriod.month, 'Month'.tr),
       ],
     );
   }
 
-  Widget _buildPeriodButton(TimePeriod period, String label) {
+  Widget _buildPeriodButton(
+    BuildContext context,
+    TimePeriod period,
+    String label,
+  ) {
     final isSelected = selectedPeriod == period;
 
     return GestureDetector(
@@ -45,7 +50,10 @@ class TimePeriodSelector extends StatelessWidget {
           text: label,
           fontSize: FontConstants.font_12,
           weight: FontWeightConstants.regular,
-          color: isSelected ? Colors.white : Color(0xFF6A7280),
+          color:
+              isSelected
+                  ? Colors.white
+                  : context.textSecondaryColor(Color(0xFF6A7280)),
           align: TextAlign.center,
         ),
       ),

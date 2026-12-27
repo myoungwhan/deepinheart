@@ -53,7 +53,7 @@ class ApiClient {
           break;
         case "DELETE":
           response = await http.delete(
-            Uri.parse(baseUrl + url),
+            Uri.parse(url),
             headers: headers,
           );
           break;

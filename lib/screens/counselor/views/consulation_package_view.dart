@@ -32,7 +32,9 @@ class _ConsultationSelectorWithRadioState
             shape: RoundedRectangleBorder(
               side: BorderSide(
                 color:
-                    _selectedIndex == i ? primaryColor : Colors.grey.shade300,
+                    _selectedIndex == i
+                        ? primaryColor
+                        : context.borderThemeColor(Colors.grey.shade300),
                 width: _selectedIndex == i ? 1 : 1,
               ),
               borderRadius: BorderRadius.circular(12),
@@ -97,7 +99,7 @@ class _ConsultationSelectorWithRadioState
                     Text(
                       pkg.subtitle,
                       style: TextStyle(
-                        color: Colors.grey.shade600,
+                        color: context.textSecondaryColor(Colors.grey.shade600),
                         fontSize: 13,
                       ),
                     ),
@@ -124,7 +126,7 @@ class _ConsultationSelectorWithRadioState
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 14,
-                            color: Colors.black87,
+                            color: context.themed(Colors.black87, Colors.white),
                           ),
                         ),
                       ],

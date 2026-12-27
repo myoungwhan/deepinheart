@@ -35,7 +35,10 @@ class AgoraConfig {
     return DateTime.now().millisecondsSinceEpoch % 100000;
   }
 
-  // Generate channel name for specific appointment
+  /// Fallback channel name for consult_now only (`consultnow_{id}`).
+  ///
+  /// Prefer `resolveCallChannelName` (or API `chanel_id`) on all join paths —
+  /// scheduled bookings use `appointment_{id}`.
   static String generateChannelName(int appointmentId) {
     return "consultnow_$appointmentId";
   }

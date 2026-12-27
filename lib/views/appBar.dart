@@ -27,7 +27,7 @@ AppBar appBarrWitoutAction(
           // vmm.isEnglish ?
           Icons.arrow_back,
           //: Icons.arrow_back,
-          color: leadinIconColor ?? blackbutton,
+          color: leadinIconColor ?? (appIsDark ? Colors.white : blackbutton),
           size: 25,
         )),
     elevation: 0,
@@ -58,7 +58,7 @@ AppBar appBarrWitAction(
           //  vm.isEnglish ?
           Icons.arrow_back,
           //  : Icons.arrow_back,
-          color: leadinIconColor ?? blackbutton,
+          color: leadinIconColor ?? (appIsDark ? Colors.white : blackbutton),
           size: 25,
         )),
     elevation: elevation ?? 0,

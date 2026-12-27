@@ -3,14 +3,22 @@ import 'package:deepinheart/services/translation_service.dart';
 import 'package:deepinheart/views/colors.dart';
 import 'package:deepinheart/views/custom_text.dart';
 import 'package:deepinheart/views/font_constants.dart';
-import 'package:deepinheart/views/ui_helpers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
 class FreqQuestionTile extends StatefulWidget {
-  FreqQuestionModel model;
-  FreqQuestionTile({Key? key, required this.model}) : super(key: key);
+  final FreqQuestionModel model;
+
+  /// When true, shows [model] text as returned by the API (already localized).
+  /// Use for admin-managed FAQs. Avoids ML Kit re-translating Korean content.
+  final bool skipTranslation;
+
+  FreqQuestionTile({
+    Key? key,
+    required this.model,
+    this.skipTranslation = false,
+  }) : super(key: key);
 
   @override
   _FreqQuestionTileState createState() => _FreqQuestionTileState();
@@ -24,18 +32,35 @@ class _FreqQuestionTileState extends State<FreqQuestionTile> {
   @override
   void initState() {
     super.initState();
-    TranslationService translationService = TranslationService();
+    if (widget.skipTranslation) {
+      translatedQuestion = widget.model.qestion;
+      translatedAnswer = widget.model.ans;
+      return;
+    }
+
+    translatedQuestion = widget.model.qestion;
+    translatedAnswer = widget.model.ans;
+
+    final translationService = TranslationService();
     translationService.translate(widget.model.qestion).then((value) {
+      if (!mounted || widget.skipTranslation) return;
       setState(() {
         translatedQuestion = value;
       });
     });
     translationService.translate(widget.model.ans).then((value) {
+      if (!mounted || widget.skipTranslation) return;
       setState(() {
         translatedAnswer = value;
       });
     });
   }
+
+  String get _displayQuestion =>
+      translatedQuestion.isNotEmpty ? translatedQuestion : widget.model.qestion;
+
+  String get _displayAnswer =>
+      translatedAnswer.isNotEmpty ? translatedAnswer : widget.model.ans;
 
   @override
   Widget build(BuildContext context) {
@@ -43,9 +68,9 @@ class _FreqQuestionTileState extends State<FreqQuestionTile> {
       width: Get.width,
       margin: EdgeInsets.only(bottom: 8.h),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.surfaceColor,
         borderRadius: BorderRadius.circular(12.r),
-        border: Border.all(color: Colors.grey.shade200),
+        border: Border.all(color: context.borderThemeColor(Colors.grey.shade200)),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.04),
@@ -70,7 +95,7 @@ class _FreqQuestionTileState extends State<FreqQuestionTile> {
                 children: [
                   Expanded(
                     child: CustomText(
-                      text: translatedQuestion,
+                      text: _displayQuestion,
                       weight: FontWeightConstants.medium,
                       fontSize: FontConstants.font_14,
                     ),
@@ -88,10 +113,10 @@ class _FreqQuestionTileState extends State<FreqQuestionTile> {
               if (isExpanded) ...[
                 SizedBox(height: 12.h),
                 CustomText(
-                  text: translatedAnswer ?? '',
+                  text: _displayAnswer,
                   weight: FontWeightConstants.regular,
                   fontSize: FontConstants.font_13,
-                  color: lightGREY,
+                  color: context.textSecondaryColor(lightGREY),
                   height: 1.5,
                 ),
               ],

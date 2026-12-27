@@ -60,16 +60,26 @@ class FaqItem {
     );
   }
 
-  /// Returns plain text from HTML detail
+  /// Plain text for display (keeps paragraph/line breaks from admin HTML).
   String get plainDetail {
-    // Remove HTML tags
-    String text = detail.replaceAll(RegExp(r'<[^>]*>'), '');
-    // Decode HTML entities
-    text = text.replaceAll('&nbsp;', ' ');
-    text = text.replaceAll('&amp;', '&');
-    text = text.replaceAll('&lt;', '<');
-    text = text.replaceAll('&gt;', '>');
-    text = text.replaceAll('&quot;', '"');
+    if (detail.trim().isEmpty) {
+      return '';
+    }
+
+    var text = detail
+        .replaceAll(RegExp(r'</p>\s*', caseSensitive: false), '\n\n')
+        .replaceAll(RegExp(r'<p[^>]*>', caseSensitive: false), '')
+        .replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), '\n')
+        .replaceAll(RegExp(r'<[^>]*>'), '');
+
+    text = text
+        .replaceAll('&nbsp;', ' ')
+        .replaceAll('&amp;', '&')
+        .replaceAll('&lt;', '<')
+        .replaceAll('&gt;', '>')
+        .replaceAll('&quot;', '"')
+        .replaceAll(RegExp(r'\n{3,}'), '\n\n');
+
     return text.trim();
   }
 }
@@ -146,20 +156,29 @@ class ReviewItem {
 class ReviewUser {
   final int id;
   final String name;
+  final String nickName;
   final String email;
   final String profileImage;
 
   ReviewUser({
     required this.id,
     required this.name,
+    this.nickName = '',
     required this.email,
     required this.profileImage,
   });
+
+  String get displayName {
+    final nick = nickName.trim();
+    if (nick.isNotEmpty) return nick;
+    return name.trim();
+  }
 
   factory ReviewUser.fromJson(Map<String, dynamic> json) {
     return ReviewUser(
       id: json['id'] ?? 0,
       name: json['name'] ?? '',
+      nickName: json['nick_name']?.toString() ?? '',
       email: json['email'] ?? '',
       profileImage: json['profile_image'] ?? '',
     );

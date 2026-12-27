@@ -1,27 +1,28 @@
 import 'package:blurrycontainer/blurrycontainer.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:deepinheart/Controller/Model/counselor_model.dart';
-import 'package:deepinheart/Controller/Model/custom_banner_model.dart';
 import 'package:deepinheart/Controller/Model/faq_and_reviews_model.dart';
 import 'package:deepinheart/Controller/Model/freq_question_model.dart';
 import 'package:deepinheart/Controller/Model/texnomy_model.dart';
 import 'package:deepinheart/Controller/Viewmodel/service_provider.dart';
 import 'package:deepinheart/Controller/Viewmodel/userviewmodel.dart';
 import 'package:deepinheart/screens/home/detail_screens/tarot_reading_screen.dart';
+import 'package:deepinheart/screens/home/widget/advertisement_popup_dialog.dart';
 import 'package:deepinheart/screens/home/widget/advoisor_card.dart';
-import 'package:deepinheart/screens/home/widget/custom_banner_view.dart';
 import 'package:deepinheart/screens/home/widget/custom_titlewithbutton.dart';
+import 'package:deepinheart/screens/home/widget/section_promo_banners.dart';
 import 'package:deepinheart/screens/home/widget/freq_question_tile.dart';
 import 'package:deepinheart/screens/home/widget/sub_category_chip.dart';
 import 'package:deepinheart/screens/retings/widget/rating_tileview.dart';
 import 'package:deepinheart/views/app_icons.dart';
+import 'package:deepinheart/views/colors.dart';
 import 'package:deepinheart/views/custom_appbar.dart';
 import 'package:deepinheart/views/custom_text.dart';
 import 'package:deepinheart/views/font_constants.dart';
 import 'package:deepinheart/views/ui_helpers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:flutter_svg/svg.dart';
+import 'package:deepinheart/screens/mypage/coins/coin_charging_screen.dart';
 import 'package:get/get.dart';
 import 'package:provider/provider.dart';
 
@@ -44,12 +45,29 @@ class _PsychologyConsulingScreenState extends State<PsychologyConsulingScreen> {
   List<FaqItem> faqs = [];
   List<ReviewItem> reviews = [];
   bool isLoadingFaqAndReviews = true;
+  ServiceProvider? _serviceProvider;
 
   @override
   void initState() {
     super.initState();
-    _loadCounselors();
-    _loadFaqAndReviews();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _serviceProvider = context.read<ServiceProvider>();
+      _serviceProvider!.startCounselorStatusPolling();
+      _loadCounselors();
+      _loadFaqAndReviews();
+      AdvertisementPopupHelper.maybeShowForSection(
+        context,
+        'counseling',
+        categoryId: widget.model.id,
+      );
+    });
+  }
+
+  @override
+  void dispose() {
+    _serviceProvider?.stopCounselorStatusPolling();
+    super.dispose();
   }
 
   Future<void> _loadCounselors() async {
@@ -64,6 +82,7 @@ class _PsychologyConsulingScreenState extends State<PsychologyConsulingScreen> {
     try {
       final result = await serviceProvider.fetchCounselorsByCategory(
         widget.model.id.toString(),
+        showGlobalLoading: false,
       );
       setState(() {
         counselors = result;
@@ -109,21 +128,26 @@ class _PsychologyConsulingScreenState extends State<PsychologyConsulingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final popularTitle =
+        widget.model.displayPopularTitle("Popular Counselors".tr);
+    final featuresTitle = widget.model.displayFeaturesTitle(
+      "Features of ${widget.model.name}".tr,
+    );
+
     return Scaffold(
       appBar: customAppBar(
-        title: widget.model.name,
+        title: widget.model.name.tr,
         action: [
           // coin icon
           IconButton(
-            onPressed: () {
-              // Get.to(CoinChargingScreen());
-            },
-            icon: SvgPicture.asset(AppIcons.coinsvg, color: Color(0xffE6B325)),
+            onPressed: () => Get.to(() => CoinChargingScreen()),
+            icon: Image.asset(AppIcons.topupPng, width: 28, height: 28),
           ),
         ],
         isLogo: false,
       ),
       body: SingleChildScrollView(
+        padding: EdgeInsets.only(bottom: scrollBottomInset(context)),
         child: Column(
           children: [
             Header(),
@@ -132,42 +156,52 @@ class _PsychologyConsulingScreenState extends State<PsychologyConsulingScreen> {
               padding: EdgeInsets.all(15.r),
               child: Column(
                 children: [
-                  // horizontal list of test types
                   Builder(
                     builder: (context) {
-                      List<SubCategory> listTestTypes =
+                      if (widget.model.position != "2") {
+                        return const SizedBox.shrink();
+                      }
+
+                      final listTestTypes =
                           context
                               .read<UserViewModel>()
                               .texnomyData!
                               .counseling
-                              .taxonomies[1]
-                              .taxonomieItems;
-                      return GridView.builder(
-                        shrinkWrap: true,
-                        physics: NeverScrollableScrollPhysics(),
-                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 3,
-                          crossAxisSpacing: 10.w,
-                          mainAxisSpacing: 10.h,
-                          childAspectRatio:
-                              3, // Adjust for chip width/height ratio
-                        ),
-                        itemBuilder: (context, index) {
-                          return SubCategoryChipCategory(
-                            text: listTestTypes[index].name,
-                            // isBackgroundDark: true,
-                            fontSize: FontConstants.font_12,
+                              .taxonomyByPosition("2")
+                              ?.taxonomieItems ??
+                          [];
 
-                            color: listTestTypes[index].getColor(),
-                          );
-                        },
-                        itemCount: listTestTypes.length,
+                      if (listTestTypes.isEmpty) {
+                        return const SizedBox.shrink();
+                      }
+
+                      return Column(
+                        children: [
+                          GridView.builder(
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            gridDelegate:
+                                SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: 3,
+                              crossAxisSpacing: 10.w,
+                              mainAxisSpacing: 10.h,
+                              childAspectRatio: 3,
+                            ),
+                            itemCount: listTestTypes.length,
+                            itemBuilder: (context, index) {
+                              return SubCategoryChipCategory(
+                                text: listTestTypes[index].name,
+                                fontSize: FontConstants.font_12,
+                                color: listTestTypes[index].getColor(),
+                              );
+                            },
+                          ),
+                          UIHelper.verticalSpaceSm,
+                        ],
                       );
                     },
                   ),
-
-                  UIHelper.verticalSpaceSm,
-                  CustomTitleWithButton(title: "Popular Counselors".tr),
+                  CustomTitleWithButton(title: popularTitle),
                   UIHelper.verticalSpaceMd,
 
                   // Counselors List
@@ -235,7 +269,9 @@ class _PsychologyConsulingScreenState extends State<PsychologyConsulingScreen> {
                                               ? "view less counselors".tr
                                               : "view more counselors".tr,
                                       fontSize: FontConstants.font_14,
-                                      color: Colors.grey[600],
+                                      color: context.textSecondaryColor(
+                                        Colors.grey[600]!,
+                                      ),
                                       weight: FontWeightConstants.medium,
                                     ),
                                     SizedBox(width: 4.w),
@@ -243,7 +279,9 @@ class _PsychologyConsulingScreenState extends State<PsychologyConsulingScreen> {
                                       showAll
                                           ? Icons.keyboard_arrow_up
                                           : Icons.keyboard_arrow_down,
-                                      color: Colors.grey[600],
+                                      color: context.textSecondaryColor(
+                                        Colors.grey[600]!,
+                                      ),
                                       size: 20.w,
                                     ),
                                   ],
@@ -251,31 +289,12 @@ class _PsychologyConsulingScreenState extends State<PsychologyConsulingScreen> {
                               ),
                             ),
                           UIHelper.verticalSpaceMd,
-                          CustomBannerView(
-                            bannerModel: BannerModel(
-                              bannerName:
-                                  'Special First Consultation Discount'.tr,
-                              bannerType: 'text', // Image banner or text banner
-                              imageUrl:
-                                  '', // Empty for text banners, URL for image banners
-                              externalLink: 'https://example.com',
-                              exposureBegin: DateTime.now(),
-                              exposureEnd: DateTime.now().add(
-                                Duration(days: 30),
-                              ),
-                              couponDescription:
-                                  'Get 30% off on your first consultation as a new member.'
-                                      .tr,
-                              buttonText: 'Start Now'.tr,
-                              buttonColor:
-                                  Colors.blue, // Customize button color
-                              isShowCoinIcon: false,
-                            ),
+                          SectionPromoBanners(
+                            section: 'counseling',
+                            categoryId: widget.model.id,
                           ),
                           UIHelper.verticalSpaceMd,
-                          CustomTitleWithButton(
-                            title: "Features of ${widget.model.name}".tr,
-                          ),
+                          CustomTitleWithButton(title: featuresTitle),
                           UIHelper.verticalSpaceMd,
                           GridView.count(
                             crossAxisCount: 2,
@@ -354,7 +373,7 @@ class _PsychologyConsulingScreenState extends State<PsychologyConsulingScreen> {
                         ],
                       ),
 
-                  UIHelper.verticalSpaceMd,
+                 
                 ],
               ),
             ),
@@ -371,7 +390,7 @@ class _PsychologyConsulingScreenState extends State<PsychologyConsulingScreen> {
         child: CustomText(
           text: "No reviews available yet".tr,
           fontSize: FontConstants.font_14,
-          color: Colors.grey.shade500,
+          color: context.textSecondaryColor(Colors.grey.shade500),
         ),
       ),
     );
@@ -384,7 +403,7 @@ class _PsychologyConsulingScreenState extends State<PsychologyConsulingScreen> {
         child: CustomText(
           text: "No FAQs available yet".tr,
           fontSize: FontConstants.font_14,
-          color: Colors.grey.shade500,
+          color: context.textSecondaryColor(Colors.grey.shade500),
         ),
       ),
     );
@@ -397,6 +416,7 @@ class _PsychologyConsulingScreenState extends State<PsychologyConsulingScreen> {
           (faq) => Padding(
             padding: EdgeInsets.only(bottom: 8.h),
             child: FreqQuestionTile(
+              skipTranslation: true,
               model: FreqQuestionModel(
                 qestion: faq.title,
                 ans: faq.plainDetail,
@@ -418,13 +438,13 @@ class _PsychologyConsulingScreenState extends State<PsychologyConsulingScreen> {
             text: "No Counselors Available".tr,
             fontSize: FontConstants.font_16,
             weight: FontWeightConstants.semiBold,
-            color: Colors.grey.shade600,
+            color: context.textSecondaryColor(Colors.grey.shade600),
           ),
           SizedBox(height: 8.h),
           CustomText(
             text: "Please check back later".tr,
             fontSize: FontConstants.font_14,
-            color: Colors.grey.shade500,
+            color: context.textSecondaryColor(Colors.grey.shade500),
           ),
         ],
       ),
@@ -457,7 +477,7 @@ class _PsychologyConsulingScreenState extends State<PsychologyConsulingScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             CustomText(
-              text: "Professional Psychological Assessment".tr,
+              text: widget.model.displayHeroTitle(widget.model.name),
               fontSize: FontConstants.font_24,
               color: Colors.white,
               weight: FontWeightConstants.bold,

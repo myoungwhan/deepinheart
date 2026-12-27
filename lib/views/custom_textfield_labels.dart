@@ -102,7 +102,9 @@ class _CustomTextFieldLabelsState extends State<CustomTextFieldLabels> {
                     (oldValue, newValue) => newValue)
           ],
           style: textStyleSegeoui(
-              fontSize: 16, color: Colors.black, weight: FontWeight.w400),
+              fontSize: 16,
+              color: context.textPrimaryColor,
+              weight: FontWeight.w400),
           decoration: InputDecoration(
               // label: widget.text != null
               //     ? Text(widget.text!)
@@ -110,7 +112,7 @@ class _CustomTextFieldLabelsState extends State<CustomTextFieldLabels> {
               //   alignLabelWithHint: true,
 
               focusedBorder: OutlineInputBorder(
-                  borderSide: BorderSide(color: Colors.black)),
+                  borderSide: BorderSide(color: context.textPrimaryColor)),
               border: OutlineInputBorder(
                   borderSide: BorderSide(color: Colors.grey)),
 
@@ -120,12 +122,12 @@ class _CustomTextFieldLabelsState extends State<CustomTextFieldLabels> {
                   bottom: 3,
                   right: 15,
                   left: 15),
-              focusColor: Colors.black,
-              hoverColor: Colors.black,
+              focusColor: context.textPrimaryColor,
+              hoverColor: context.textPrimaryColor,
               alignLabelWithHint: true,
               floatingLabelAlignment: FloatingLabelAlignment.start,
               floatingLabelBehavior: FloatingLabelBehavior.always,
-              fillColor: Color(0xffF4F4F4),
+              fillColor: context.surfaceAltColor(const Color(0xffF4F4F4)),
               filled: true,
               hintText: widget.hint,
               labelText: widget.text ?? "",

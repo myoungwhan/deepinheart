@@ -1,3 +1,5 @@
+import 'package:deepinheart/services/kst_date_time_service.dart';
+
 enum MessageType { text, image, file, video, audio }
 
 class Message {
@@ -85,7 +87,7 @@ class Message {
     return Message(
       id: json['id'],
       text: json['text'],
-      timestamp: DateTime.parse(json['timestamp']),
+      timestamp: KstDateTimeService.parseApiDateTime(json['timestamp']),
       isFromUser: json['isFromUser'],
       avatarUrl: json['avatarUrl'],
       senderName: json['senderName'],

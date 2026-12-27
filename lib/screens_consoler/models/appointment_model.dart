@@ -1,3 +1,5 @@
+import 'package:deepinheart/utils/bool_parse_helper.dart';
+
 class CounselorAppointmentResponse {
   final bool success;
   final String message;
@@ -34,12 +36,15 @@ class AppointmentData {
   final String? startTime;
   final String? endTime;
   final int reservedCoins;
+  final int? estimatedDurationMinutes;
+  final String? declineReason;
   final String chanelId;
   final int rating; // Rating value, -1 means not rated
   final double? revenue; // Revenue for this appointment
   final CounselorInfo counselor;
   final CounselorInfo? user;
   final TimeSlotInfo? timeSlot; // Can be null for consult_now
+  final String? category;
   bool isTroat;
 
   AppointmentData({
@@ -54,14 +59,16 @@ class AppointmentData {
     this.startTime,
     this.endTime,
     required this.reservedCoins,
+    this.estimatedDurationMinutes,
+    this.declineReason,
     required this.chanelId,
     required this.rating,
     this.revenue,
     required this.counselor,
     this.user,
     this.timeSlot,
+    this.category,
     required this.isTroat,
-    s,
   });
 
   factory AppointmentData.fromJson(Map<String, dynamic> json) {
@@ -77,8 +84,12 @@ class AppointmentData {
       startTime: json['start_time'],
       endTime: json['end_time'],
       reservedCoins: json['reserved_coins'] ?? 0,
+      estimatedDurationMinutes: json['estimated_duration_minutes'] != null
+          ? int.tryParse('${json['estimated_duration_minutes']}')
+          : null,
+      declineReason: json['decline_reason']?.toString(),
       chanelId: json['chanel_id'] ?? '',
-      isTroat: json.containsKey('is_tarot') ? json['is_tarot'] == 1 : false,
+      isTroat: parseApiBool(json['is_tarot']),
       rating: json['rating'] ?? -1,
       revenue: _parseToDouble(json['revenue']),
       counselor: CounselorInfo.fromJson(json['counselor'] ?? {}),
@@ -90,6 +101,36 @@ class AppointmentData {
           json.containsKey('time_slot') && json['time_slot'] != null
               ? TimeSlotInfo.fromJson(json['time_slot'] ?? {})
               : null,
+      category: json['category'] as String?,
+    );
+  }
+
+  AppointmentData copyWith({
+    String? status,
+    String? counselorStatus,
+  }) {
+    return AppointmentData(
+      id: id,
+      date: date,
+      status: status ?? this.status,
+      counselorStatus: counselorStatus ?? this.counselorStatus,
+      method: method,
+      methodCoins: methodCoins,
+      counsultaionContent: counsultaionContent,
+      type: type,
+      startTime: startTime,
+      endTime: endTime,
+      reservedCoins: reservedCoins,
+      estimatedDurationMinutes: estimatedDurationMinutes,
+      declineReason: declineReason,
+      chanelId: chanelId,
+      rating: rating,
+      revenue: revenue,
+      counselor: counselor,
+      user: user,
+      timeSlot: timeSlot,
+      category: category,
+      isTroat: isTroat,
     );
   }
 
@@ -97,18 +138,26 @@ class AppointmentData {
   bool get isPending => counselorStatus.toLowerCase() == 'pending';
   bool get isAccepted => counselorStatus.toLowerCase() == 'accept';
   bool get isDeclined => counselorStatus.toLowerCase() == 'decline';
-  bool get isCompleted => status.toLowerCase() == 'completed';
+  /// Finished consultations are stored as [status] == confirmed in the API.
+  bool get isCompleted =>
+      status.toLowerCase() == 'confirmed' ||
+      status.toLowerCase() == 'completed';
   bool get isInProgress => counselorStatus.toLowerCase() == 'in_progress';
   bool get isConfirmed => status.toLowerCase() == 'confirmed';
+  bool get isNoShow => status.toLowerCase() == 'no_show';
+  bool get isAwaitingSession =>
+      isAccepted && status.toLowerCase() == 'upcoming';
   bool get isConsultNow => type.toLowerCase() == 'consult_now';
   bool get isAppointment => type.toLowerCase() == 'appointment';
   bool get isRated =>
       rating >= 0 && rating <= 5; // Rating is valid if between 0-5
 
   String get statusText {
+    if (isNoShow) return 'No Show';
     if (isCompleted) return 'Completed';
     if (isInProgress) return 'In Progress';
-    if (isConfirmed || isAccepted) return 'Confirmed';
+    if (isConfirmed) return 'Confirmed';
+    if (isAwaitingSession) return 'Accepted';
     if (isPending) return 'Pending';
     if (isDeclined) return 'Declined';
     return counselorStatus;
@@ -192,6 +241,7 @@ class AppointmentData {
 class CounselorInfo {
   final int id;
   final String name;
+  final String nickName;
   final String? image;
   final bool isOnline;
   final String lastSeen;
@@ -199,16 +249,25 @@ class CounselorInfo {
   CounselorInfo({
     required this.id,
     required this.name,
+    this.nickName = '',
     this.image,
     this.isOnline = false,
     this.lastSeen = 'Never',
   });
+
+  /// Nickname when set; otherwise legal name.
+  String get displayName {
+    final nick = nickName.trim();
+    if (nick.isNotEmpty) return nick;
+    return name.trim();
+  }
 
   factory CounselorInfo.fromJson(Map<String, dynamic> json) {
     final imageValue = json['image'];
     return CounselorInfo(
       id: json['id'] ?? 0,
       name: json['name'] ?? '',
+      nickName: json['nick_name']?.toString() ?? '',
       image:
           imageValue != null && imageValue.toString().isNotEmpty
               ? imageValue.toString()
@@ -242,11 +301,25 @@ class TimeSlotInfo {
 class CounselorApprovalRequest {
   final int appointmentId;
   final String status; // accept or decline
+  final int? estimatedDurationMinutes;
+  final String? declineReason;
 
-  CounselorApprovalRequest({required this.appointmentId, required this.status});
+  CounselorApprovalRequest({
+    required this.appointmentId,
+    required this.status,
+    this.estimatedDurationMinutes,
+    this.declineReason,
+  });
 
   Map<String, dynamic> toJson() {
-    return {'appointment_id': appointmentId, 'status': status};
+    return {
+      'appointment_id': appointmentId,
+      'status': status,
+      if (estimatedDurationMinutes != null && estimatedDurationMinutes! > 0)
+        'estimated_duration_minutes': estimatedDurationMinutes,
+      if (declineReason != null && declineReason!.trim().isNotEmpty)
+        'decline_reason': declineReason!.trim(),
+    };
   }
 }
 

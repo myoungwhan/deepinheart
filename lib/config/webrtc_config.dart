@@ -1,3 +1,8 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
+
 class WebRTCConfig {
   // STUN servers for NAT traversal
   static const List<Map<String, dynamic>> iceServers = [
@@ -8,36 +13,120 @@ class WebRTCConfig {
     {'urls': 'stun:stun4.l.google.com:19302'},
   ];
 
-  // TURN servers (optional - configure in backend settings)
+  /// Public TURN credential endpoint used when admin has no real TURN URI.
+  /// (Static openrelay credentials are dead / sinkholed to 192.0.2.1.)
+  static const String fallbackTurnCredentialUrl =
+      'https://turn.elixir-webrtc.org/?service=turn&username=deepinheart';
+
+  static List<Map<String, dynamic>>? _cachedFallbackTurn;
+  static DateTime? _cachedFallbackTurnExpiresAt;
+
+  /// Parse admin TURN config. Returns empty when the value is missing or is
+  /// only an HTTPS API host (common misconfig for `webrtc_server_url`).
   static List<Map<String, dynamic>> getTurnServers(String? turnConfig) {
     if (turnConfig == null || turnConfig.isEmpty) {
       return [];
     }
 
+    final trimmed = turnConfig.trim();
+    if (!(trimmed.toLowerCase().startsWith('turn:') ||
+        trimmed.toLowerCase().startsWith('turns:'))) {
+      return [];
+    }
+
     try {
-      // Parse TURN server configuration from backend
       // Expected format: "turn:username:password@server:port"
-      final parts = turnConfig.split('@');
-      if (parts.length != 2) return [];
+      // Password may contain ':' — only split protocol/user once.
+      final atIndex = trimmed.indexOf('@');
+      if (atIndex <= 0 || atIndex >= trimmed.length - 1) {
+        return [];
+      }
 
-      final authPart = parts[0];
-      final serverPart = parts[1];
-      
-      final authParts = authPart.split(':');
-      if (authParts.length != 3) return [];
+      final authPart = trimmed.substring(0, atIndex);
+      final serverPart = trimmed.substring(atIndex + 1);
 
-      final protocol = authParts[0];
-      final username = authParts[1];
-      final password = authParts[2];
+      final schemeEnd = authPart.indexOf(':');
+      if (schemeEnd <= 0) {
+        return [];
+      }
+      final protocol = authPart.substring(0, schemeEnd);
+      final userPass = authPart.substring(schemeEnd + 1);
+      final userEnd = userPass.indexOf(':');
+      if (userEnd <= 0 || userEnd >= userPass.length - 1) {
+        return [];
+      }
+
+      final username = userPass.substring(0, userEnd);
+      final password = userPass.substring(userEnd + 1);
 
       return [
         {
           'urls': '$protocol:$serverPart',
           'username': username,
           'credential': password,
-        }
+        },
       ];
     } catch (e) {
+      return [];
+    }
+  }
+
+  /// Fetch short-lived public TURN credentials when admin TURN is absent.
+  static Future<List<Map<String, dynamic>>> fetchFallbackTurnServers() async {
+    final now = DateTime.now();
+    if (_cachedFallbackTurn != null &&
+        _cachedFallbackTurnExpiresAt != null &&
+        now.isBefore(_cachedFallbackTurnExpiresAt!)) {
+      return List<Map<String, dynamic>>.from(_cachedFallbackTurn!);
+    }
+
+    try {
+      final response = await http
+          .post(Uri.parse(fallbackTurnCredentialUrl))
+          .timeout(const Duration(seconds: 6));
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        debugPrint(
+          '⚠️ Fallback TURN credential HTTP ${response.statusCode}',
+        );
+        return [];
+      }
+
+      final decoded = jsonDecode(response.body);
+      if (decoded is! Map) return [];
+
+      final username = decoded['username']?.toString();
+      final password = decoded['password']?.toString();
+      final uris = decoded['uris'];
+      final ttlSeconds = int.tryParse('${decoded['ttl'] ?? 900}') ?? 900;
+
+      if (username == null ||
+          password == null ||
+          uris is! List ||
+          uris.isEmpty) {
+        return [];
+      }
+
+      final servers = <Map<String, dynamic>>[];
+      for (final uri in uris) {
+        final url = uri?.toString() ?? '';
+        if (url.isEmpty) continue;
+        servers.add({
+          'urls': url,
+          'username': username,
+          'credential': password,
+        });
+      }
+
+      if (servers.isEmpty) return [];
+
+      _cachedFallbackTurn = servers;
+      // Refresh a bit before TTL ends.
+      final keepFor = Duration(seconds: (ttlSeconds * 0.7).floor().clamp(60, 3600));
+      _cachedFallbackTurnExpiresAt = now.add(keepFor);
+      debugPrint('✅ Fallback TURN ready (${servers.length} uri(s))');
+      return List<Map<String, dynamic>>.from(servers);
+    } catch (e) {
+      debugPrint('⚠️ Fallback TURN fetch failed: $e');
       return [];
     }
   }
@@ -66,7 +155,7 @@ class WebRTCConfig {
     ],
   };
 
-  // Peer connection configuration
+  /// Sync peer config (STUN + optional admin TURN). Prefer [resolvePeerConnectionConfig].
   static Map<String, dynamic> getPeerConnectionConfig(String? turnConfig) {
     return {
       'iceServers': [...iceServers, ...getTurnServers(turnConfig)],
@@ -76,9 +165,26 @@ class WebRTCConfig {
     };
   }
 
+  /// Async peer config with public TURN fallback when admin TURN is missing.
+  static Future<Map<String, dynamic>> resolvePeerConnectionConfig(
+    String? turnConfig,
+  ) async {
+    final adminTurn = getTurnServers(turnConfig);
+    final turnServers = adminTurn.isNotEmpty
+        ? adminTurn
+        : await fetchFallbackTurnServers();
+
+    return {
+      'iceServers': [...iceServers, ...turnServers],
+      'iceCandidatePoolSize': 10,
+      'bundlePolicy': 'max-bundle',
+      'rtcpMuxPolicy': 'require',
+    };
+  }
+
   // Default signaling server URL (can be overridden by backend settings)
   static const String defaultSignalingUrl = 'ws://localhost:8080';
-  
+
   // Connection timeout settings
   static const Duration connectionTimeout = Duration(seconds: 30);
   static const Duration reconnectionDelay = Duration(seconds: 3);

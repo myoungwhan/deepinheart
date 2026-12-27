@@ -220,20 +220,29 @@ class CounselorReview {
 class ReviewUser {
   final int id;
   final String name;
+  final String nickName;
   final String email;
   final String profileImage;
 
   ReviewUser({
     required this.id,
     required this.name,
+    this.nickName = '',
     required this.email,
     required this.profileImage,
   });
+
+  String get displayName {
+    final nick = nickName.trim();
+    if (nick.isNotEmpty) return nick;
+    return name.trim();
+  }
 
   factory ReviewUser.fromJson(Map<String, dynamic> json) {
     return ReviewUser(
       id: json['id'] ?? 0,
       name: json['name'] ?? '',
+      nickName: json['nick_name']?.toString() ?? '',
       email: json['email'] ?? '',
       profileImage: json['profile_image'] ?? '',
     );
@@ -241,7 +250,8 @@ class ReviewUser {
 
   /// Get client initial from name
   String get initial {
-    return name.isNotEmpty ? name[0].toUpperCase() : '?';
+    final label = displayName;
+    return label.isNotEmpty ? label[0].toUpperCase() : '?';
   }
 }
 

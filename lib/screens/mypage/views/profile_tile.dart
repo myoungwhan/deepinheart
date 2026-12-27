@@ -1,4 +1,5 @@
 import 'package:deepinheart/main.dart';
+import 'package:deepinheart/views/colors.dart';
 import 'package:deepinheart/views/custom_text.dart';
 import 'package:deepinheart/views/font_constants.dart';
 import 'package:deepinheart/views/ui_helpers.dart';
@@ -44,7 +45,7 @@ class ProfileTile extends StatelessWidget {
             height: 70,
             padding: const EdgeInsets.all(2),
             decoration: BoxDecoration(
-              color: Color(0xFFF2F4F5),
+              color: context.surfaceAltColor(Color(0xFFF2F4F5)),
               borderRadius: BorderRadius.circular(50),
               border: Border.all(color: Color(0xFF246595), width: 2),
             ),
@@ -82,22 +83,30 @@ class ProfileTile extends StatelessWidget {
                           vertical: 6,
                         ),
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: context.surfaceColor,
                           border: Border.all(
-                            color: Color(0xFFD0D5DA),
+                            color: context.borderThemeColor(Color(0xFFD0D5DA)),
                             width: 1,
                           ),
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Row(
                           children: [
-                            Icon(Icons.edit, size: 18, color: Colors.grey[700]),
+                            Icon(
+                              Icons.edit,
+                              size: 18,
+                              color: context.textSecondaryColor(
+                                Colors.grey[700]!,
+                              ),
+                            ),
                             const SizedBox(width: 4),
                             CustomText(
                               text: 'Edit Profile'.tr,
                               fontSize: FontConstants.font_12,
                               weight: FontWeight.w400,
-                              color: Colors.grey[700]!,
+                              color: context.textSecondaryColor(
+                                Colors.grey[700]!,
+                              ),
                             ),
                           ],
                         ),

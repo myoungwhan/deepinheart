@@ -1,10 +1,9 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:deepinheart/Controller/Viewmodel/counselor_appointment_provider.dart';
-import 'package:deepinheart/config/agora_config.dart';
-import 'package:deepinheart/screens/calls/chat_screen.dart';
-import 'package:deepinheart/screens/calls/video_call_screen.dart';
-import 'package:deepinheart/screens/calls/voice_call_screen.dart';
+import 'package:deepinheart/screens/calls/chat_history_screen.dart';
 import 'package:deepinheart/screens_consoler/models/appointment_model.dart';
+import 'package:deepinheart/screens_consoler/widgets/consultation_management/counselor_appointment_ui_helpers.dart';
+import 'package:deepinheart/screens_consoler/widgets/consultation_management/counselor_reject_booking_dialog.dart';
 import 'package:deepinheart/views/colors.dart';
 import 'package:deepinheart/views/custom_text.dart';
 import 'package:deepinheart/views/font_constants.dart';
@@ -52,74 +51,28 @@ class _AppointmentDetailsDialogState extends State<AppointmentDetailsDialog>
     super.dispose();
   }
 
-  // Start video/voice/chat call
-  void _startCall(BuildContext context) {
-    final channelName = widget.appointment.chanelId;
-    final userId = AgoraConfig.generateUserId();
-    final clientName = widget.appointment.user?.name ?? 'Client';
-    final counselorRate =
-        widget.appointment.reservedCoins > 0
-            ? widget.appointment.reservedCoins.toDouble()
-            : 50.0;
-
+  // Start video/voice/chat call (Agora vs WebRTC from settings)
+  Future<void> _startCall(BuildContext context) async {
     Get.back(); // Close dialog first
-
-    if (widget.appointment.method.toLowerCase() == 'video_call') {
-      Get.to(
-        () => VideoCallScreen(
-          counslername: clientName,
-          channelName: channelName,
-          userId: userId,
-          counselorRate: counselorRate,
-          appointmentId: widget.appointment.id,
-          isCounsler: true,
-          isTroat: widget.appointment.isTroat,
-        ),
-      );
-    } else if (widget.appointment.method.toLowerCase() == 'voice_call') {
-      Get.to(
-        () => VoiceCallScreen(
-          isCounselor: true,
-          counslername: clientName,
-          channelName: channelName,
-          userId: userId,
-          counselorRate: counselorRate,
-          appointmentId: widget.appointment.id,
-          isTroat: widget.appointment.isTroat,
-        ),
-      );
-    } else if (widget.appointment.method.toLowerCase() == 'chat') {
-      Get.to(
-        () => ChatScreen(
-          isCounselor: true,
-          counselorName: clientName,
-          channelName: channelName,
-          userId: userId,
-          counselorRate: counselorRate,
-          appointmentId: widget.appointment.id,
-          isTroat: widget.appointment.isTroat,
-        ),
-      );
-    }
+    final ctx = Get.context ?? context;
+    await CounselorAppointmentUiHelpers.startConsultNowSession(
+      ctx,
+      widget.appointment,
+    );
   }
 
   // View chat history for completed appointments
   void _viewChatHistory(BuildContext context) {
-    final channelName = widget.appointment.chanelId;
-    final userId = AgoraConfig.generateUserId();
-    final clientName = widget.appointment.user?.name ?? 'Client';
+    final clientName = (widget.appointment.user?.displayName.isNotEmpty == true ? widget.appointment.user!.displayName : 'Client');
 
     Get.back(); // Close dialog first
 
     Get.to(
-      () => ChatScreen(
+      () => ChatHistoryScreen(
         isCounselor: true,
         counselorName: clientName,
-        channelName: channelName,
-        userId: userId,
         appointmentId: widget.appointment.id,
-        isViewOnly: true,
-        isTroat: widget.appointment.isTroat,
+        counselorId: widget.appointment.counselor?.id,
       ),
     );
   }
@@ -131,6 +84,11 @@ class _AppointmentDetailsDialogState extends State<AppointmentDetailsDialog>
         .acceptAppointment(
           context: context,
           appointmentId: widget.appointment.id,
+          estimatedDurationMinutes:
+              CounselorAppointmentUiHelpers.durationMinutes(
+                widget.appointment,
+              ) ??
+              30,
         );
 
     if (success) {
@@ -141,19 +99,15 @@ class _AppointmentDetailsDialogState extends State<AppointmentDetailsDialog>
     }
   }
 
-  // Decline appointment
+  // Decline appointment (requires rejection reason via shared dialog).
   void _declineAppointment(BuildContext context) {
-    UIHelper.showDialogOk(
-      context,
-      title: 'Decline Appointment'.tr,
-      message: 'Are you sure you want to decline this appointment?'.tr,
-      onConfirm: () {
-        Get.back(); // Close confirmation dialog
-        Get.back(); // Close details dialog
-        context.read<CounselorAppointmentProvider>().declineAppointment(
-          context: context,
-          appointmentId: widget.appointment.id,
-        );
+    showCounselorRejectBookingDialog(
+      context: context,
+      appointment: widget.appointment,
+      onRejected: () {
+        if (Navigator.of(context).canPop()) {
+          Get.back();
+        }
       },
     );
   }
@@ -214,7 +168,7 @@ class _AppointmentDetailsDialogState extends State<AppointmentDetailsDialog>
   @override
   Widget build(BuildContext context) {
     final appointment = widget.appointment;
-    final clientName = appointment.user?.name ?? 'Client';
+    final clientName = (appointment.user?.displayName.isNotEmpty == true ? appointment.user!.displayName : 'Client');
     final clientImage = appointment.user?.image;
     final duration = _formatDuration();
 
@@ -231,7 +185,7 @@ class _AppointmentDetailsDialogState extends State<AppointmentDetailsDialog>
           constraints: BoxConstraints(maxHeight: Get.height * 0.85),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(24.r),
-            color: Colors.white,
+            color: context.surfaceColor,
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -303,9 +257,11 @@ class _AppointmentDetailsDialogState extends State<AppointmentDetailsDialog>
                       Container(
                         padding: EdgeInsets.all(16.w),
                         decoration: BoxDecoration(
-                          color: Colors.grey[50],
+                          color: context.surfaceAltColor(Colors.grey[50]!),
                           borderRadius: BorderRadius.circular(16.r),
-                          border: Border.all(color: Colors.grey[200]!),
+                          border: Border.all(
+                            color: context.borderThemeColor(Colors.grey[200]),
+                          ),
                         ),
                         child: Row(
                           children: [
@@ -369,7 +325,7 @@ class _AppointmentDetailsDialogState extends State<AppointmentDetailsDialog>
                                     text: clientName,
                                     fontSize: FontConstants.font_16,
                                     weight: FontWeightConstants.bold,
-                                    color: Colors.black87,
+                                    color: context.themed(Colors.black87, Colors.white),
                                   ),
                                   SizedBox(height: 4.h),
                                   if (appointment.rating != -1) ...[
@@ -384,7 +340,7 @@ class _AppointmentDetailsDialogState extends State<AppointmentDetailsDialog>
                                         ),
                                         SizedBox(width: 8.w),
                                         CustomText(
-                                          text: appointment.rating.toString(),
+                                          text: appointment.rating.toStringAsFixed(1),
                                           fontSize: FontConstants.font_12,
                                           color: Colors.grey[600],
                                         ),
@@ -463,9 +419,13 @@ class _AppointmentDetailsDialogState extends State<AppointmentDetailsDialog>
                         Container(
                           padding: EdgeInsets.all(16.w),
                           decoration: BoxDecoration(
-                            color: Colors.blue[50],
+                            color: context.surfaceAltColor(Colors.blue[50]!),
                             borderRadius: BorderRadius.circular(12.r),
-                            border: Border.all(color: Colors.blue[200]!),
+                            border: Border.all(
+                              color: context.borderThemeColor(
+                                Colors.blue[200],
+                              ),
+                            ),
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -475,14 +435,14 @@ class _AppointmentDetailsDialogState extends State<AppointmentDetailsDialog>
                                   Icon(
                                     Icons.description,
                                     size: 18.w,
-                                    color: Colors.blue[700],
+                                    color: context.themed(Colors.blue[700]!, Colors.blue[300]!),
                                   ),
                                   SizedBox(width: 8.w),
                                   CustomText(
                                     text: 'Consultation Content'.tr,
                                     fontSize: FontConstants.font_14,
                                     weight: FontWeightConstants.semiBold,
-                                    color: Colors.blue[700],
+                                    color: context.themed(Colors.blue[700]!, Colors.blue[300]!),
                                   ),
                                 ],
                               ),
@@ -490,7 +450,7 @@ class _AppointmentDetailsDialogState extends State<AppointmentDetailsDialog>
                               CustomText(
                                 text: appointment.counsultaionContent!,
                                 fontSize: FontConstants.font_13,
-                                color: Colors.black87,
+                                color: context.themed(Colors.black87, Colors.white),
                               ),
                             ],
                           ),
@@ -506,7 +466,10 @@ class _AppointmentDetailsDialogState extends State<AppointmentDetailsDialog>
                 padding: EdgeInsets.all(20.w),
                 decoration: BoxDecoration(
                   border: Border(
-                    top: BorderSide(color: Colors.grey[200]!, width: 1),
+                    top: BorderSide(
+                      color: context.borderThemeColor(Colors.grey[200]),
+                      width: 1,
+                    ),
                   ),
                 ),
                 child: _buildActionButtons(context),
@@ -539,7 +502,11 @@ class _AppointmentDetailsDialogState extends State<AppointmentDetailsDialog>
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 20.w, color: Colors.grey[600]),
+        Icon(
+          icon,
+          size: 20.w,
+          color: context.textSecondaryColor(Colors.grey[600]!),
+        ),
         SizedBox(width: 12.w),
         Expanded(
           child: Column(
@@ -548,14 +515,15 @@ class _AppointmentDetailsDialogState extends State<AppointmentDetailsDialog>
               CustomText(
                 text: label,
                 fontSize: FontConstants.font_12,
-                color: Colors.grey[600],
+                color: context.textSecondaryColor(Colors.grey[600]!),
               ),
               SizedBox(height: 4.h),
               CustomText(
                 text: value,
                 fontSize: FontConstants.font_14,
                 weight: FontWeightConstants.medium,
-                color: valueColor ?? Colors.black87,
+                color:
+                    valueColor ?? context.themed(Colors.black87, Colors.white),
               ),
             ],
           ),
@@ -635,7 +603,7 @@ class _AppointmentDetailsDialogState extends State<AppointmentDetailsDialog>
               text: 'Close'.tr,
               fontSize: FontConstants.font_16,
               weight: FontWeightConstants.medium,
-              color: Colors.black87,
+              color: context.themed(Colors.black87, Colors.white),
             ),
           ),
         );
@@ -731,77 +699,14 @@ class _AppointmentDetailsDialogState extends State<AppointmentDetailsDialog>
           text: 'Close'.tr,
           fontSize: FontConstants.font_16,
           weight: FontWeightConstants.medium,
-          color: Colors.black87,
+          color: context.themed(Colors.black87, Colors.white),
         ),
       ),
     );
   }
 
-  // Check if counselor can join
+  // Check if counselor can join (KST start + status gates).
   bool _canCounselorJoin() {
-    final appointment = widget.appointment;
-
-    // For scheduled appointments: time reached + status confirmed
-    final isScheduledAppointmentReady =
-        appointment.type.toLowerCase() == 'appointment' &&
-        _isAppointmentTimeReached() &&
-        appointment.statusText == "Confirmed";
-
-    // For consult_now: counselor accepted + status upcoming
-    final isConsultNowReady =
-        appointment.type.toLowerCase() == 'consult_now' &&
-        appointment.counselorStatus.toLowerCase() == 'accept' &&
-        appointment.status.toLowerCase() == 'upcoming';
-
-    return isScheduledAppointmentReady || isConsultNowReady;
-  }
-
-  // Check if appointment time has been reached
-  bool _isAppointmentTimeReached() {
-    final appointment = widget.appointment;
-    if (appointment.date == null || appointment.timeSlot == null) {
-      return false;
-    }
-
-    try {
-      final dateParts = appointment.date!.split('-');
-      if (dateParts.length != 3) return false;
-
-      final year = int.parse(dateParts[0]);
-      final month = int.parse(dateParts[1]);
-      final day = int.parse(dateParts[2]);
-
-      final displayTime = appointment.timeSlot!.displayTime;
-      final timeParts = displayTime.split(' - ');
-      if (timeParts.isEmpty) return false;
-
-      final startTimeStr = timeParts[0].trim();
-
-      int hour = 0;
-      int minute = 0;
-
-      if (startTimeStr.contains('AM') || startTimeStr.contains('PM')) {
-        final isPM = startTimeStr.contains('PM');
-        final timeOnly = startTimeStr.replaceAll(RegExp(r'[APM\s]'), '');
-        final hm = timeOnly.split(':');
-        hour = int.parse(hm[0]);
-        minute = hm.length > 1 ? int.parse(hm[1]) : 0;
-
-        if (isPM && hour != 12) hour += 12;
-        if (!isPM && hour == 12) hour = 0;
-      } else {
-        final hm = startTimeStr.split(':');
-        hour = int.parse(hm[0]);
-        minute = hm.length > 1 ? int.parse(hm[1]) : 0;
-      }
-
-      final appointmentDateTime = DateTime(year, month, day, hour, minute);
-      final now = DateTime.now();
-
-      return now.isAfter(appointmentDateTime) ||
-          now.isAtSameMomentAs(appointmentDateTime);
-    } catch (e) {
-      return false;
-    }
+    return CounselorAppointmentUiHelpers.canCounselorJoin(widget.appointment);
   }
 }

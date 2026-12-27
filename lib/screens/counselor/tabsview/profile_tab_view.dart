@@ -2,11 +2,10 @@ import 'package:deepinheart/Controller/Model/experience_model.dart';
 import 'package:deepinheart/Controller/Model/services_model.dart';
 import 'package:deepinheart/Controller/Viewmodel/service_provider.dart';
 import 'package:deepinheart/Controller/color_service.dart';
-import 'package:deepinheart/Views/colors.dart';
+import 'package:deepinheart/views/colors.dart';
 import 'package:deepinheart/main.dart';
 import 'package:deepinheart/screens/home/widget/custom_titlewithbutton.dart';
 import 'package:deepinheart/screens/home/widget/sub_category_chip.dart';
-import 'package:deepinheart/services/translation_service.dart';
 import 'package:deepinheart/views/app_icons.dart';
 import 'package:deepinheart/views/custom_text.dart';
 import 'package:deepinheart/views/font_constants.dart';
@@ -20,10 +19,10 @@ import 'package:get/get.dart';
 import 'package:provider/provider.dart';
 
 class ProfileTabView extends StatelessWidget {
-  ServiceModel? serviceModel;
+  final ServiceModel? serviceModel;
   ProfileTabView({Key? key, required this.serviceModel}) : super(key: key);
 
-  List<ExperienceModel> listExperiences = [
+  final List<ExperienceModel> listExperiences = [
     ExperienceModel(
       title: 'Seoul National University Hospital',
       description: 'Clinical Psychologist (2018-Present)',
@@ -38,7 +37,7 @@ class ProfileTabView extends StatelessWidget {
     ),
   ];
 
-  List<ExperienceModel> listCertificate = [
+  final List<ExperienceModel> listCertificate = [
     ExperienceModel(
       title: 'Level 1 Clinical Psychologist',
       description: 'Korean Clinical Psychology Association',
@@ -261,34 +260,39 @@ class ProfileTabView extends StatelessWidget {
                 UIHelper.verticalSpaceMd,
               ],
 
-              // Counseling Approach Section
-              CustomTitleWithButton(title: "Counseling Approach".tr),
-
-              UIHelper.verticalSpaceSm,
-              serviceModel != null &&
-                      serviceModel!.profileInformation.training != null &&
-                      serviceModel!.profileInformation.training
-                          .toString()
-                          .isNotEmpty
-                  ? FutureBuilder(
-                    future: translationService.translate(
+              // Training (profile field `training`)
+              if (serviceModel != null &&
+                  serviceModel!.profileInformation.training != null &&
+                  serviceModel!.profileInformation.training
+                      .toString()
+                      .trim()
+                      .isNotEmpty) ...[
+                CustomTitleWithButton(title: "Training".tr),
+                UIHelper.verticalSpaceSm,
+                _buildInfoCard(
+                  icon: AppIcons.orgsvg,
+                  content:
                       serviceModel!.profileInformation.training.toString(),
-                    ),
-                    builder: (context, asyncSnapshot) {
-                      return asyncSnapshot.data != null &&
-                              asyncSnapshot.data!.isNotEmpty
-                          ? _buildInfoCard(
-                            icon: AppIcons.certificatesvg,
-                            content: asyncSnapshot.data ?? '',
-                          )
-                          : Container();
-                    },
-                  )
-                  : _buildInfoCard(
-                    icon: AppIcons.certificatesvg,
-                    content: '''''',
-                  ),
-              UIHelper.verticalSpaceMd,
+                ),
+                UIHelper.verticalSpaceMd,
+              ],
+
+              // Counseling approach (profile field `counseling_approach`)
+              if (serviceModel != null &&
+                  serviceModel!.profileInformation.counselingApproach != null &&
+                  serviceModel!.profileInformation.counselingApproach
+                      .toString()
+                      .trim()
+                      .isNotEmpty) ...[
+                CustomTitleWithButton(title: "Counseling Approach".tr),
+                UIHelper.verticalSpaceSm,
+                _buildInfoCard(
+                  icon: AppIcons.certificatesvg,
+                  content: serviceModel!.profileInformation.counselingApproach
+                      .toString(),
+                ),
+                UIHelper.verticalSpaceMd,
+              ],
             ],
           );
         },
@@ -299,7 +303,7 @@ class ProfileTabView extends StatelessWidget {
   Widget _buildInfoCard({required String icon, required String content}) {
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.all(16),
+      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
       decoration: BoxDecoration(
         color: isMainDark ? Color(0xff2C2C2E) : Colors.white,
         borderRadius: BorderRadius.circular(12),
@@ -316,7 +320,8 @@ class ProfileTabView extends StatelessWidget {
         ],
       ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
+
         children: [
           // Icon
           Container(
@@ -343,12 +348,15 @@ class ProfileTabView extends StatelessWidget {
           Expanded(
             child: Html(
               data: content,
+              
+              
               style: {
                 "body": Style(
                   margin: Margins.zero,
                   padding: HtmlPaddings.zero,
                   fontSize: FontSize(FontConstants.font_14),
                   color: isMainDark ? Colors.white : Color(0xff374151),
+                
                 ),
                 "p": Style(
                   margin: Margins.only(bottom: 8),
@@ -395,7 +403,7 @@ class ProfileTabView extends StatelessWidget {
         text: model.description,
         fontSize: FontConstants.font_14,
         weight: FontWeightConstants.regular,
-        color: Color(0xff6B7280),
+        color: appIsDark ? darkTextSecondaryColor : Color(0xff6B7280),
       ),
     );
   }

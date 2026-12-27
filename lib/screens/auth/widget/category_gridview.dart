@@ -1,4 +1,5 @@
 // category_grid.dart
+import 'package:deepinheart/views/colors.dart';
 import 'package:deepinheart/views/custom_text.dart';
 import 'package:deepinheart/views/font_constants.dart';
 import 'package:flutter/material.dart';
@@ -45,8 +46,11 @@ class CategoryGrid<T> extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 5),
             decoration: BoxDecoration(
-              color: isSel ? primaryColor.withAlpha(30) : Colors.white,
-              border: Border.all(width: 1, color: const Color(0xFFD0D5DA)),
+              color: isSel ? primaryColor.withAlpha(30) : context.surfaceColor,
+              border: Border.all(
+                width: 1,
+                color: context.borderThemeColor(const Color(0xFFD0D5DA)),
+              ),
               borderRadius: BorderRadius.circular(8),
             ),
             child: Row(

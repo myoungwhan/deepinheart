@@ -3,15 +3,14 @@ import 'package:deepinheart/Controller/Model/counselor_model.dart';
 import 'package:deepinheart/Controller/Model/services_model.dart';
 import 'package:deepinheart/Controller/Viewmodel/counselor_appointment_provider.dart';
 import 'package:deepinheart/Controller/Viewmodel/favorite_provider.dart';
+import 'package:deepinheart/Controller/Viewmodel/service_provider.dart';
 import 'package:deepinheart/Controller/Viewmodel/userviewmodel.dart';
 import 'package:deepinheart/Controller/color_service.dart';
-import 'package:deepinheart/Views/text_styles.dart';
+import 'package:deepinheart/views/text_styles.dart';
 import 'package:deepinheart/config/agora_config.dart';
 import 'package:deepinheart/config/string_constants.dart';
 import 'package:deepinheart/main.dart';
 import 'package:deepinheart/screens/calls/chat_screen.dart';
-import 'package:deepinheart/screens/calls/video_call_screen.dart';
-import 'package:deepinheart/screens/calls/voice_call_screen.dart';
 import 'package:deepinheart/screens/counselor/tabsview/consulation_tab_view.dart';
 import 'package:deepinheart/screens/counselor/tabsview/profile_tab_view.dart';
 import 'package:deepinheart/screens/counselor/tabsview/rating_tab_view.dart';
@@ -20,6 +19,8 @@ import 'package:deepinheart/screens/counselor/views/dialogs/message_alert_dialog
 import 'package:deepinheart/screens/home/widget/advoisor_card.dart';
 import 'package:deepinheart/screens/home/widget/sub_category_chip.dart';
 import 'package:deepinheart/screens/mypage/coins/coin_charging_screen.dart';
+import 'package:deepinheart/utils/call_engine_selector.dart';
+import 'package:deepinheart/utils/coin_balance_helper.dart';
 import 'package:deepinheart/views/colors.dart';
 import 'package:deepinheart/views/custom_button.dart';
 import 'package:deepinheart/views/custom_text.dart';
@@ -59,6 +60,7 @@ class _CounselorDetailScreenState extends State<CounselorDetailScreen>
   bool isCheckingFavorite = false;
   bool _isAppBarExpanded = true;
   bool isTroat = false;
+  ServiceProvider? _serviceProvider;
 
   @override
   void initState() {
@@ -70,6 +72,10 @@ class _CounselorDetailScreenState extends State<CounselorDetailScreen>
       vsync: this,
       initialIndex: 0,
     );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _serviceProvider = context.read<ServiceProvider>();
+      _serviceProvider!.startCounselorStatusPolling();
+    });
     callApis();
     checkFavoriteStatus();
     _setupScrollListener();
@@ -126,6 +132,7 @@ class _CounselorDetailScreenState extends State<CounselorDetailScreen>
 
   @override
   void dispose() {
+    _serviceProvider?.stopCounselorStatusPolling();
     _scrollController.dispose();
     _tabController?.dispose();
     super.dispose();
@@ -248,7 +255,7 @@ class _CounselorDetailScreenState extends State<CounselorDetailScreen>
           child: Container(
             padding: EdgeInsets.all(20.r),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: context.surfaceColor,
               borderRadius: BorderRadius.circular(20.r),
             ),
             child: SingleChildScrollView(
@@ -261,7 +268,7 @@ class _CounselorDetailScreenState extends State<CounselorDetailScreen>
                     "Personal Information Third-Party Provision".tr,
                     style: textStyleRobotoRegular(
                       fontSize: FontConstants.font_16,
-                      color: Colors.black,
+                      color: context.textPrimaryColor,
                       weight: FontWeightConstants.bold,
                     ),
                   ),
@@ -285,7 +292,7 @@ class _CounselorDetailScreenState extends State<CounselorDetailScreen>
 
                   _buildInfoRow(
                     "Personal Information Items Provided".tr,
-                    "KI4968435490", // This should be dynamically generated
+                    "Name, nickname, birthday, gender, etc.".tr,
                   ),
                   UIHelper.verticalSpaceSm,
 
@@ -300,7 +307,7 @@ class _CounselorDetailScreenState extends State<CounselorDetailScreen>
                   Container(
                     padding: EdgeInsets.all(12.r),
                     decoration: BoxDecoration(
-                      color: Colors.grey.shade100,
+                      color: context.surfaceAltColor(Colors.grey.shade100),
                       borderRadius: BorderRadius.circular(8.r),
                     ),
                     child: Text(
@@ -308,7 +315,7 @@ class _CounselorDetailScreenState extends State<CounselorDetailScreen>
                           .tr,
                       style: textStyleRobotoRegular(
                         fontSize: FontConstants.font_12,
-                        color: Colors.grey.shade700,
+                        color: context.textSecondaryColor(Colors.grey.shade700),
                       ),
                     ),
                   ),
@@ -363,7 +370,7 @@ class _CounselorDetailScreenState extends State<CounselorDetailScreen>
           label,
           style: textStyleRobotoRegular(
             fontSize: FontConstants.font_13,
-            color: Colors.grey.shade700,
+            color: context.textSecondaryColor(Colors.grey.shade700),
             weight: FontWeightConstants.medium,
           ),
         ),
@@ -372,7 +379,7 @@ class _CounselorDetailScreenState extends State<CounselorDetailScreen>
           value,
           style: textStyleRobotoRegular(
             fontSize: FontConstants.font_13,
-            color: Colors.black87,
+            color: context.themed(Colors.black87, Colors.white),
           ),
         ),
       ],
@@ -408,22 +415,12 @@ class _CounselorDetailScreenState extends State<CounselorDetailScreen>
                     : widget.model.name,
               ),
       onConfirm: () async {
-        //to check if the user has enough coins
-
-        if (user!.data.coins != null && user.data.coins! < 50) {
-          //show alert dialog
+        final methodCoins = _resolveSelectedMethodCoinsPerMinute(state);
+        final required = CoinBalanceHelper.consultNowMinimumCoins(methodCoins);
+        final available = CoinBalanceHelper.availableCoins(user);
+        if (!CoinBalanceHelper.hasEnoughCoins(available: available, required: required)) {
           Get.back();
-          await UIHelper.showDialogOk(
-            parentContext,
-            title: 'Insufficient Coins'.tr,
-            message: 'You do not have enough coins to start a consultation'.tr,
-            confirmText: 'Recharge Coins'.tr,
-            onConfirm: () {
-              Get.back();
-              Get.to(() => CoinChargingScreen());
-            },
-          );
-
+          await _showInsufficientCoinsDialog(parentContext, required: required);
           return;
         }
         String counselorId = widget.model.id.toString();
@@ -453,7 +450,7 @@ class _CounselorDetailScreenState extends State<CounselorDetailScreen>
           // API call succeeded, proceed with consultation using the returned channel_id
           final appointmentId =
               response['id'] as int?; // Extract appointment ID
-          _startImmediateConsultation(
+          await _startImmediateConsultation(
             state,
             response['chanel_id'],
             appointmentId,
@@ -464,12 +461,42 @@ class _CounselorDetailScreenState extends State<CounselorDetailScreen>
     );
   }
 
+  int _resolveSelectedMethodCoinsPerMinute(ConsulationTabViewState state) {
+    if (state.selectedMethodIndex < 0 ||
+        state.selectedMethodIndex >= state.options.length) {
+      return 0;
+    }
+    final coinsValue = state.options[state.selectedMethodIndex]['coins'];
+    if (coinsValue == null) return 0;
+    if (coinsValue is int) return coinsValue;
+    if (coinsValue is double) return coinsValue.round();
+    return int.tryParse(coinsValue.toString().split('.').first) ?? 0;
+  }
+
+  Future<void> _showInsufficientCoinsDialog(
+    BuildContext context, {
+    required int required,
+  }) async {
+    await UIHelper.showDialogOk(
+      context,
+      title: 'Insufficient Coins'.tr,
+      message: 'insufficient_coins_for_action'.trParams({
+        'coins': '$required',
+      }),
+      confirmText: 'Recharge Coins'.tr,
+      onConfirm: () {
+        Get.back();
+        Get.to(() => CoinChargingScreen());
+      },
+    );
+  }
+
   // Start immediate consultation
-  void _startImmediateConsultation(
+  Future<void> _startImmediateConsultation(
     ConsulationTabViewState state,
     String channelName,
     int? appointmentId, // Add appointment ID parameter
-  ) {
+  ) async {
     // Get the selected consultation method
     if (state.selectedMethodIndex < 0 ||
         state.selectedMethodIndex >= state.options.length) {
@@ -523,49 +550,37 @@ class _CounselorDetailScreenState extends State<CounselorDetailScreen>
 
     // Navigate to appropriate call screen based on method
     if (selectedMethod.contains('Video') || selectedMethod.contains('비디오')) {
-      Get.to(
-        () => VideoCallScreen(
-          counslername:
-              widget.model.nickName.isNotEmpty
-                  ? widget.model.nickName
-                  : widget.model.name,
-          channelName: channelName,
-          userId: userId,
-          counselorRate: counselorRate, // Pass the rate!
-          appointmentId: appointmentId, // Pass appointment ID for coin updates
-          counselorId:
-              widget.model.id, // Pass counselor ID for complete-appointment API
-          counselorImage:
-              widget
-                  .model
-                  .profileImage, // Pass counselor image for rating dialog
-          isCounsler: false,
-          isTroat: isTroat,
-        ),
+      await CallEngineSelector.navigateToVideoCall(
+        counselorName:
+            widget.model.nickName.isNotEmpty
+                ? widget.model.nickName
+                : widget.model.name,
+        channelName: channelName,
+        userId: userId,
+        counselorRate: counselorRate,
+        appointmentId: appointmentId,
+        counselorId: widget.model.id,
+        counselorImage: widget.model.profileImage,
+        isCounselor: false,
+        isTroat: isTroat,
       );
     } else if (selectedMethod.contains('Phone') ||
         selectedMethod.contains('Voice') ||
         selectedMethod.contains('음성') ||
         selectedMethod.contains('전화')) {
-      Get.to(
-        () => VoiceCallScreen(
-          isCounselor: false,
-          counslername:
-              widget.model.nickName.isNotEmpty
-                  ? widget.model.nickName
-                  : widget.model.name,
-          channelName: channelName,
-          userId: userId,
-          counselorRate: counselorRate, // Pass the rate!
-          appointmentId: appointmentId, // Pass appointment ID for coin updates
-          counselorId:
-              widget.model.id, // Pass counselor ID for complete-appointment API
-          counselorImage:
-              widget
-                  .model
-                  .profileImage, // Pass counselor image for rating dialog
-          isTroat: isTroat,
-        ),
+      await CallEngineSelector.navigateToVoiceCall(
+        counselorName:
+            widget.model.nickName.isNotEmpty
+                ? widget.model.nickName
+                : widget.model.name,
+        channelName: channelName,
+        userId: userId,
+        counselorRate: counselorRate,
+        appointmentId: appointmentId,
+        counselorId: widget.model.id,
+        counselorImage: widget.model.profileImage,
+        isCounselor: false,
+        isTroat: isTroat,
       );
     } else if (selectedMethod.contains('Chat') ||
         selectedMethod.contains('채팅') ||
@@ -588,25 +603,19 @@ class _CounselorDetailScreenState extends State<CounselorDetailScreen>
       );
     } else {
       // Default to video call if method is unclear
-      Get.to(
-        () => VideoCallScreen(
-          counslername:
-              widget.model.nickName.isNotEmpty
-                  ? widget.model.nickName
-                  : widget.model.name,
-          channelName: channelName,
-          userId: userId,
-          counselorRate: counselorRate, // Pass the rate!
-          appointmentId: appointmentId, // Pass appointment ID for coin updates
-          counselorId:
-              widget.model.id, // Pass counselor ID for complete-appointment API
-          counselorImage:
-              widget
-                  .model
-                  .profileImage, // Pass counselor image for rating dialog
-          isCounsler: false,
-          isTroat: isTroat,
-        ),
+      await CallEngineSelector.navigateToVideoCall(
+        counselorName:
+            widget.model.nickName.isNotEmpty
+                ? widget.model.nickName
+                : widget.model.name,
+        channelName: channelName,
+        userId: userId,
+        counselorRate: counselorRate,
+        appointmentId: appointmentId,
+        counselorId: widget.model.id,
+        counselorImage: widget.model.profileImage,
+        isCounselor: false,
+        isTroat: isTroat,
       );
     }
   }
@@ -627,7 +636,7 @@ class _CounselorDetailScreenState extends State<CounselorDetailScreen>
         ),
         centerTitle: true,
         //   backgroundColor: ,
-        iconTheme: IconThemeData(color: Colors.black),
+        iconTheme: IconThemeData(color: context.textPrimaryColor),
         //  actions: [IconButton(onPressed: () {}, icon: Icon(Icons.share))],
       ),
       body: NestedScrollView(
@@ -718,6 +727,22 @@ class _CounselorDetailScreenState extends State<CounselorDetailScreen>
                       final state = consulationkEY.currentState;
 
                       if (state != null && state.selectedMethodIndex >= 0) {
+                        final user = Provider.of<UserViewModel>(
+                          context,
+                          listen: false,
+                        ).userModel;
+                        final methodCoins =
+                            _resolveSelectedMethodCoinsPerMinute(state);
+                        final required =
+                            CoinBalanceHelper.consultNowMinimumCoins(methodCoins);
+                        final available = CoinBalanceHelper.availableCoins(user);
+                        if (!CoinBalanceHelper.hasEnoughCoins(
+                          available: available,
+                          required: required,
+                        )) {
+                          _showInsufficientCoinsDialog(context, required: required);
+                          return;
+                        }
                         // First show the personal information agreement dialog
                         _showPersonalInformationAgreement(context, state);
                       } else {
@@ -733,7 +758,7 @@ class _CounselorDetailScreenState extends State<CounselorDetailScreen>
                       }
                     },
                     text: "Consult now".tr,
-                    color: whiteColor,
+                    color: context.surfaceColor,
                     textcolor: primaryColor,
                     fsize: FontConstants.font_14,
                     weight: FontWeightConstants.medium,
@@ -761,6 +786,22 @@ class _CounselorDetailScreenState extends State<CounselorDetailScreen>
                           },
                         );
                       } else {
+                        final user = Provider.of<UserViewModel>(
+                          context,
+                          listen: false,
+                        ).userModel;
+                        final methodCoins =
+                            _resolveSelectedMethodCoinsPerMinute(state);
+                        final required =
+                            CoinBalanceHelper.bookingMinimumCoins(methodCoins);
+                        final available = CoinBalanceHelper.availableCoins(user);
+                        if (!CoinBalanceHelper.hasEnoughCoins(
+                          available: available,
+                          required: required,
+                        )) {
+                          _showInsufficientCoinsDialog(context, required: required);
+                          return;
+                        }
                         // Get booking details
                         final selectedDay = state.selectedDay ?? DateTime.now();
                         final selectedSlot = state.selectedSlot ?? '';
@@ -795,6 +836,9 @@ class _CounselorDetailScreenState extends State<CounselorDetailScreen>
                               time: selectedSlot,
                               method: selectedMethod,
                               packageName: selectedPackage,
+                              isManualReview:
+                                  servicesData?.reservation.bookingConfirmation ==
+                                  'manual',
                               onConfirm: () async {
                                 return await state.storeAppointment(isTroat);
                               },
@@ -808,11 +852,14 @@ class _CounselorDetailScreenState extends State<CounselorDetailScreen>
                     text: "Book appointment".tr,
                   ),
                 ),
+              
               ],
             ),
           ),
+       SafeArea(child: Container())
         ],
       ),
+   
     );
   }
 
@@ -914,7 +961,7 @@ class _CounselorDetailScreenState extends State<CounselorDetailScreen>
                                             duration: Duration(
                                               milliseconds: 200,
                                             ),
-                                            child: Icon(
+                                            child: FaIcon(
                                               isLiked
                                                   ? FontAwesomeIcons.solidHeart
                                                   : FontAwesomeIcons.heart,
@@ -1103,8 +1150,8 @@ class _CounselorDetailScreenState extends State<CounselorDetailScreen>
                     children: [
                       MyRatingView(
                         text:
-                            widget.model.rating.toString() +
-                            " (${widget.model.ratingCount ?? 0})",
+                            widget.model.rating.toStringAsFixed(1) +
+                            " (${widget.model.ratingCount})",
                         initialRating: 4.9,
                         fsize: FontConstants.font_14,
                         itemSize: 20.0,
@@ -1115,13 +1162,18 @@ class _CounselorDetailScreenState extends State<CounselorDetailScreen>
                       ),
                       //  Spacer(),
                       UIHelper.horizontalSpaceSm,
-                      SubCategoryChip(
-                        height: 30.0.h,
-                        text: getAvailabilityText(widget.model),
-                        color: getAvailabilityColor(
-                          widget.model,
-                        ), // Gray for Offline
-                        isHaveCircle: true,
+                      Consumer<ServiceProvider>(
+                        builder: (context, provider, _) {
+                          final counselor =
+                              provider.findCounselorById(widget.model.id) ??
+                              widget.model;
+                          return SubCategoryChip(
+                            height: 30.0.h,
+                            text: getAvailabilityText(counselor),
+                            color: getAvailabilityColor(counselor),
+                            isHaveCircle: true,
+                          );
+                        },
                       ),
                     ],
                   ),

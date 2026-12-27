@@ -1,4 +1,6 @@
+import 'package:deepinheart/Controller/theme_controller.dart';
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 
 //const Color bgColor = Color(0xff000000);
 Color bgColor = Color((0xffF3F3F3)); //Color(0xffF3F3F3);
@@ -65,4 +67,45 @@ const String primaryFontFamily = "segeoui";
 
 Size screenSize(context) {
   return MediaQuery.of(context).size;
+}
+
+// ---------------------------------------------------------------------------
+// Dark-mode palette. Light mode keeps the original hardcoded colors; every
+// helper below returns the light value unchanged when the app is not dark.
+// ---------------------------------------------------------------------------
+const Color darkScaffoldColor = Color(0xFF121212);
+const Color darkSurfaceColor = Color(0xFF1E1E1E);
+const Color darkSurfaceAltColor = Color(0xFF2A2A2A);
+const Color darkBorderColor = Color(0xFF3A3A3A);
+const Color darkTextSecondaryColor = Color(0xFFB0B7C3);
+
+/// Dark flag for code without a [BuildContext] (top-level text styles etc.).
+bool get appIsDark {
+  if (Get.isRegistered<ThemeController>()) {
+    return Get.find<ThemeController>().isDarkMode.value;
+  }
+  return Get.isDarkMode;
+}
+
+/// Theme-aware colors for widgets that used to hardcode light colors.
+extension AppThemeColors on BuildContext {
+  bool get isDark => Theme.of(this).brightness == Brightness.dark;
+
+  /// Returns [light] in light mode and [dark] in dark mode.
+  Color themed(Color light, Color dark) => isDark ? dark : light;
+
+  /// Cards, sheets, dialogs, nav bars (white in light mode).
+  Color get surfaceColor => isDark ? darkSurfaceColor : Colors.white;
+
+  /// Light grey boxes, chips, input fills (grey-50/100 in light mode).
+  Color surfaceAltColor([Color light = const Color(0xFFF3F4F6)]) =>
+      isDark ? darkSurfaceAltColor : light;
+
+  Color get textPrimaryColor => isDark ? Colors.white : Colors.black;
+
+  Color textSecondaryColor([Color light = const Color(0xFF6B7280)]) =>
+      isDark ? darkTextSecondaryColor : light;
+
+  Color borderThemeColor([Color? light]) =>
+      isDark ? darkBorderColor : (light ?? borderColor);
 }

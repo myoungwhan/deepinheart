@@ -1,4 +1,5 @@
 import 'package:deepinheart/main.dart';
+import 'package:deepinheart/views/colors.dart';
 import 'package:flutter/material.dart';
 import 'package:deepinheart/views/custom_text.dart';
 import 'package:deepinheart/views/font_constants.dart';
@@ -13,6 +14,8 @@ class SessionTile extends StatelessWidget {
   final String duration;
   final String description;
   final String method;
+  final VoidCallback? onTap;
+
   const SessionTile({
     Key? key,
     required this.imageUrl,
@@ -22,11 +25,12 @@ class SessionTile extends StatelessWidget {
     required this.duration,
     required this.description,
     required this.method,
+    this.onTap,
   }) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final tile = Container(
       margin: const EdgeInsets.symmetric(vertical: 3, horizontal: 0),
       padding: const EdgeInsets.all(14),
       width: Get.width,
@@ -131,7 +135,7 @@ class SessionTile extends StatelessWidget {
                     text: date,
                     fontSize: FontConstants.font_14,
                     weight: FontWeightConstants.regular,
-                    color: const Color(0xFF6A7280),
+                    color: context.textSecondaryColor(const Color(0xFF6A7280)),
                   ),
                   UIHelper.verticalSpaceSm5,
                   CustomText(
@@ -154,10 +158,22 @@ class SessionTile extends StatelessWidget {
                 text: description,
                 fontSize: FontConstants.font_14,
                 weight: FontWeightConstants.regular,
-                color: const Color(0xFF4A5462),
+                color: context.textSecondaryColor(const Color(0xFF4A5462)),
               ),
         ],
       ),
     );
+
+    if (onTap == null) return tile;
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12.8),
+        child: tile,
+      ),
+    );
   }
 }
+

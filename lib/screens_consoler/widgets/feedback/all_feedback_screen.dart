@@ -59,7 +59,7 @@ class _AllFeedbackScreenState extends State<AllFeedbackScreen> {
         return false;
       },
       child: Scaffold(
-        backgroundColor: Colors.grey[50],
+        backgroundColor: context.themed(Colors.grey[50]!, darkScaffoldColor),
         appBar: _buildAppBar(),
         body: _feedbacks.isEmpty ? _buildEmptyState() : _buildFeedbackList(),
       ),
@@ -68,17 +68,21 @@ class _AllFeedbackScreenState extends State<AllFeedbackScreen> {
 
   PreferredSizeWidget _buildAppBar() {
     return AppBar(
-      backgroundColor: Colors.white,
+      backgroundColor: context.surfaceColor,
       elevation: 1,
       leading: IconButton(
-        icon: Icon(Icons.arrow_back_ios, color: Color(0xFF111726), size: 20.w),
+        icon: Icon(
+          Icons.arrow_back_ios,
+          color: context.themed(Color(0xFF111726), Colors.white),
+          size: 20.w,
+        ),
         onPressed: () => Get.back(result: _feedbacks),
       ),
       title: CustomText(
         text: 'All Feedback'.tr,
         fontSize: FontConstants.font_18,
         weight: FontWeightConstants.bold,
-        color: Color(0xFF111726),
+        color: context.themed(Color(0xFF111726), Colors.white),
       ),
       centerTitle: true,
       actions: [

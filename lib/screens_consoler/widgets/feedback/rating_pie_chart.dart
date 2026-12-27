@@ -1,3 +1,4 @@
+import 'package:deepinheart/views/colors.dart';
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -198,7 +199,7 @@ class _RatingPieChartState extends State<RatingPieChart> {
               style: TextStyle(
                 fontSize: 22.sp,
                 fontWeight: FontWeight.bold,
-                color: const Color(0xFF111726),
+                color: context.themed(const Color(0xFF111726), Colors.white),
                 height: 1,
               ),
             ),
@@ -208,7 +209,7 @@ class _RatingPieChartState extends State<RatingPieChart> {
               style: TextStyle(
                 fontSize: 10.sp,
                 fontWeight: FontWeight.w500,
-                color: Colors.grey[600],
+                color: context.textSecondaryColor(Colors.grey[600]!),
               ),
             ),
           ],
@@ -244,7 +245,7 @@ class _RatingPieChartState extends State<RatingPieChart> {
         titlePositionPercentageOffset: 0.55,
         borderSide:
             isTouched
-                ? const BorderSide(color: Colors.white, width: 2)
+                ? BorderSide(color: context.surfaceColor, width: 2)
                 : BorderSide.none,
       );
     }).toList();

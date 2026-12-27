@@ -1,3 +1,4 @@
+import 'package:deepinheart/views/colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:deepinheart/views/custom_text.dart';
@@ -37,7 +38,7 @@ class _ConsultationCalendarState extends State<ConsultationCalendar> {
     return Container(
       padding: EdgeInsets.all(16.w),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.surfaceColor,
         borderRadius: BorderRadius.circular(12.r),
         boxShadow: [
           BoxShadow(
@@ -58,7 +59,7 @@ class _ConsultationCalendarState extends State<ConsultationCalendar> {
                 text: '${_getMonthName(_focusedDay.month)} ${_focusedDay.year}',
                 fontSize: FontConstants.font_18,
                 weight: FontWeight.w600,
-                color: Color(0xFF111726),
+                color: context.themed(Color(0xFF111726), Colors.white),
               ),
               Row(
                 children: [
@@ -108,8 +109,12 @@ class _ConsultationCalendarState extends State<ConsultationCalendar> {
             },
             calendarStyle: CalendarStyle(
               outsideDaysVisible: false,
-              weekendTextStyle: TextStyle(color: Color(0xFF6B7280)),
-              defaultTextStyle: TextStyle(color: Color(0xFF111726)),
+              weekendTextStyle: TextStyle(
+                color: context.textSecondaryColor(Color(0xFF6B7280)),
+              ),
+              defaultTextStyle: TextStyle(
+                color: context.themed(Color(0xFF111726), Colors.white),
+              ),
               selectedDecoration: BoxDecoration(
                 color: Color(0xFF3B81F5),
                 shape: BoxShape.circle,
@@ -135,12 +140,16 @@ class _ConsultationCalendarState extends State<ConsultationCalendar> {
               titleTextStyle: TextStyle(
                 fontSize: FontConstants.font_16,
                 fontWeight: FontWeight.w600,
-                color: Color(0xFF111726),
+                color: context.themed(Color(0xFF111726), Colors.white),
               ),
             ),
             daysOfWeekStyle: DaysOfWeekStyle(
-              weekdayStyle: TextStyle(color: Color(0xFF6B7280)),
-              weekendStyle: TextStyle(color: Color(0xFF6B7280)),
+              weekdayStyle: TextStyle(
+                color: context.textSecondaryColor(Color(0xFF6B7280)),
+              ),
+              weekendStyle: TextStyle(
+                color: context.textSecondaryColor(Color(0xFF6B7280)),
+              ),
             ),
             eventLoader: (day) {
               return widget.consultationDates
@@ -160,10 +169,14 @@ class _ConsultationCalendarState extends State<ConsultationCalendar> {
         width: 32.w,
         height: 32.h,
         decoration: BoxDecoration(
-          color: Color(0xFFF3F4F6),
+          color: context.surfaceAltColor(Color(0xFFF3F4F6)),
           shape: BoxShape.circle,
         ),
-        child: Icon(icon, size: 20.sp, color: Color(0xFF6B7280)),
+        child: Icon(
+          icon,
+          size: 20.sp,
+          color: context.textSecondaryColor(Color(0xFF6B7280)),
+        ),
       ),
     );
   }

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:get/get_utils/src/extensions/internacionalization.dart';
 
-import '../Views/text_styles.dart';
+import '../views/text_styles.dart';
 import 'colors.dart';
 
 class PasswordField extends StatefulWidget {
@@ -35,7 +35,9 @@ class _PasswordFieldState extends State<PasswordField> {
             keyboardType: TextInputType.text,
             controller: this.widget.controller,
             style: textStyleSegeoui(
-                fontSize: 16, color: Colors.black, weight: FontWeight.w400),
+                fontSize: 16,
+                color: context.textPrimaryColor,
+                weight: FontWeight.w400),
             decoration: InputDecoration(
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.all(
@@ -47,13 +49,13 @@ class _PasswordFieldState extends State<PasswordField> {
                   ),
                 ),
                 filled: true,
-                fillColor: Colors.white,
+                fillColor: context.surfaceColor,
                 hintText: "Enter Password".tr,
                 prefixIcon: Padding(
                   padding: const EdgeInsets.all(15.0),
                   child: SvgPicture.asset(
                     "images/lock.svg",
-                    color: Colors.black,
+                    color: context.textPrimaryColor,
                     width: 10,
                   ),
                 ),
@@ -65,7 +67,7 @@ class _PasswordFieldState extends State<PasswordField> {
                     },
                     icon: Icon(
                       visibility ? Icons.visibility : Icons.visibility_off,
-                      color: Colors.black,
+                      color: context.textPrimaryColor,
                     )
 
                     //const Icon(Icons.remove_red_eye, color: Colors.black,),

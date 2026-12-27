@@ -128,7 +128,7 @@ class _ReviewDetailDialogState extends State<ReviewDetailDialog>
             width: double.infinity,
             constraints: BoxConstraints(maxWidth: 400.w),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: context.surfaceColor,
               borderRadius: BorderRadius.circular(24.r),
               boxShadow: [
                 BoxShadow(
@@ -172,7 +172,7 @@ class _ReviewDetailDialogState extends State<ReviewDetailDialog>
           CustomText(
             text: 'Loading review...',
             fontSize: FontConstants.font_14,
-            color: lightGREY,
+            color: context.textSecondaryColor(lightGREY),
           ),
         ],
       ),
@@ -194,7 +194,7 @@ class _ReviewDetailDialogState extends State<ReviewDetailDialog>
           CustomText(
             text: _error ?? 'Something went wrong',
             fontSize: FontConstants.font_14,
-            color: lightGREY,
+            color: context.textSecondaryColor(lightGREY),
           ),
           SizedBox(height: 20.h),
           TextButton(
@@ -226,7 +226,7 @@ class _ReviewDetailDialogState extends State<ReviewDetailDialog>
           // Divider
           Padding(
             padding: EdgeInsets.symmetric(horizontal: 24.w),
-            child: Divider(color: borderColor, height: 1),
+            child: Divider(color: context.borderThemeColor(), height: 1),
           ),
 
           // Review content
@@ -267,13 +267,13 @@ class _ReviewDetailDialogState extends State<ReviewDetailDialog>
                   text: 'Your Review',
                   fontSize: FontConstants.font_18,
                   weight: FontWeightConstants.bold,
-                  color: const Color(0xFF111726),
+                  color: context.themed(const Color(0xFF111726), Colors.white),
                 ),
                 SizedBox(height: 2.h),
                 CustomText(
                   text: _review!.formattedDate,
                   fontSize: FontConstants.font_12,
-                  color: lightGREY,
+                  color: context.textSecondaryColor(lightGREY),
                 ),
               ],
             ),
@@ -287,12 +287,12 @@ class _ReviewDetailDialogState extends State<ReviewDetailDialog>
               child: Container(
                 padding: EdgeInsets.all(8.w),
                 decoration: BoxDecoration(
-                  color: Colors.grey.shade100,
+                  color: context.surfaceAltColor(Colors.grey.shade100),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
                   Icons.close_rounded,
-                  color: Colors.grey.shade600,
+                  color: context.textSecondaryColor(Colors.grey.shade600),
                   size: 20.w,
                 ),
               ),
@@ -309,12 +309,27 @@ class _ReviewDetailDialogState extends State<ReviewDetailDialog>
       padding: EdgeInsets.all(16.w),
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [Colors.amber.shade50, Colors.orange.shade50],
+          colors: [
+            context.themed(
+              Colors.amber.shade50,
+              Colors.amber.withOpacity(0.15),
+            ),
+            context.themed(
+              Colors.orange.shade50,
+              Colors.orange.withOpacity(0.1),
+            ),
+          ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: Colors.amber.shade200, width: 1),
+        border: Border.all(
+          color: context.themed(
+            Colors.amber.shade200,
+            Colors.amber.withOpacity(0.4),
+          ),
+          width: 1,
+        ),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -339,7 +354,7 @@ class _ReviewDetailDialogState extends State<ReviewDetailDialog>
           Container(
             padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: context.surfaceColor,
               borderRadius: BorderRadius.circular(20.r),
               boxShadow: [
                 BoxShadow(
@@ -379,7 +394,7 @@ class _ReviewDetailDialogState extends State<ReviewDetailDialog>
                 text: 'Your Feedback',
                 fontSize: FontConstants.font_14,
                 weight: FontWeightConstants.semiBold,
-                color: const Color(0xFF111726),
+                color: context.themed(const Color(0xFF111726), Colors.white),
               ),
             ],
           ),
@@ -388,14 +403,14 @@ class _ReviewDetailDialogState extends State<ReviewDetailDialog>
             width: double.infinity,
             padding: EdgeInsets.all(16.w),
             decoration: BoxDecoration(
-              color: Colors.grey.shade50,
+              color: context.surfaceAltColor(Colors.grey.shade50),
               borderRadius: BorderRadius.circular(12.r),
-              border: Border.all(color: borderColor),
+              border: Border.all(color: context.borderThemeColor()),
             ),
             child: CustomText(
               text: _review!.content,
               fontSize: FontConstants.font_14,
-              color: const Color(0xFF374151),
+              color: context.themed(const Color(0xFF374151), Colors.white),
               height: 1.6,
             ),
           ),
@@ -435,14 +450,17 @@ class _ReviewDetailDialogState extends State<ReviewDetailDialog>
                       text: 'Counselor\'s Response',
                       fontSize: FontConstants.font_14,
                       weight: FontWeightConstants.semiBold,
-                      color: const Color(0xFF111726),
+                      color: context.themed(
+                        const Color(0xFF111726),
+                        Colors.white,
+                      ),
                     ),
                     if (replyDate != null) ...[
                       SizedBox(height: 2.h),
                       CustomText(
                         text: replyDate,
                         fontSize: FontConstants.font_11,
-                        color: lightGREY,
+                        color: context.textSecondaryColor(lightGREY),
                       ),
                     ],
                   ],
@@ -469,7 +487,7 @@ class _ReviewDetailDialogState extends State<ReviewDetailDialog>
             child: CustomText(
               text: _review!.counselorReply ?? '',
               fontSize: FontConstants.font_14,
-              color: const Color(0xFF374151),
+              color: context.themed(const Color(0xFF374151), Colors.white),
               height: 1.6,
             ),
           ),

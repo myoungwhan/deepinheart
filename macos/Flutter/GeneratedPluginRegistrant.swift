@@ -6,7 +6,9 @@ import FlutterMacOS
 import Foundation
 
 import agora_rtc_engine
+import app_links
 import audio_session
+import bootpay_webview_flutter_wkwebview
 import cloud_firestore
 import connectivity_plus
 import emoji_picker_flutter
@@ -36,7 +38,9 @@ import webview_flutter_wkwebview
 
 func RegisterGeneratedPlugins(registry: FlutterPluginRegistry) {
   AgoraRtcNgPlugin.register(with: registry.registrar(forPlugin: "AgoraRtcNgPlugin"))
+  AppLinksMacosPlugin.register(with: registry.registrar(forPlugin: "AppLinksMacosPlugin"))
   AudioSessionPlugin.register(with: registry.registrar(forPlugin: "AudioSessionPlugin"))
+  BTWebViewFlutterPlugin.register(with: registry.registrar(forPlugin: "BTWebViewFlutterPlugin"))
   FLTFirebaseFirestorePlugin.register(with: registry.registrar(forPlugin: "FLTFirebaseFirestorePlugin"))
   ConnectivityPlusPlugin.register(with: registry.registrar(forPlugin: "ConnectivityPlusPlugin"))
   EmojiPickerFlutterPlugin.register(with: registry.registrar(forPlugin: "EmojiPickerFlutterPlugin"))

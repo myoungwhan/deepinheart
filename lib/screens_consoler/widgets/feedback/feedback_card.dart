@@ -23,15 +23,15 @@ class FeedbackCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return oldDesign();
+    return oldDesign(context);
   }
 
-  Container oldDesign() {
+  Container oldDesign(BuildContext context) {
     return Container(
       margin: EdgeInsets.only(bottom: 10.h),
       padding: EdgeInsets.all(16.w),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.surfaceColor,
         borderRadius: BorderRadius.circular(12.r),
         boxShadow: [
           BoxShadow(
@@ -77,7 +77,7 @@ class FeedbackCard extends StatelessWidget {
                       text: feedback.clientName,
                       fontSize: FontConstants.font_14,
                       weight: FontWeightConstants.medium,
-                      color: Color(0xFF111726),
+                      color: context.themed(Color(0xFF111726), Colors.white),
                     ),
                     SizedBox(height: 4.h),
                     Row(
@@ -92,7 +92,7 @@ class FeedbackCard extends StatelessWidget {
                           text: feedback.timeAgo,
                           fontSize: FontConstants.font_12,
                           weight: FontWeight.w400,
-                          color: Color(0xFF6B7280),
+                          color: context.textSecondaryColor(Color(0xFF6B7280)),
                         ),
                       ],
                     ),
@@ -110,7 +110,7 @@ class FeedbackCard extends StatelessWidget {
                 text: feedback.reviewText,
                 fontSize: FontConstants.font_14,
 
-                color: Color(0xFF374151),
+                color: context.themed(Color(0xFF374151), Colors.white),
                 maxlines: 3,
               )
               : Container(),
@@ -121,9 +121,11 @@ class FeedbackCard extends StatelessWidget {
             Container(
               padding: EdgeInsets.all(12.w),
               decoration: BoxDecoration(
-                color: Color(0xFFEFF6FF),
+                color: context.surfaceAltColor(Color(0xFFEFF6FF)),
                 borderRadius: BorderRadius.circular(8.r),
-                border: Border.all(color: Color(0xFFE5E7EB)),
+                border: Border.all(
+                  color: context.borderThemeColor(Color(0xFFE5E7EB)),
+                ),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -132,14 +134,14 @@ class FeedbackCard extends StatelessWidget {
                     text: feedback.counselorReply!,
                     fontSize: FontConstants.font_14,
                     weight: FontWeight.w400,
-                    color: Color(0xFF374151),
+                    color: context.themed(Color(0xFF374151), Colors.white),
                   ),
                   SizedBox(height: 5.h),
                   CustomText(
                     text: 'Counselor Reply'.tr,
                     fontSize: FontConstants.font_12,
                     weight: FontWeight.w500,
-                    color: Color(0xFF6B7280),
+                    color: context.textSecondaryColor(Color(0xFF6B7280)),
                   ),
                 ],
               ),

@@ -8,8 +8,8 @@ import 'package:flutter_svg/svg.dart';
 import 'package:get/get.dart';
 
 class MessageAlertDialog extends StatelessWidget {
-  String title;
-  String message;
+  final String title;
+  final String message;
   MessageAlertDialog({Key? key, required this.title, required this.message})
     : super(key: key);
 

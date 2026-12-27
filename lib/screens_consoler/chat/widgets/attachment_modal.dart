@@ -14,7 +14,7 @@ class AttachmentModal extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.surfaceColor,
         borderRadius: BorderRadius.only(
           topLeft: Radius.circular(20.r),
           topRight: Radius.circular(20.r),
@@ -41,7 +41,7 @@ class AttachmentModal extends StatelessWidget {
               text: 'Attachments',
               fontSize: FontConstants.font_18,
               weight: FontWeightConstants.semiBold,
-              color: Colors.black,
+              color: context.textPrimaryColor,
             ),
           ),
 
@@ -52,6 +52,7 @@ class AttachmentModal extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: [
                 _buildAttachmentOption(
+                  context: context,
                   icon: Icons.camera_alt,
                   label: 'Camera',
                   color: Color(0xFF3B82F6), // Light blue
@@ -61,6 +62,7 @@ class AttachmentModal extends StatelessWidget {
                   },
                 ),
                 _buildAttachmentOption(
+                  context: context,
                   icon: Icons.photo_library,
                   label: 'Gallery',
                   color: Color(0xFF10B981), // Light green
@@ -70,6 +72,7 @@ class AttachmentModal extends StatelessWidget {
                   },
                 ),
                 _buildAttachmentOption(
+                  context: context,
                   icon: Icons.attach_file,
                   label: 'File',
                   color: Color(0xFF8B5CF6), // Light purple
@@ -87,7 +90,7 @@ class AttachmentModal extends StatelessWidget {
           // Divider
           Container(
             height: 1.h,
-            color: borderColor,
+            color: context.borderThemeColor(borderColor),
             margin: EdgeInsets.symmetric(horizontal: 24.w),
           ),
 
@@ -123,6 +126,7 @@ class AttachmentModal extends StatelessWidget {
   }
 
   Widget _buildAttachmentOption({
+    required BuildContext context,
     required IconData icon,
     required String label,
     required Color color,
@@ -143,7 +147,7 @@ class AttachmentModal extends StatelessWidget {
             text: label,
             fontSize: FontConstants.font_14,
             weight: FontWeightConstants.medium,
-            color: Colors.black,
+            color: context.textPrimaryColor,
           ),
         ],
       ),

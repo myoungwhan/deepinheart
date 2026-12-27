@@ -1,4 +1,5 @@
 import 'package:deepinheart/Controller/Model/emergency_announcement_model.dart';
+import 'package:deepinheart/Controller/Viewmodel/setting_provider.dart';
 import 'package:deepinheart/main.dart';
 import 'package:deepinheart/views/colors.dart';
 import 'package:deepinheart/views/custom_text.dart';
@@ -6,6 +7,7 @@ import 'package:deepinheart/views/font_constants.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class EmergencyNoticeDialog extends StatelessWidget {
@@ -26,6 +28,11 @@ class EmergencyNoticeDialog extends StatelessWidget {
     if (isDismissed) {
       return; // Don't show if user dismissed it
     }
+
+    Provider.of<SettingProvider>(context, listen: false).trackAnnouncementView(
+      context,
+      announcement.id,
+    );
 
     return showDialog(
       context: context,
@@ -272,7 +279,7 @@ class EmergencyNoticeDialog extends StatelessWidget {
         width: double.infinity,
         constraints: BoxConstraints(maxWidth: 400.w),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.surfaceColor,
           borderRadius: BorderRadius.circular(12.r),
           boxShadow: [
             BoxShadow(
@@ -336,7 +343,7 @@ class EmergencyNoticeDialog extends StatelessWidget {
             text: announcement.title,
             fontSize: FontConstants.font_16,
             weight: FontWeightConstants.bold,
-            color: const Color(0xFF111726),
+            color: context.themed(const Color(0xFF111726), Colors.white),
           ),
           SizedBox(height: 12.h),
 
@@ -344,7 +351,7 @@ class EmergencyNoticeDialog extends StatelessWidget {
           CustomText(
             text: announcement.content,
             fontSize: FontConstants.font_14,
-            color: const Color(0xFF374151),
+            color: context.themed(const Color(0xFF374151), Colors.white),
             height: 1.5,
           ),
 
@@ -364,14 +371,16 @@ class EmergencyNoticeDialog extends StatelessWidget {
                     padding: EdgeInsets.symmetric(vertical: 12.h),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(8.r),
-                      side: BorderSide(color: borderColor),
+                      side: BorderSide(color: context.borderThemeColor()),
                     ),
-                    backgroundColor: Colors.grey.shade100,
+                    backgroundColor: context.surfaceAltColor(
+                      Colors.grey.shade100,
+                    ),
                   ),
                   child: CustomText(
                     text: "Don't show again".tr,
                     fontSize: FontConstants.font_14,
-                    color: const Color(0xFF374151),
+                    color: context.themed(const Color(0xFF374151), Colors.white),
                     align: TextAlign.center,
                   ),
                 ),

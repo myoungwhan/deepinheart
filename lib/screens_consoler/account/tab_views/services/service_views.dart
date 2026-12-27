@@ -61,7 +61,7 @@ class _ServiceViewsState extends State<ServiceViews>
             tabAlignment: TabAlignment.fill,
             unselectedLabelColor: Colors.grey,
             indicatorColor: primaryColorConsulor,
-            dividerColor: borderColor,
+            dividerColor: context.borderThemeColor(borderColor),
             indicatorWeight: 2,
             labelStyle: textStyleRobotoRegular(
               weight: FontWeightConstants.medium,

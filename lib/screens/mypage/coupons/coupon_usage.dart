@@ -48,43 +48,38 @@ class _CouponUsageState extends State<CouponUsage> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           CustomText(
-                            text: "1. Before starting consultation service, go to My Page > Coupons.".tr,
+                            text:
+                                "1. Touching the body of the coupon saves it to the coupon box on my page."
+                                    .tr,
                             fontSize: FontConstants.font_14,
                           ),
                           SizedBox(height: 8),
                           CustomText(
-                            text: "2. Select the desired coupon from the available coupon list.".tr,
+                            text:
+                                "2. Select the desired coupon from the list of available coupons."
+                                    .tr,
                             fontSize: FontConstants.font_14,
                           ),
                           SizedBox(height: 8),
                           CustomText(
-                            text: "3. Discount is applied automatically during consultation or after consultation completion.".tr,
+                            text:
+                                '3. Touching "Use" button takes you to the coin charging page.'
+                                    .tr,
                             fontSize: FontConstants.font_14,
                           ),
-                          SizedBox(height: 16),
+                          SizedBox(height: 8),
                           CustomText(
-                            text: "Notes:".tr,
+                            text:
+                                "4. When you charge the coin, a discount is applied based on a fixed amount or a discount rate."
+                                    .tr,
                             fontSize: FontConstants.font_14,
-                            weight: FontWeightConstants.semiBold,
-                            color: Colors.grey[600],
                           ),
-                          SizedBox(height: 4),
+                          SizedBox(height: 8),
                           CustomText(
-                            text: "Coupons cannot be used in combination.".tr,
+                            text:
+                                '5. "Multiple Uses" allows you to use it multiple times.'
+                                    .tr,
                             fontSize: FontConstants.font_14,
-                            color: Colors.grey[600],
-                          ),
-                          SizedBox(height: 4),
-                          CustomText(
-                            text: "Some coupons can only be used for specific consultation services.".tr,
-                            fontSize: FontConstants.font_14,
-                              color: Colors.grey[600],
-                            ),
-                          SizedBox(height: 4),
-                          CustomText(
-                            text: "Coupon discount rates are fixed and will not change.".tr,
-                            fontSize: FontConstants.font_14,
-                            color: Colors.grey[600],
                           ),
                         ],
                       ),

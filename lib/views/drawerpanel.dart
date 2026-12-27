@@ -4,6 +4,7 @@ import 'package:animate_do/animate_do.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:deepinheart/views/colors.dart';
 import 'package:deepinheart/views/text_styles.dart';
 
 class drawer extends StatefulWidget {
@@ -191,7 +192,7 @@ class _drawerState extends State<drawer> {
       margin: EdgeInsets.only(left: 15, right: 15),
       width: MediaQuery.of(context).size.width,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: appIsDark ? darkSurfaceColor : Colors.white,
         borderRadius: BorderRadius.circular(5),
       ),
       child: Row(

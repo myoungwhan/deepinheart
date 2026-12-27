@@ -1,7 +1,5 @@
 library starreviews;
 
-import 'dart:math';
-
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -51,18 +49,9 @@ class StarReviews extends StatelessWidget {
     this.progressBarBackgroundColor = Colors.white,
     required this.average,
     required this.values,
-  }) : assert(total != null),
-       super(key: key) {
-    if (values == null) {
-      throw ArgumentError('value cannot be empty');
-    }
-
+  }) : super(key: key) {
     if (starNames.length != values.length) {
       throw ArgumentError('startNames and values\' length different');
-    }
-
-    if (starNames == null) {
-      throw ArgumentError('starNames cannot be empty');
     }
   }
 
@@ -197,18 +186,9 @@ class StarReviewsHorizontal extends StatelessWidget {
     this.progressBarBackgroundColor = Colors.white,
     required this.average,
     required this.values,
-  }) : assert(total != null),
-       super(key: key) {
-    if (values == null) {
-      throw ArgumentError('value cannot be empty');
-    }
-
+  }) : super(key: key) {
     if (starNames.length != values.length) {
       throw ArgumentError('startNames and values\' length different');
-    }
-
-    if (starNames == null) {
-      throw ArgumentError('starNames cannot be empty');
     }
   }
 

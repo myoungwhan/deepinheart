@@ -6,7 +6,7 @@ import 'package:intl_phone_field/phone_number.dart';
 import 'package:deepinheart/views/custom_text.dart';
 import 'package:deepinheart/views/font_constants.dart';
 
-import '../Views/text_styles.dart';
+import '../views/text_styles.dart';
 import '../views/colors.dart';
 
 class CustomTextFieldPhone extends StatefulWidget {
@@ -15,7 +15,9 @@ class CustomTextFieldPhone extends StatefulWidget {
   final TextEditingController? controller;
   final bool? isObscure;
   final Function(PhoneNumber)? onChanged;
+  final ValueChanged<dynamic>? onCountryChanged;
   final FormFieldValidator<PhoneNumber>? validator;
+  final String initialCountryCode;
   TextInputType? keyboard;
   FocusNode? focusNode;
   bool? isvalid;
@@ -28,6 +30,8 @@ class CustomTextFieldPhone extends StatefulWidget {
     this.isObscure,
     this.text,
     this.onChanged,
+    this.onCountryChanged,
+    this.initialCountryCode = 'KR',
     this.focusNode,
     this.isvalid,
     this.fkey,
@@ -68,7 +72,7 @@ class _CustomTextFieldPhoneState extends State<CustomTextFieldPhone> {
                       text: widget.text,
                       fontSize: FontConstants.font_14,
                       weight: FontWeightConstants.medium,
-                      color: Color(0xff374151),
+                      color: context.themed(Color(0xff374151), Colors.white),
                       height: 1.43,
                     ),
                   ),
@@ -94,11 +98,12 @@ class _CustomTextFieldPhoneState extends State<CustomTextFieldPhone> {
                 padding: EdgeInsets.symmetric(horizontal: 0),
                 child: IntlPhoneField(
                   key: widget.fkey,
-                  initialCountryCode: 'KR',
+                  initialCountryCode: widget.initialCountryCode,
                   autovalidateMode: AutovalidateMode.onUserInteraction,
                   obscureText:
                       widget.isObscure != null ? widget.isObscure! : false,
                   onChanged: widget.onChanged,
+                  onCountryChanged: widget.onCountryChanged,
                   validator: (value) {
                     final error =
                         widget.validator != null
@@ -114,18 +119,22 @@ class _CustomTextFieldPhoneState extends State<CustomTextFieldPhone> {
                   focusNode: widget.focusNode ?? null,
                   style: textStylemontserratRegular(
                     fontSize: 16,
-                    color: Colors.black,
+                    color: context.textPrimaryColor,
                   ),
+                  dropdownTextStyle: TextStyle(color: context.textPrimaryColor),
                   showDropdownIcon: false,
                   decoration: InputDecoration(
                     focusedBorder: OutlineInputBorder(
-                      borderSide: BorderSide(color: Colors.black),
+                      borderSide: BorderSide(color: context.textPrimaryColor),
                     ),
                     border: OutlineInputBorder(
                       borderSide: BorderSide(color: Colors.grey),
                     ),
                     filled: true,
-                    fillColor: Colors.grey.withOpacity(0.05),
+                    fillColor: context.themed(
+                      Colors.grey.withOpacity(0.05),
+                      Colors.white10,
+                    ),
                     hintText: widget.hint,
                     alignLabelWithHint: true,
                     suffixIcon: widget.suffix,

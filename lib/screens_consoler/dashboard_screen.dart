@@ -2,15 +2,21 @@ import 'dart:async';
 
 import 'package:deepinheart/Controller/Model/counselor_dashboard_model.dart';
 import 'package:deepinheart/Controller/Viewmodel/counselor_appointment_provider.dart';
+import 'package:deepinheart/Controller/Viewmodel/setting_provider.dart';
 import 'package:deepinheart/Controller/Viewmodel/userviewmodel.dart';
 import 'package:deepinheart/config/api_endpoints.dart';
 import 'package:deepinheart/config/string_constants.dart';
 import 'package:http/http.dart' as http;
+import 'package:deepinheart/screens_consoler/notices_contact/notices_contact_screen.dart';
 import 'package:deepinheart/screens_consoler/widgets/fav_clients/fav_clients.dart';
 import 'package:deepinheart/screens_consoler/widgets/notification_icon_widget.dart';
 import 'package:deepinheart/screens_consoler/widgets/feedback/custom_feednack.dart';
 import 'package:deepinheart/screens_consoler/widgets/notification_settings/notification_settings.dart';
+import 'package:deepinheart/services/counselor_waiting_alert_service.dart';
+import 'package:deepinheart/services/locale_currency.dart';
+import 'package:deepinheart/screens_consoler/revenues/revenue_formatters.dart';
 import 'package:deepinheart/views/consuler_custom_nav_bar.dart';
+import 'package:deepinheart/views/root_tab_exit_scope.dart';
 import 'package:deepinheart/views/custom_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -33,7 +39,8 @@ class DashboardScreen extends StatefulWidget {
   _DashboardScreenState createState() => _DashboardScreenState();
 }
 
-class _DashboardScreenState extends State<DashboardScreen> {
+class _DashboardScreenState extends State<DashboardScreen>
+    with WidgetsBindingObserver {
   bool isConsultationRoomActive = true;
   TimePeriod selectedTimePeriod = TimePeriod.day;
   late DashboardData dashboardData;
@@ -42,6 +49,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     dashboardData = DashboardData.sample();
     // Initialize consultation room status from user model
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -53,6 +61,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
         });
       }
       userViewModel.callConsulerDashboardData();
+      final counselorId = userViewModel.userModel?.data.id;
+      if (counselorId != null && counselorId > 0) {
+        CounselorWaitingAlertService.startListeningForCounselor(counselorId);
+      }
     });
 
     // Start background refresh timer (every 30 seconds)
@@ -65,12 +77,26 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _backgroundRefreshTimer?.cancel();
     super.dispose();
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      // Refresh Reservation + stats when returning to the app / dashboard.
+      context.read<UserViewModel>().refreshCounselorHomeAfterConsultation(
+        scheduleRetries: false,
+      );
+    }
+  }
+
   // Silent refresh without loading indicators
-  void _silentRefresh() {
+  Future<void> _silentRefresh() async {
+    if (!mounted) return;
+    await context.read<UserViewModel>().callConsulerDashboardData();
+    if (!mounted) return;
     context.read<CounselorAppointmentProvider>().fetchAppointmentsSilently(
       context,
     );
@@ -78,11 +104,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   Future<void> _refreshDashboard() async {
     await context.read<UserViewModel>().callConsulerDashboardData();
-    context.read<CounselorAppointmentProvider>().fetchAppointments(context);
+    if (!mounted) return;
+    await context.read<CounselorAppointmentProvider>().fetchAppointments(
+      context,
+    );
+    if (!mounted) return;
+    await context.read<SettingProvider>().fetchSettings(context);
   }
 
   /// Get formatted revenue value based on selected time period
-  String _getRevenueValue(CounselorDashboardData? apiData, TimePeriod period) {
+  String _getRevenueValue(
+    CounselorDashboardData? apiData,
+    TimePeriod period,
+    SettingProvider settingProvider,
+  ) {
     if (apiData == null) {
       return dashboardData.revenue.getFormattedRevenue(period);
     }
@@ -98,6 +133,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
       case TimePeriod.month:
         revenueAmount = apiData.revenue.monthly;
         break;
+    }
+
+    if (LocaleCurrency.isUsdLocale) {
+      final usdAmount = settingProvider.krwToUsd(revenueAmount);
+      if (usdAmount != null) return RevenueFormatters.formatMoney(usdAmount);
     }
 
     return '$appCurrency ${revenueAmount.toStringAsFixed(0)}';
@@ -135,8 +175,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
+    return RootTabExitScope(
+      child: Scaffold(
+      backgroundColor: context.themed(Colors.white, darkScaffoldColor),
       appBar: appbar(),
       bottomNavigationBar: ConsulerCustomBottomNav(0),
       body: RefreshIndicator(
@@ -150,9 +191,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Dashboard Grid
                 Consumer<UserViewModel>(
-                  builder: (context, userViewModel, child) {
+                  builder: (context, userViewModel, _) {
+                    return _buildApprovalBanner(context, userViewModel);
+                  },
+                ),
+                // Dashboard Grid
+                Consumer2<UserViewModel, SettingProvider>(
+                  builder: (context, userViewModel, settingProvider, child) {
                     final apiData = userViewModel.counselorDashboard;
 
                     return GridView.count(
@@ -183,6 +229,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           revenue: _getRevenueValue(
                             apiData,
                             selectedTimePeriod,
+                            settingProvider,
                           ),
                           changePercentage: _getChangePercentage(
                             apiData,
@@ -219,9 +266,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
                         // Rating Card
                         RatingCard(
-                          rating:
-                              apiData?.rating.toString() ??
-                              dashboardData.rating.averageRating.toString(),
+                          rating: (apiData?.rating ??
+                                  dashboardData.rating.averageRating)
+                              .toDouble()
+                              .toStringAsFixed(1),
                           totalReviews:
                               apiData?.rating_count.toString() ??
                               dashboardData.rating.totalReviews.toString(),
@@ -258,12 +306,149 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
                 // Notification Settings View
                 Container(width: Get.width, child: NotificationSettings()),
+
+                UIHelper.verticalSpaceSm,
+
+                Material(
+                  color: context.surfaceColor,
+                  borderRadius: BorderRadius.circular(12.r),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(12.r),
+                    onTap: () => Get.to(() => const NoticesContactScreen()),
+                    child: Container(
+                      width: Get.width,
+                      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(12.r),
+                        border: Border.all(
+                          color: context.borderThemeColor(const Color(0xFFE5E7EB)),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.campaign_outlined, color: primaryColor),
+                          SizedBox(width: 12.w),
+                          Expanded(
+                            child: CustomText(
+                              text: 'Notices & Contact Us'.tr,
+                              fontSize: FontConstants.font_16,
+                              weight: FontWeightConstants.medium,
+                            ),
+                          ),
+                          Icon(
+                            Icons.chevron_right,
+                            color: context.textSecondaryColor(Colors.grey),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
         ),
       ),
+    ),
     );
+  }
+
+  Widget _buildApprovalBanner(
+    BuildContext context,
+    UserViewModel userViewModel,
+  ) {
+    final data = userViewModel.userModel?.data;
+    final status = (data?.approvalStatus ?? '').trim().toLowerCase();
+    if (status.isEmpty || status == 'approve') {
+      return const SizedBox.shrink();
+    }
+
+    final reason = (data?.approvalReason ?? '').trim();
+    late final String title;
+    late final Color bg;
+    late final Color border;
+    late final Color iconColor;
+
+    if (status == 'reject') {
+      title = 'Application rejected'.tr;
+      bg = const Color(0xFFFEF2F2);
+      border = const Color(0xFFFECACA);
+      iconColor = const Color(0xFFDC2626);
+    } else if (status == 'hold') {
+      title = 'Application on hold'.tr;
+      bg = const Color(0xFFFFFBEB);
+      border = const Color(0xFFFDE68A);
+      iconColor = const Color(0xFFD97706);
+    } else {
+      // pending or unknown
+      title = 'Awaiting admin approval'.tr;
+      bg = const Color(0xFFEFF6FF);
+      border = const Color(0xFFBFDBFE);
+      iconColor = const Color(0xFF2563EB);
+    }
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: 12.h),
+      child: Container(
+        width: double.infinity,
+        padding: EdgeInsets.all(14.w),
+        decoration: BoxDecoration(
+          color: context.isDark ? bg.withOpacity(0.15) : bg,
+          borderRadius: BorderRadius.circular(12.r),
+          border: Border.all(color: border),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(Icons.info_outline, color: iconColor, size: 22.w),
+            SizedBox(width: 10.w),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  CustomText(
+                    text: title,
+                    fontSize: FontConstants.font_14,
+                    weight: FontWeightConstants.semiBold,
+                    color: context.themed(Colors.black87, Colors.white),
+                  ),
+                  if (status == 'reject' || status == 'hold') ...[
+                    SizedBox(height: 6.h),
+                    CustomText(
+                      text: reason.isNotEmpty
+                          ? reason
+                          : 'No reason provided'.tr,
+                      fontSize: FontConstants.font_13,
+                      weight: FontWeightConstants.regular,
+                      color: context.textSecondaryColor(Colors.black87),
+                    ),
+                  ] else ...[
+                    SizedBox(height: 6.h),
+                    CustomText(
+                      text:
+                          'You can start counseling activities normally after admin approval.'
+                              .tr,
+                      fontSize: FontConstants.font_13,
+                      weight: FontWeightConstants.regular,
+                      color: context.textSecondaryColor(Colors.black87),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _counselorDisplayName(UserViewModel userViewModel) {
+    final data = userViewModel.userModel?.data;
+    final nickname = data?.nickName.trim() ?? '';
+    if (nickname.isNotEmpty) return nickname;
+    final name = data?.name.trim() ?? '';
+    if (name.isNotEmpty) return name;
+    return 'Counselor Dashboard'.tr;
   }
 
   PreferredSize appbar() {
@@ -272,7 +457,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       child: Container(
         height: 120.h,
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.surfaceColor,
           boxShadow: [
             BoxShadow(
               color: Color(0x0C000000),
@@ -292,11 +477,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 // Title
                 Expanded(
                   flex: 2,
-                  child: CustomText(
-                    text: 'Counselor Dashboard'.tr,
-                    height: 1.2,
-                    fontSize: FontConstants.font_18,
-                    weight: FontWeightConstants.bold,
+                  child: Consumer<UserViewModel>(
+                    builder: (context, userViewModel, _) {
+                      return CustomText(
+                        text: _counselorDisplayName(userViewModel),
+                        height: 1.2,
+                        fontSize: FontConstants.font_18,
+                        weight: FontWeightConstants.bold,
+                      );
+                    },
                   ),
                 ),
 
@@ -308,7 +497,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     children: [
                       CustomText(
                         text: 'Consultation\nRoom'.tr,
-                        color: Color(0xFF4A5462),
+                        color: context.textSecondaryColor(Color(0xFF4A5462)),
                       ),
                       SizedBox(width: 12.w),
 
@@ -329,7 +518,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             color:
                                 isConsultationRoomActive
                                     ? primaryColorConsulor
-                                    : Color(0xFFE5E7EB),
+                                    : context.themed(
+                                      Color(0xFFE5E7EB),
+                                      darkBorderColor,
+                                    ),
                             borderRadius: BorderRadius.circular(9999),
                           ),
                           child: Stack(
@@ -420,10 +612,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
       if (response.statusCode == 200 || response.statusCode == 201) {
         final responseBody = await response.stream.bytesToString();
         debugPrint('✅ Availability updated successfully: $responseBody');
+        // Keep local user model in sync so UI / next open reflects the switch.
+        final current = userViewModel.userModel;
+        if (current != null) {
+          current.data.isAvailable = isConsultationRoomActive;
+        }
         UIHelper.showBottomFlash(
           context,
           title: 'Success',
-          message: 'Availability updated successfully'.tr,
+          message:
+              isConsultationRoomActive
+                  ? 'Consultation room is now open.'.tr
+                  : 'Consultation room is now closed.'.tr,
           isError: false,
         );
       } else {

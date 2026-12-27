@@ -5,6 +5,22 @@ import 'package:shared_preferences/shared_preferences.dart';
 class CallStateManager {
   static const String _keyActiveCall = 'active_call_state';
 
+  /// In-memory: user/counselor currently has a call/chat screen open.
+  static int? foregroundAppointmentId;
+  static bool _callUiVisible = false;
+
+  static bool get isCallUiVisible => _callUiVisible;
+
+  static void enterCallUi(int? appointmentId) {
+    _callUiVisible = true;
+    foregroundAppointmentId = appointmentId;
+  }
+
+  static void leaveCallUi() {
+    _callUiVisible = false;
+    foregroundAppointmentId = null;
+  }
+
   /// Save active call state
   static Future<void> saveCallState({
     required String callType, // 'video' or 'voice'

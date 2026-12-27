@@ -26,15 +26,7 @@ class ProgressBarLayout extends StatelessWidget {
     this.valueColor = const Color(0xff656565),
     this.progressBarBackgroundColor = Colors.white,
     required this.value,
-  }) : super(key: key) {
-    if (value == null) {
-      throw ArgumentError('value cannot be empty');
-    }
-
-    if (starName == null) {
-      throw ArgumentError('starName cannot be empty');
-    }
-  }
+  }) : super(key: key);
 
   @override
   Widget build(BuildContext context) {

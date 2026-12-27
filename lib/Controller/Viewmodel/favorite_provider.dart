@@ -151,16 +151,11 @@ class FavoriteProvider extends ChangeNotifier {
             (counselor) => counselor.id == counselorId,
           );
           notifyListeners();
-          String message =
-              data['message'] ?? "Failed to remove from favorites".tr;
-          String translatedMessage = await TranslationHelper.translateError(
-            message,
-          );
 
           UIHelper.showBottomFlash(
             Get.context!,
             title: "Success",
-            message: translatedMessage ?? "Counselor removed from favorites".tr,
+            message: "Counselor removed from favorites".tr,
             isError: false,
           );
           return true;
